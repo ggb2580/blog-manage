@@ -1,5 +1,6 @@
 import axios from 'axios'
 import router from '../router'
+import { invalidateContentCache } from './contentCache'
 
 const request = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080',
@@ -40,6 +41,11 @@ request.interceptors.request.use(
 request.interceptors.response.use(
   (response) => {
     const res = response.data
+    const cfg = response.config || {}
+    // 后台写操作成功后清空前台数据缓存，保证列表/分类/标签能取到最新数据
+    if (cfg.method && cfg.method.toLowerCase() !== 'get' && (cfg.url || '').startsWith('/api/admin')) {
+      invalidateContentCache()
+    }
     if (res.code === 401) {
       // 登录接口的 401 表示账号密码错误，交给登录页展示具体提示
       if (isLoginRequest(response.config)) return res

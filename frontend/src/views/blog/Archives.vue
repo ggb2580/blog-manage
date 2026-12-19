@@ -24,11 +24,13 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import { getArticles } from '../../api/article'
+import { getArticlesCached, peekArticles } from '../../api/content'
 import { Clock } from '@element-plus/icons-vue'
 import { useDelayedShow } from '../../composables/useDelayedShow'
-const articles = ref([])
-const loading = ref(true)
+// 命中预取缓存时首帧直接渲染归档；未命中才显示加载占位
+const initial = peekArticles({ page: 1, size: 999 })
+const articles = ref(initial?.records || [])
+const loading = ref(!initial)
 // 接口很快返回时不显示骨架，避免灰条一闪而过
 const showSkeleton = useDelayedShow(loading)
 
@@ -50,7 +52,7 @@ const grouped = computed(() => {
 })
 
 onMounted(async () => {
-  const res = await getArticles({ page: 1, size: 999 })
+  const res = await getArticlesCached({ page: 1, size: 999 })
   if (res.code === 200) articles.value = res.data.records || []
   loading.value = false
 })

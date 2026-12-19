@@ -28,23 +28,34 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
-import { getArticles } from '../../api/article'
 import ArticleCard from '../../components/blog/ArticleCard.vue'
 import ArticleCardSkeleton from '../../components/blog/ArticleCardSkeleton.vue'
 import { useDelayedShow } from '../../composables/useDelayedShow'
+import { peekArticles, getArticlesCached } from '../../api/content'
 
-const articles = ref([])
 const current = ref(1)
 const pageSize = ref(10)
-const total = ref(0)
-const loading = ref(false)
+// 命中预取缓存时首帧直接渲染完整列表；未命中才进入加载态
+const initial = peekArticles({ page: 1, size: 10 })
+const articles = ref(initial?.records || [])
+const total = ref(initial?.total || 0)
+const loading = ref(!initial)
 // 接口很快返回时不显示骨架，避免灰条一闪而过
 const showSkeleton = useDelayedShow(loading)
 
 async function loadArticles() {
-  loading.value = true
+  const params = { page: current.value, size: pageSize.value }
+  const cached = peekArticles(params)
+  if (cached) {
+    articles.value = cached.records || []
+    total.value = cached.total || 0
+    loading.value = false
+    return
+  }
+  // 首次进入且无缓存时才展示加载占位；翻页时保留当前列表直到新数据返回，避免内容闪空
+  if (!articles.value.length) loading.value = true
   try {
-    const res = await getArticles({ page: current.value, size: pageSize.value })
+    const res = await getArticlesCached(params)
     if (res.code === 200) {
       articles.value = res.data.records || []
       total.value = res.data.total || 0

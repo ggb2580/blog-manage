@@ -16,13 +16,15 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
-import { getTags } from '../../api/tag'
+import { getTagsCached, peekTags } from '../../api/content'
 import { PriceTag } from '@element-plus/icons-vue'
-const tags = ref([])
-const loading = ref(true)
+// 命中预取缓存时首帧直接渲染标签
+const initial = peekTags()
+const tags = ref(initial || [])
+const loading = ref(!initial)
 
 onMounted(async () => {
-  const res = await getTags()
+  const res = await getTagsCached()
   if (res.code === 200) tags.value = res.data
   loading.value = false
 })

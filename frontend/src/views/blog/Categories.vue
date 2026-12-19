@@ -14,14 +14,16 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
-import { getCategories } from '../../api/category'
+import { getCategoriesCached, peekCategories } from '../../api/content'
 import { Collection } from '@element-plus/icons-vue'
 
-const categories = ref([])
-const loading = ref(true)
+// 命中预取缓存时首帧直接渲染分类
+const initial = peekCategories()
+const categories = ref(initial || [])
+const loading = ref(!initial)
 
 onMounted(async () => {
-  const res = await getCategories()
+  const res = await getCategoriesCached()
   if (res.code === 200) categories.value = res.data
   loading.value = false
 })
