@@ -1,6 +1,7 @@
 package com.blog.config;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import org.springframework.beans.factory.annotation.Value;
 import com.blog.entity.Category;
 import com.blog.entity.Tag;
 import com.blog.entity.User;
@@ -25,6 +26,9 @@ public class DataInitializer implements CommandLineRunner {
     private final TagMapper tagMapper;
     private final PasswordEncoder passwordEncoder;
 
+    @Value("${app.admin-default-password:admin123456}")
+    private String adminDefaultPassword;
+
     @Override
     public void run(String... args) {
         initAdminUser();
@@ -41,12 +45,13 @@ public class DataInitializer implements CommandLineRunner {
 
         User admin = new User();
         admin.setUsername("admin");
-        admin.setPasswordHash(passwordEncoder.encode("123456"));
+        admin.setPasswordHash(passwordEncoder.encode(adminDefaultPassword));
         admin.setNickname("管理员");
         admin.setRole("admin");
         admin.setBio("个人博客管理员");
         userMapper.insert(admin);
-        log.info("管理员用户创建成功（admin / 123456）");
+        // 不在日志中打印明文密码
+        log.info("管理员用户创建成功（用户名：admin，密码取自配置 app.admin-default-password）");
     }
 
     private void initCategories() {

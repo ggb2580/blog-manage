@@ -57,9 +57,11 @@ mybatis-plus:
 
 app:
   upload-dir: uploads/images
+  # 首次启动时创建的管理员默认密码，可通过环境变量覆盖；生产环境务必修改
+  admin-default-password: ${ADMIN_DEFAULT_PASSWORD:admin123456}
 
 jwt:
-  secret: your-secret-key-please-change-in-production-at-least-256-bits-long
+  secret: ${JWT_SECRET:dev-only-secret-change-me-in-production-please-use-a-long-random-value}
   expiration: 86400000
 
 ---
