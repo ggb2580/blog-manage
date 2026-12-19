@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>✦ 星辉小站</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --bg-start: #f5f0ff;
+  --bg-mid: #e8f0fe;
+  --bg-end: #fce8f0;
+  --glass-bg: rgba(255,255,255,0.55);
+  --glass-border: rgba(255,255,255,0.5);
+  --glass-shadow: 0 8px 32px rgba(0,0,0,0.04);
+  --text-primary: #1d1d1f;
+  --text-light: rgba(255,255,255,0.95);
+  --text-muted: rgba(0,0,0,0.4);
+  --accent-pink: #ff6b9d;
+  --accent-purple: #b388ff;
+  --radius-sm: 10px;
+  --radius-md: 18px;
+  --radius-lg: 26px;
+  --transition: all 0.35s cubic-bezier(0.4,0,0.2,1);
+  --font-sans: -apple-system,'PingFang SC','Helvetica Neue','Microsoft YaHei',sans-serif;
+}
+
+body {
+  font-family: var(--font-sans);
+  background: linear-gradient(145deg, var(--bg-start) 0%, var(--bg-mid) 50%, var(--bg-end) 100%);
+  background-attachment: fixed;
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ===== Glass Card Mixin ===== */
+.glass {
+  background: rgba(255,255,255,0.6);
+  backdrop-filter: blur(30px); -webkit-backdrop-filter: blur(30px);
+  border: 1px solid rgba(255,255,255,0.6);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 4px 20px rgba(0,0,0,0.03);
+  transition: var(--transition);
+}
+.glass:hover {
+  border-color: rgba(255,255,255,0.8);
+  box-shadow: 0 8px 30px rgba(0,0,0,0.06);
+  transform: translateY(-2px);
+}
+
+/* ===== Navigation ===== */
+.navbar {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  background: rgba(255,255,255,0.6);
+  backdrop-filter: blur(30px); -webkit-backdrop-filter: blur(30px);
+  border-bottom: 1px solid rgba(0,0,0,0.05);
+  padding: 0 24px;
+  height: 56px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.nav-logo {
+  font-size: 1.2rem; font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: 0.5px;
+}
+.nav-links { display: flex; gap: 4px; list-style: none; }
+.nav-links a {
+  text-decoration: none; color: var(--text-primary); font-size: 0.88rem;
+  padding: 6px 14px; border-radius: var(--radius-sm);
+  transition: var(--transition); opacity: 0.55;
+}
+.nav-links a:hover, .nav-links a.active { opacity: 1; background: rgba(0,0,0,0.04); }
+
+/* ===== Layout ===== */
+.page-wrap { display: flex; gap: 24px; max-width: 1200px; margin: 80px auto 0; padding: 0 24px; min-height: calc(100vh - 124px); }
+
+/* ===== Sidebar (unchanged) ===== */
+.sidebar { width: 260px; flex-shrink: 0; position: sticky; top: 80px; align-self: flex-start; }
+.sidebar-card { padding: 28px 24px; text-align: center; }
+.avatar-wrap {
+  width: 88px; height: 88px; margin: 0 auto 14px;
+  border-radius: 50%; overflow: hidden;
+  border: 3px solid rgba(255,255,255,0.7);
+  transition: var(--transition);
+}
+.avatar-wrap:hover { transform: scale(1.05); border-color: var(--accent-purple); }
+.avatar-wrap img { width: 100%; height: 100%; object-fit: cover; }
+.sidebar-name { font-size: 1.15rem; font-weight: 700; margin-bottom: 4px; color: var(--text-primary); }
+.sidebar-badge { font-size: 0.75rem; color: var(--text-muted); margin-bottom: 16px; }
+.sidebar-stats { display: flex; justify-content: center; gap: 16px; margin-bottom: 16px; }
+.stat-item { text-align: center; }
+.stat-num { font-size: 1.2rem; font-weight: 700; color: var(--text-primary); }
+.stat-label { font-size: 0.72rem; color: var(--text-muted); }
+.sidebar-bio {
+  font-size: 0.82rem; color: rgba(0,0,0,0.55); line-height: 1.6;
+  padding-top: 14px; border-top: 1px solid rgba(0,0,0,0.06);
+}
+
+/* ===== Main Content ===== */
+.main-content {
+  flex: 1; min-width: 0;
+  display: flex; flex-direction: column; gap: 16px;
+  margin-right: 280px; /* leave room for fixed music player */
+}
+
+/* Clock Card */
+.clock-card { padding: 24px 28px; text-align: center; }
+.clock-time {
+  font-size: 3rem; font-weight: 300; letter-spacing: 4px;
+  color: var(--text-primary); font-variant-numeric: tabular-nums;
+  line-height: 1.1; margin-bottom: 4px;
+}
+.clock-date {
+  font-size: 0.9rem; color: var(--text-muted); letter-spacing: 1px;
+}
+.clock-greeting {
+  margin-top: 10px;
+  font-size: 0.85rem; color: var(--text-muted); letter-spacing: 0.5px;
+}
+
+/* Stats Grid */
+.stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.stat-card { padding: 20px 16px; text-align: center; cursor: default; }
+.stat-card:hover { transform: translateY(-3px); }
+.stat-card-icon { font-size: 1.3rem; margin-bottom: 6px; }
+.stat-card-value {
+  font-size: 1.6rem; font-weight: 700; color: var(--text-primary);
+  letter-spacing: -0.5px; line-height: 1.2;
+}
+.stat-card-label { font-size: 0.72rem; color: var(--text-muted); margin-top: 2px; }
+
+/* Bottom Row */
+.bottom-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.info-card { padding: 18px 20px; }
+.info-card-title {
+  font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase;
+  letter-spacing: 1.5px; margin-bottom: 8px;
+}
+.info-card-content { font-size: 0.82rem; color: rgba(0,0,0,0.55); line-height: 1.7; }
+.info-card-content span { display: block; }
+
+/* ===== Music Player (Fixed Right) ===== */
+.music-player {
+  position: fixed;
+  right: calc((100vw - 1200px) / 2 + 24px);
+  top: 50%; transform: translateY(-50%);
+  width: 250px; padding: 20px; z-index: 50;
+  background: rgba(255,255,255,0.6);
+}
+.music-player:hover {
+  border-color: rgba(255,255,255,0.8);
+  box-shadow: 0 8px 30px rgba(0,0,0,0.06);
+}
+.player-cover {
+  width: 100%; height: 150px; border-radius: var(--radius-md);
+  overflow: hidden; margin-bottom: 14px;
+}
+.player-cover img { width: 100%; height: 100%; object-fit: cover; }
+.player-info { text-align: center; margin-bottom: 12px; }
+.player-song { font-size: 0.95rem; font-weight: 600; color: var(--text-primary); margin-bottom: 2px; }
+.player-artist { font-size: 0.78rem; color: var(--text-muted); }
+
+.player-progress { margin-bottom: 12px; }
+.progress-bar {
+  width: 100%; height: 4px; border-radius: 2px;
+  background: rgba(0,0,0,0.06); cursor: pointer; position: relative; overflow: hidden;
+}
+.progress-fill {
+  height: 100%; border-radius: 2px;
+  background: linear-gradient(90deg, var(--accent-pink), var(--accent-purple));
+  width: 0%; transition: width 0.3s;
+}
+.progress-time {
+  display: flex; justify-content: space-between;
+  font-size: 0.7rem; color: var(--text-muted); margin-top: 4px;
+}
+
+.player-controls {
+  display: flex; align-items: center; justify-content: center; gap: 14px;
+}
+.player-btn {
+  background: none; border: none; color: var(--text-primary);
+  cursor: pointer; transition: var(--transition);
+  opacity: 0.5; display: flex; align-items: center; justify-content: center;
+  width: 36px; height: 36px; border-radius: 50%;
+}
+.player-btn:hover { opacity: 0.8; background: rgba(0,0,0,0.04); }
+.player-btn.play-btn { width: 44px; height: 44px; background: rgba(0,0,0,0.04); }
+.player-btn.play-btn:hover { background: rgba(0,0,0,0.08); }
+.player-btn svg { width: 20px; height: 20px; fill: currentColor; }
+.player-btn.play-btn svg { width: 24px; height: 24px; }
+
+.volume-wrap { display: flex; align-items: center; gap: 6px; margin-top: 10px; }
+.volume-wrap svg { width: 14px; height: 14px; fill: var(--text-muted); flex-shrink: 0; }
+.volume-bar {
+  flex: 1; height: 3px; border-radius: 2px;
+  background: rgba(0,0,0,0.08); cursor: pointer; position: relative; overflow: hidden;
+}
+.volume-fill {
+  height: 100%; border-radius: 2px;
+  background: var(--accent-purple); width: 70%;
+}
+
+/* ===== Footer ===== */
+.footer-bar {
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 100;
+  background: rgba(255,255,255,0.55);
+  backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  border-top: 1px solid rgba(0,0,0,0.05);
+  height: 44px;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 32px;
+  font-size: 0.8rem; color: var(--text-muted);
+}
+.footer-clock { font-weight: 500; letter-spacing: 1px; }
+.footer-info { display: flex; gap: 20px; }
+.footer-info span { opacity: 0.7; }
+
+/* ===== Responsive ===== */
+@media (max-width: 1100px) {
+  .music-player { position: static; transform: none; width: 100%; }
+  .page-wrap { flex-direction: column; }
+  .sidebar { width: 100%; position: static; }
+  .main-content { margin-right: 0; }
+  .stats-grid { grid-template-columns: repeat(3, 1fr); }
+}
+@media (max-width: 768px) {
+  .stats-grid { grid-template-columns: 1fr; }
+  .bottom-row { grid-template-columns: 1fr; }
+  .clock-time { font-size: 2.4rem; }
+  .page-wrap { padding: 0 12px; margin-top: 68px; gap: 12px; }
+  .main-content { gap: 12px; }
+  .nav-links { display: none; }
+  .footer-bar { flex-direction: column; height: auto; padding: 8px 16px; gap: 4px; }
+  .footer-info { gap: 10px; flex-wrap: wrap; }
+}
+</style>
+</head>
+<body>
+
+<!-- Navigation -->
+<nav class="navbar">
+  <div class="nav-logo">✦ 星辉小站</div>
+  <ul class="nav-links">
+    <li><a href="#" class="active">首页</a></li>
+    <li><a href="#">分类</a></li>
+    <li><a href="#">标签</a></li>
+    <li><a href="#">归档</a></li>
+    <li><a href="#">时光</a></li>
+    <li><a href="#">说说</a></li>
+    <li><a href="#">留言</a></li>
+    <li><a href="#">友链</a></li>
+    <li><a href="#">关于</a></li>
+  </ul>
+  <div style="width:40px;"></div>
+</nav>
+
+<div class="page-wrap">
+
+  <!-- Left Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-card glass">
+      <div class="avatar-wrap">
+        <img src="https://api.dicebear.com/7.x/adventurer-neutral/svg?seed=star&backgroundColor=c471ed" alt="avatar">
+      </div>
+      <div class="sidebar-name">星辉</div>
+      <div class="sidebar-badge">✨ 追光者 · 码农</div>
+      <div class="sidebar-stats">
+        <div class="stat-item"><div class="stat-num">18</div><div class="stat-label">文章</div></div>
+        <div class="stat-item"><div class="stat-num">12</div><div class="stat-label">杂谈</div></div>
+        <div class="stat-item"><div class="stat-num">36</div><div class="stat-label">照片</div></div>
+      </div>
+      <div class="sidebar-bio">在这漫长而美好的一生里，如果你真找到了想做的事，那么无论何时决定开始，都不算晚。</div>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main-content">
+
+    <!-- Clock Card -->
+    <div class="clock-card glass">
+      <div class="clock-time" id="clockTime">00:00:00</div>
+      <div class="clock-date" id="clockDate">2026年5月14日 星期四</div>
+      <div class="clock-greeting" id="clockGreeting">🌙 夜深了，早点休息</div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="stats-grid">
+      <div class="stat-card glass">
+        <div class="stat-card-icon">📄</div>
+        <div class="stat-card-value">30</div>
+        <div class="stat-card-label">累计文章</div>
+      </div>
+      <div class="stat-card glass">
+        <div class="stat-card-icon">☀️</div>
+        <div class="stat-card-value" id="runDays">128</div>
+        <div class="stat-card-label">已运行天数</div>
+      </div>
+      <div class="stat-card glass">
+        <div class="stat-card-icon">👁️</div>
+        <div class="stat-card-value">12.8k</div>
+        <div class="stat-card-label">总访问量</div>
+      </div>
+    </div>
+
+    <!-- Bottom Row -->
+    <div class="bottom-row">
+      <div class="info-card glass">
+        <div class="info-card-title">📌 公告</div>
+        <div class="info-card-content">
+          <span>站点已完成全新升级 ✨</span>
+          <span>评论系统已开放，欢迎留言互动</span>
+          <span>RSS 订阅已支持 → /api/rss</span>
+        </div>
+      </div>
+      <div class="info-card glass">
+        <div class="info-card-title">🔗 快捷链接</div>
+        <div class="info-card-content">
+          <span>▶ GitHub · 项目源码</span>
+          <span>▶ 关于我 · 个人介绍</span>
+          <span>▶ 留言板 · 给我留言</span>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- Music Player -->
+<div class="music-player glass" id="musicPlayer">
+  <div class="player-cover">
+    <img id="playerCover" src="https://picsum.photos/seed/music/300/200" alt="cover">
+  </div>
+  <div class="player-info">
+    <div class="player-song" id="songTitle">起风了</div>
+    <div class="player-artist" id="songArtist">买辣椒也用券</div>
+  </div>
+  <div class="player-progress">
+    <div class="progress-bar" id="progressBar">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+    <div class="progress-time">
+      <span id="currentTime">0:00</span>
+      <span id="totalTime">5:21</span>
+    </div>
+  </div>
+  <div class="player-controls">
+    <button class="player-btn" id="prevBtn" title="上一首">
+      <svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+    </button>
+    <button class="player-btn play-btn" id="playBtn" title="播放/暂停">
+      <svg id="playIcon" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+    </button>
+    <button class="player-btn" id="nextBtn" title="下一首">
+      <svg viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+    </button>
+  </div>
+  <div class="volume-wrap">
+    <svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+    <div class="volume-bar" id="volumeBar">
+      <div class="volume-fill" id="volumeFill"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Footer -->
+<footer class="footer-bar">
+  <span class="footer-clock" id="footerClock">00:00:00</span>
+  <div class="footer-info">
+    <span>❤️ 已运行 128 天</span>
+    <span>📄 总访问 12,846</span>
+    <span>🐱 MIT License</span>
+  </div>
+</footer>
+
+<script>
+// ===== Clock =====
+function updateClock() {
+  const now = new Date();
+  const h = String(now.getHours()).padStart(2, '0');
+  const m = String(now.getMinutes()).padStart(2, '0');
+  const s = String(now.getSeconds()).padStart(2, '0');
+  document.getElementById('clockTime').textContent = h + ':' + m + ':' + s;
+  document.getElementById('footerClock').textContent = h + ':' + m + ':' + s;
+
+  const days = ['星期日','星期一','星期二','星期三','星期四','星期五','星期六'];
+  const y = now.getFullYear();
+  const mo = now.getMonth() + 1;
+  const d = now.getDate();
+  const day = days[now.getDay()];
+  document.getElementById('clockDate').textContent = y + '年' + mo + '月' + d + '日 ' + day;
+
+  const hour = now.getHours();
+  let greeting = '';
+  if (hour < 6) greeting = '🌙 夜深了，早点休息';
+  else if (hour < 9) greeting = '🌅 早上好，新的一天开始了';
+  else if (hour < 12) greeting = '☀️ 上午好，保持好心情';
+  else if (hour < 14) greeting = '🌤️ 中午好，记得吃午饭';
+  else if (hour < 18) greeting = '🌇 下午好，加油工作';
+  else if (hour < 21) greeting = '🌆 傍晚好，放松一下';
+  else greeting = '🌙 夜深了，早点休息';
+  document.getElementById('clockGreeting').textContent = greeting;
+}
+updateClock();
+setInterval(updateClock, 1000);
+
+// ===== Music Player =====
+const playlist = [
+  { title: '起风了', artist: '买辣椒也用券', cover: 'https://picsum.photos/seed/m1/300/200', duration: 321 },
+  { title: '青鸟', artist: '生物股长', cover: 'https://picsum.photos/seed/m2/300/200', duration: 218 },
+  { title: '打上花火', artist: '米津玄师', cover: 'https://picsum.photos/seed/m3/300/200', duration: 274 },
+  { title: 'Lemon', artist: '米津玄师', cover: 'https://picsum.photos/seed/m4/300/200', duration: 264 },
+  { title: '夜に駆ける', artist: 'YOASOBI', cover: 'https://picsum.photos/seed/m5/300/200', duration: 238 },
+];
+
+let currentIndex = 0;
+let isPlaying = false;
+let progress = 0;
+
+const els = {
+  title: document.getElementById('songTitle'),
+  artist: document.getElementById('songArtist'),
+  cover: document.getElementById('playerCover'),
+  playIcon: document.getElementById('playIcon'),
+  progressFill: document.getElementById('progressFill'),
+  currentTime: document.getElementById('currentTime'),
+  totalTime: document.getElementById('totalTime'),
+  progressBar: document.getElementById('progressBar'),
+  volumeFill: document.getElementById('volumeFill'),
+  volumeBar: document.getElementById('volumeBar'),
+};
+
+function loadSong(index) {
+  const song = playlist[index];
+  els.title.textContent = song.title;
+  els.artist.textContent = song.artist;
+  els.cover.src = song.cover;
+  els.totalTime.textContent = formatTime(song.duration);
+  progress = 0;
+  els.progressFill.style.width = '0%';
+  els.currentTime.textContent = '0:00';
+}
+
+function formatTime(sec) {
+  const m = Math.floor(sec / 60);
+  const s = Math.floor(sec % 60);
+  return m + ':' + (s < 10 ? '0' : '') + s;
+}
+
+function togglePlay() {
+  isPlaying = !isPlaying;
+  els.playIcon.innerHTML = isPlaying
+    ? '<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>'
+    : '<path d="M8 5v14l11-7z"/>';
+}
+
+loadSong(0);
+document.getElementById('playBtn').addEventListener('click', togglePlay);
+document.getElementById('nextBtn').addEventListener('click', () => {
+  currentIndex = (currentIndex + 1) % playlist.length;
+  if (isPlaying) { isPlaying = false; togglePlay(); }
+  loadSong(currentIndex);
+});
+document.getElementById('prevBtn').addEventListener('click', () => {
+  currentIndex = (currentIndex - 1 + playlist.length) % playlist.length;
+  if (isPlaying) { isPlaying = false; togglePlay(); }
+  loadSong(currentIndex);
+});
+
+let interval;
+function startProgress() {
+  clearInterval(interval);
+  interval = setInterval(() => {
+    if (isPlaying) {
+      progress += 1 / playlist[currentIndex].duration;
+      if (progress >= 1) { progress = 0; currentIndex = (currentIndex + 1) % playlist.length; loadSong(currentIndex); }
+      els.progressFill.style.width = Math.min(progress * 100, 100) + '%';
+      els.currentTime.textContent = formatTime(progress * playlist[currentIndex].duration);
+    }
+  }, 1000);
+}
+startProgress();
+
+els.progressBar.addEventListener('click', (e) => {
+  const rect = els.progressBar.getBoundingClientRect();
+  progress = (e.clientX - rect.left) / rect.width;
+  els.progressFill.style.width = Math.min(progress * 100, 100) + '%';
+  els.currentTime.textContent = formatTime(progress * playlist[currentIndex].duration);
+});
+
+els.volumeBar.addEventListener('click', (e) => {
+  const rect = els.volumeBar.getBoundingClientRect();
+  const vol = (e.clientX - rect.left) / rect.width;
+  els.volumeFill.style.width = Math.min(Math.max(vol, 0), 1) * 100 + '%';
+});
+</script>
+</body>
+</html>

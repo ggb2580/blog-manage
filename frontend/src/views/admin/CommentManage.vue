@@ -1,0 +1,124 @@
+<template>
+  <div>
+    <div class="header-bar">
+      <h2>评论管理</h2>
+      <el-radio-group v-model="statusFilter" @change="load" size="small">
+        <el-radio-button value="">全部</el-radio-button>
+        <el-radio-button value="pending">待审核</el-radio-button>
+        <el-radio-button value="approved">已通过</el-radio-button>
+        <el-radio-button value="rejected">已拒绝</el-radio-button>
+      </el-radio-group>
+    </div>
+
+    <el-table :data="comments" v-loading="loading" stripe max-height="600">
+      <el-table-column label="文章" min-width="180" show-overflow-tooltip>
+        <template #default="{ row }">
+          <span class="article-link" @click="goArticle(row.articleId)">{{ row.articleTitle || `#${row.articleId}` }}</span>
+        </template>
+      </el-table-column>
+      <el-table-column prop="authorName" label="作者" width="100" />
+      <el-table-column label="评论内容" min-width="280" show-overflow-tooltip>
+        <template #default="{ row }">
+          <div class="comment-content">
+            <span v-if="row.parentId" class="reply-badge">回复</span>
+            {{ row.content }}
+          </div>
+        </template>
+      </el-table-column>
+      <el-table-column label="状态" width="100">
+        <template #default="{ row }">
+          <el-tag :type="statusType(row.status)" size="small">{{ statusLabel(row.status) }}</el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column label="时间" width="100">
+        <template #default="{ row }">{{ row.createdAt?.substring(0, 10) }}</template>
+      </el-table-column>
+      <el-table-column label="操作" width="220" fixed="right">
+        <template #default="{ row }">
+          <el-button v-if="row.status === 'pending'" size="small" type="success" @click="handleApprove(row)">通过</el-button>
+          <el-button v-if="row.status === 'pending'" size="small" type="warning" @click="handleReject(row)">拒绝</el-button>
+          <el-button size="small" type="danger" @click="handleDelete(row)">删除</el-button>
+        </template>
+      </el-table-column>
+    </el-table>
+
+    <div class="pagination-wrap" v-if="total > 0">
+      <el-pagination
+        v-model:current-page="page"
+        :page-size="size"
+        :total="total"
+        layout="prev, pager, next"
+        @current-change="load"
+      />
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { ref, onMounted } from 'vue'
+import { getAdminComments, approveComment, rejectComment, deleteComment } from '../../api/comment'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { useRouter } from 'vue-router'
+
+const router = useRouter()
+const comments = ref([])
+const loading = ref(false)
+const page = ref(1)
+const size = ref(20)
+const total = ref(0)
+const statusFilter = ref('')
+
+function statusType(s) {
+  return s === 'approved' ? 'success' : s === 'rejected' ? 'danger' : 'warning'
+}
+function statusLabel(s) {
+  return s === 'approved' ? '已通过' : s === 'rejected' ? '已拒绝' : '待审核'
+}
+
+async function load() {
+  loading.value = true
+  try {
+    const params = { page: page.value, size: size.value }
+    if (statusFilter.value) params.status = statusFilter.value
+    const res = await getAdminComments(params)
+    if (res.code === 200) {
+      comments.value = res.data.records || []
+      total.value = res.data.total || 0
+    }
+  } finally { loading.value = false }
+}
+
+function goArticle(id) {
+  window.open(`/articles/${id}`, '_blank')
+}
+
+async function handleApprove(row) {
+  await approveComment(row.id)
+  ElMessage.success('已通过')
+  load()
+}
+
+async function handleReject(row) {
+  await rejectComment(row.id)
+  ElMessage.success('已拒绝')
+  load()
+}
+
+async function handleDelete(row) {
+  await ElMessageBox.confirm(`确定删除「${row.authorName}」的评论？`, '提示')
+  await deleteComment(row.id)
+  ElMessage.success('已删除')
+  load()
+}
+
+onMounted(load)
+</script>
+
+<style scoped>
+.header-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem; }
+.article-link { color: var(--color-primary); cursor: pointer; }
+.article-link:hover { text-decoration: underline; }
+.comment-content { display: flex; align-items: center; gap: 6px; }
+.reply-badge { font-size: 11px; background: var(--color-border); padding: 1px 6px; border-radius: 3px; color: var(--color-text-tertiary); white-space: nowrap; }
+.pagination-wrap { display: flex; justify-content: center; margin-top: var(--spacing-lg); }
+</style>

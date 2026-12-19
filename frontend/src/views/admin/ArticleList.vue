@@ -1,0 +1,109 @@
+<template>
+  <div>
+    <div class="header-bar">
+      <h2>文章管理</h2>
+      <div class="header-actions">
+        <el-button @click="handleExport" :loading="exporting"><el-icon style="margin-right: 4px;"><Download /></el-icon>导出 Markdown</el-button>
+        <el-button @click="importVisible = true"><el-icon style="margin-right: 4px;"><Upload /></el-icon>导入 Markdown</el-button>
+        <el-button type="primary" @click="$router.push('/admin/articles/new')"><el-icon style="margin-right: 4px;"><Plus /></el-icon>写文章</el-button>
+      </div>
+    </div>
+
+    <MarkdownImport v-model:visible="importVisible" @imported="loadArticles" />
+    <el-table :data="articles" v-loading="loading" stripe style="width: 100%">
+      <el-table-column prop="title" label="标题" min-width="250" show-overflow-tooltip />
+      <el-table-column prop="categoryName" label="分类" width="120" />
+      <el-table-column prop="viewCount" label="阅读" width="80" align="center" />
+      <el-table-column label="状态" width="100">
+        <template #default="{ row }">
+          <el-tag :type="row.status === 'published' ? 'success' : row.status === 'private' ? 'warning' : 'info'" size="small">
+            {{ row.status === 'published' ? '已发布' : row.status === 'private' ? '私密' : '草稿' }}
+          </el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column prop="createdAt" label="创建时间" width="180" />
+      <el-table-column label="操作" width="200" fixed="right">
+        <template #default="{ row }">
+          <el-button size="small" @click="$router.push(`/admin/articles/${row.id}/edit`)">编辑</el-button>
+          <el-button size="small" type="danger" @click="handleDelete(row)">删除</el-button>
+        </template>
+      </el-table-column>
+    </el-table>
+    <div class="pagination-wrap">
+      <el-pagination
+        v-model:current-page="current"
+        :page-size="pageSize"
+        :total="total"
+        layout="prev, pager, next"
+        @current-change="loadArticles"
+      />
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { ref, onMounted } from 'vue'
+import { getAdminArticles, deleteArticle } from '../../api/article'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import MarkdownImport from '../../components/admin/MarkdownImport.vue'
+import { Upload, Plus, Download } from '@element-plus/icons-vue'
+
+const articles = ref([])
+const loading = ref(false)
+const current = ref(1)
+const pageSize = ref(10)
+const total = ref(0)
+const importVisible = ref(false)
+const exporting = ref(false)
+
+async function loadArticles() {
+  loading.value = true
+  try {
+    const res = await getAdminArticles({ page: current.value, size: pageSize.value })
+    if (res.code === 200) {
+      articles.value = res.data.records || []
+      total.value = res.data.total || 0
+    }
+  } finally {
+    loading.value = false
+  }
+}
+
+async function handleDelete(row) {
+  await ElMessageBox.confirm(`确定删除「${row.title}」？`, '提示')
+  await deleteArticle(row.id)
+  ElMessage.success('已删除')
+  loadArticles()
+}
+
+async function handleExport() {
+  exporting.value = true
+  try {
+    const base = import.meta.env.VITE_API_BASE_URL || ''
+    const token = localStorage.getItem('token')
+    const res = await fetch(`${base}/api/admin/export/markdown`, {
+      headers: { Authorization: `Bearer ${token}` }
+    })
+    if (!res.ok) throw new Error('导出失败')
+    const blob = await res.blob()
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = 'blog-export.zip'
+    a.click()
+    URL.revokeObjectURL(url)
+    ElMessage.success('导出成功')
+  } catch {
+    ElMessage.error('导出失败')
+  } finally {
+    exporting.value = false
+  }
+}
+
+onMounted(loadArticles)
+</script>
+
+<style scoped>
+.header-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
+.pagination-wrap { margin-top: 1.5rem; text-align: center; }
+</style>

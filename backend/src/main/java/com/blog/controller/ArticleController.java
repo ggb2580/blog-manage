@@ -1,0 +1,54 @@
+package com.blog.controller;
+
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.blog.common.Result;
+import com.blog.dto.ArticleResponse;
+import com.blog.service.ArticleService;
+import com.blog.service.VisitLogService;
+import jakarta.servlet.http.HttpServletRequest;
+import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/articles")
+@RequiredArgsConstructor
+public class ArticleController {
+
+    private final ArticleService articleService;
+    private final VisitLogService visitLogService;
+
+    @GetMapping
+    public Result<Page<ArticleResponse>> list(
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(required = false) Long categoryId,
+            @RequestParam(required = false) Long tagId) {
+        return Result.success(articleService.getPublicArticles(page, size, categoryId, tagId));
+    }
+
+    @GetMapping("/{id}")
+    public Result<ArticleResponse> detail(@PathVariable Long id,
+                                           HttpServletRequest request) {
+        ArticleResponse article = articleService.getPublicById(id);
+        if (article == null) {
+            return Result.error(404, "文章不存在");
+        }
+
+        visitLogService.logVisit(
+                "/articles/" + id,
+                id,
+                request.getRemoteAddr(),
+                request.getHeader("User-Agent"),
+                request.getHeader("Referer")
+        );
+
+        return Result.success(article);
+    }
+
+    @GetMapping("/{id}/related")
+    public Result<List<ArticleResponse>> related(@PathVariable Long id) {
+        return Result.success(articleService.getRelatedArticles(id, 5));
+    }
+}
