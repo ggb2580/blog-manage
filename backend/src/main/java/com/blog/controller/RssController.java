@@ -4,11 +4,11 @@ import com.blog.dto.ArticleResponse;
 import com.blog.service.ArticleService;
 import com.blog.service.SiteSettingService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.ZoneId;
-import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
@@ -18,6 +18,9 @@ public class RssController {
 
     private final ArticleService articleService;
     private final SiteSettingService siteSettingService;
+
+    @Value("${app.site-url:http://localhost:5173}")
+    private String siteUrl;
 
     @GetMapping(value = "/api/rss", produces = "application/rss+xml; charset=utf-8")
     public String rss() {
@@ -33,16 +36,18 @@ public class RssController {
         sb.append("<rss version=\"2.0\" xmlns:atom=\"http://www.w3.org/2005/Atom\">\n");
         sb.append("  <channel>\n");
         sb.append("    <title>").append(escapeXml(siteTitle)).append("</title>\n");
-        sb.append("    <link>").append("https://localhost").append("</link>\n");
+        String base = siteUrl.endsWith("/") ? siteUrl.substring(0, siteUrl.length() - 1) : siteUrl;
+        sb.append("    <link>").append(escapeXml(base)).append("</link>\n");
         sb.append("    <description>").append(escapeXml(siteDesc)).append("</description>\n");
         sb.append("    <language>zh-CN</language>\n");
-        sb.append("    <atom:link href=\"/api/rss\" rel=\"self\" type=\"application/rss+xml\"/>\n");
+        sb.append("    <atom:link href=\"").append(escapeXml(base)).append("/api/rss\" rel=\"self\" type=\"application/rss+xml\"/>\n");
 
         for (ArticleResponse a : articles) {
+            String articleUrl = base + "/articles/" + a.getId();
             sb.append("    <item>\n");
             sb.append("      <title>").append(escapeXml(a.getTitle())).append("</title>\n");
-            sb.append("      <link>/articles/").append(a.getId()).append("</link>\n");
-            sb.append("      <guid>/articles/").append(a.getId()).append("</guid>\n");
+            sb.append("      <link>").append(escapeXml(articleUrl)).append("</link>\n");
+            sb.append("      <guid isPermaLink=\"true\">").append(escapeXml(articleUrl)).append("</guid>\n");
             if (a.getSummary() != null && !a.getSummary().isBlank()) {
                 sb.append("      <description>").append(escapeXml(a.getSummary())).append("</description>\n");
             }
