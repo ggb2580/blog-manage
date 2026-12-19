@@ -29,7 +29,8 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(Exception.class)
     @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
     public Result<Void> handleException(Exception e) {
+        // 内部异常详情只记录到日志，不返回给前端，避免泄露系统内部信息
         log.error("Internal server error", e);
-        return Result.error(500, e.getMessage() != null ? e.getMessage() : "服务器内部错误");
+        return Result.error(500, "服务器内部错误");
     }
 }
