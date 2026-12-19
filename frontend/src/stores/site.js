@@ -1,6 +1,8 @@
 import { defineStore } from 'pinia'
 import request from '../api/request'
 
+const CACHE_KEY = 'blog-site-settings-cache'
+
 const DEFAULT_HOME_BIO = '在这漫长而美好的一生里，如果你真找到了想做的事，那么无论何时决定开始，都不算晚。'
 
 const DEFAULT_ANNOUNCEMENTS = [
@@ -38,58 +40,94 @@ function cloneList(list) {
   return list.map(item => (typeof item === 'object' && item !== null ? { ...item } : item))
 }
 
+function readCache() {
+  try {
+    const raw = localStorage.getItem(CACHE_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw)
+    return parsed && typeof parsed === 'object' ? parsed : null
+  } catch {
+    return null
+  }
+}
+
+function writeCache(data) {
+  try {
+    localStorage.setItem(CACHE_KEY, JSON.stringify(data))
+  } catch { /* 隐私模式或配额不足时忽略 */ }
+}
+
+// 把接口返回（或缓存）的站点设置写入 store，fetchSettings 与初始化共用
+function applySettings(target, d) {
+  if (!d || typeof d !== 'object') return
+  if (d.site_title) target.siteTitle = d.site_title
+  if (d.site_description) target.siteDescription = d.site_description
+  if (d.bg_type) target.bgType = d.bg_type
+  if (d.bg_colors) {
+    try { target.bgColors = JSON.parse(d.bg_colors) } catch { /* keep default */ }
+  }
+  if (d.bg_image) target.bgImage = d.bg_image
+  if (d.about_content) target.aboutContent = d.about_content
+  if (d.about_social) target.aboutSocial = d.about_social
+
+  if (d.site_avatar !== undefined) target.siteAvatar = d.site_avatar || ''
+  // 后台清空简介即隐藏该区块；仅有旧版后端（无此字段）时保留默认文案
+  if (d.home_bio !== undefined) target.homeBio = d.home_bio || ''
+  if (d.site_start_date) target.siteStartDate = d.site_start_date
+  target.homeAnnouncements = parseJsonArray(d.home_announcements, DEFAULT_ANNOUNCEMENTS)
+  target.homeLinks = parseJsonArray(d.home_links, DEFAULT_LINKS)
+  if (d.music_enabled !== undefined && d.music_enabled !== '') {
+    target.musicEnabled = d.music_enabled === 'true'
+  }
+  target.musicPlaylist = parseJsonArray(d.music_playlist, DEFAULT_PLAYLIST)
+}
+
 export const useSiteStore = defineStore('site', {
-  state: () => ({
-    siteTitle: '个人博客',
-    siteDescription: '分享技术与生活',
-    bgType: 'gradient',
-    bgColors: ['#667eea', '#764ba2'],
-    bgImage: '',
-    aboutContent: '',
-    aboutSocial: '',
-    // 首页展示配置
-    siteAvatar: '',
-    homeBio: DEFAULT_HOME_BIO,
-    siteStartDate: '2025-01-01',
-    homeAnnouncements: [...DEFAULT_ANNOUNCEMENTS],
-    homeLinks: cloneList(DEFAULT_LINKS),
-    // 音乐播放器配置
-    musicEnabled: true,
-    musicPlaylist: cloneList(DEFAULT_PLAYLIST),
-    loaded: false
-  }),
+  state: () => {
+    const state = {
+      siteTitle: '个人博客',
+      siteDescription: '分享技术与生活',
+      bgType: 'gradient',
+      bgColors: ['#667eea', '#764ba2'],
+      bgImage: '',
+      aboutContent: '',
+      aboutSocial: '',
+      // 首页展示配置
+      siteAvatar: '',
+      homeBio: DEFAULT_HOME_BIO,
+      siteStartDate: '2025-01-01',
+      homeAnnouncements: [...DEFAULT_ANNOUNCEMENTS],
+      homeLinks: cloneList(DEFAULT_LINKS),
+      // 音乐播放器配置
+      musicEnabled: true,
+      musicPlaylist: cloneList(DEFAULT_PLAYLIST),
+      loaded: false,
+      // 背景是否可以渲染：有本地缓存时立即就绪，否则等接口返回
+      bgReady: false
+    }
+    const cached = readCache()
+    if (cached) {
+      applySettings(state, cached)
+      state.bgReady = true
+    }
+    return state
+  },
 
   actions: {
     async fetchSettings() {
       try {
         const res = await request.get('/api/site-settings')
-        if (res.code === 200) {
-          const d = res.data
-          if (d.site_title) this.siteTitle = d.site_title
-          if (d.site_description) this.siteDescription = d.site_description
-          if (d.bg_type) this.bgType = d.bg_type
-          if (d.bg_colors) {
-            try { this.bgColors = JSON.parse(d.bg_colors) } catch { /* keep default */ }
-          }
-          if (d.bg_image) this.bgImage = d.bg_image
-          if (d.about_content) this.aboutContent = d.about_content
-          if (d.about_social) this.aboutSocial = d.about_social
-
-          if (d.site_avatar !== undefined) this.siteAvatar = d.site_avatar || ''
-          // 后台清空简介即隐藏该区块；仅有旧版后端（无此字段）时保留默认文案
-          if (d.home_bio !== undefined) this.homeBio = d.home_bio || ''
-          if (d.site_start_date) this.siteStartDate = d.site_start_date
-          this.homeAnnouncements = parseJsonArray(d.home_announcements, DEFAULT_ANNOUNCEMENTS)
-          this.homeLinks = parseJsonArray(d.home_links, DEFAULT_LINKS)
-          if (d.music_enabled !== undefined && d.music_enabled !== '') {
-            this.musicEnabled = d.music_enabled === 'true'
-          }
-          this.musicPlaylist = parseJsonArray(d.music_playlist, DEFAULT_PLAYLIST)
-
+        if (res.code === 200 && res.data) {
+          applySettings(this, res.data)
+          writeCache(res.data)
           this.loaded = true
+          this.bgReady = true
         }
       } catch (e) {
         console.warn('获取站点设置失败:', e)
+      } finally {
+        // 接口失败且无缓存时，回退到默认背景，避免背景一直空白
+        this.bgReady = true
       }
     },
 

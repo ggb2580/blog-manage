@@ -1,5 +1,5 @@
 <template>
-  <div v-if="!isAdminPage" class="dynamic-bg" :style="bgStyle">
+  <div v-if="!isAdminPage && siteStore.bgReady" class="dynamic-bg" :style="bgStyle">
     <!-- 渐变动画模式 -->
     <div v-if="bgType === 'gradient'" class="gradient-bg" :style="gradientStyle" />
     <!-- 粒子模式 -->
@@ -153,16 +153,21 @@ function handleVisibility() {
 // prefers-reduced-motion
 const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-// 当 bgType 或 bgColors 变化时重建粒子
-watch([bgType, bgColors], async () => {
-  if (bgType.value === 'particles' && canvasRef.value && !isAdminPage.value) {
+// 当 bgType / bgColors / 就绪状态变化时重建粒子
+watch([bgType, bgColors, () => siteStore.bgReady], async () => {
+  if (bgType.value === 'particles' && siteStore.bgReady && !isAdminPage.value) {
     stopParticles()
     await nextTick()
-    if (!prefersReducedMotion()) initParticles()
-  } else if (bgType.value !== 'particles') {
+    if (canvasRef.value && !prefersReducedMotion()) initParticles()
+  } else {
     stopParticles()
   }
 })
+
+// 就绪前保持 body 默认背景，就绪后再交由动态背景接管，避免先闪默认蓝紫渐变
+watch(() => siteStore.bgReady, (ready) => {
+  document.documentElement.classList.toggle('has-dynamic-bg', ready)
+}, { immediate: true })
 
 watch(isAdminPage, (admin) => {
   if (bgType.value === 'particles') {
@@ -175,8 +180,7 @@ watch(isAdminPage, (admin) => {
 })
 
 onMounted(() => {
-  document.documentElement.classList.add('has-dynamic-bg')
-  if (bgType.value === 'particles' && !isAdminPage.value && !prefersReducedMotion()) {
+  if (bgType.value === 'particles' && siteStore.bgReady && !isAdminPage.value && !prefersReducedMotion()) {
     nextTick(() => initParticles())
   }
   window.addEventListener('resize', handleResize)
