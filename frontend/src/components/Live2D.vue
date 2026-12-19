@@ -27,6 +27,11 @@ const MODEL_PATH = '/live2d/shizuku/shizuku.model.json'
  * miku     — /live2d/miku/miku.model.json
  */
 
+let initialized = false
+let initializing = false
+let idleId = null
+let loadHandler = null
+
 function getContainer() {
   return document.getElementById('live2d-widget')
 }
@@ -35,22 +40,46 @@ function isNarrowScreen() {
   return window.innerWidth <= 768
 }
 
+function shouldShow() {
+  return visible.value && !route.path.startsWith('/admin') && !isNarrowScreen()
+}
+
 function syncVisibility() {
   const el = getContainer()
   if (!el) return
-  // 窄屏（含横屏手机/小平板）隐藏看板娘，避免遮挡正文
-  const hide = !visible.value || route.path.startsWith('/admin') || isNarrowScreen()
-  el.style.display = hide ? 'none' : ''
+  // 窄屏（含横屏手机/小平板）、后台页面或手动隐藏时不显示看板娘
+  el.style.display = shouldShow() ? '' : 'none'
 }
 
-function toggleVisible() {
-  visible.value = !visible.value
-  syncVisibility()
+// 等首屏渲染与空闲后再加载模型，避免 1MB+ 模型资源与初始化长任务拖慢首屏
+function scheduleInit() {
+  if (initialized || initializing || !shouldShow()) return
+  const start = () => {
+    if (idleId !== null) { cancelIdle(); idleId = null }
+    loadHandler = null
+    initLive2D()
+  }
+  if (typeof window.requestIdleCallback === 'function') {
+    idleId = window.requestIdleCallback(() => { idleId = null; start() }, { timeout: 2500 })
+  } else {
+    idleId = setTimeout(start, 1200)
+  }
 }
 
-onMounted(async () => {
+function cancelIdle() {
+  if (idleId === null) return
+  if (typeof window.cancelIdleCallback === 'function') window.cancelIdleCallback(idleId)
+  else clearTimeout(idleId)
+  idleId = null
+}
+
+async function initLive2D() {
+  if (initialized || initializing || !shouldShow()) return
+  initializing = true
   try {
     const { L2Dwidget } = await import('live2d-widget')
+    // 加载期间状态可能已变化（切到后台/隐藏/缩窄），此时不创建看板娘
+    if (!shouldShow()) return
     L2Dwidget.init({
       model: { jsonPath: MODEL_PATH },
       display: {
@@ -65,18 +94,47 @@ onMounted(async () => {
       react: { opacityDefault: 0.85, opacityOnHover: 1 },
       log: false,
     })
+    initialized = true
     // 等模型初始化完成再同步可见性
     setTimeout(syncVisibility, 1500)
   } catch (e) {
     console.warn('Live2D 加载失败，不影响页面正常使用:', e)
+  } finally {
+    initializing = false
   }
-  window.addEventListener('resize', syncVisibility)
+}
+
+function handleResize() {
+  syncVisibility()
+  if (shouldShow()) scheduleInit()
+}
+
+function toggleVisible() {
+  visible.value = !visible.value
+  syncVisibility()
+  if (visible.value) scheduleInit()
+}
+
+onMounted(() => {
+  // 首次进入先等页面加载完成，空闲时再初始化
+  if (document.readyState === 'complete') {
+    scheduleInit()
+  } else {
+    loadHandler = () => { loadHandler = null; scheduleInit() }
+    window.addEventListener('load', loadHandler, { once: true })
+  }
+  window.addEventListener('resize', handleResize)
 })
 
-watch(() => route.path, () => syncVisibility())
+watch(() => route.path, () => {
+  syncVisibility()
+  if (shouldShow()) scheduleInit()
+})
 
 onBeforeUnmount(() => {
-  window.removeEventListener('resize', syncVisibility)
+  cancelIdle()
+  if (loadHandler) window.removeEventListener('load', loadHandler)
+  window.removeEventListener('resize', handleResize)
   if (window.L2Dwidget?.destroy) {
     window.L2Dwidget.destroy()
   }
