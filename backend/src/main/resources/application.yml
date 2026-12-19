@@ -36,7 +36,7 @@ spring:
 
   data:
     mongodb:
-      uri: mongodb://localhost:27017/blog
+      uri: ${MONGODB_URI:mongodb://localhost:27017/blog}
 
     elasticsearch:
       uris: http://192.168.226.129:9200
@@ -44,9 +44,9 @@ spring:
       socket-timeout: 60s
 
   redis:
-    host: localhost
-    port: 6379
-    password: 123456
+    host: ${REDIS_HOST:localhost}
+    port: ${REDIS_PORT:6379}
+    password: ${REDIS_PASSWORD:}
 
 mybatis-plus:
   mapper-locations: classpath*:/mapper/**/*.xml
