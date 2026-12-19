@@ -39,9 +39,10 @@ const bgStyle = computed(() => {
   return {}
 })
 
+// 渐变动画改由 transform 驱动（合成层动画，不触发每帧重绘整屏背景）：
+// 画布为 4 倍视口大小的渐变块，平移 -75% 等价于原先 background-position 0%→100%→0% 的位移，视觉一致
 const gradientStyle = computed(() => ({
   background: `linear-gradient(135deg, ${bgColors.value[0]}, ${bgColors.value[1]}, ${bgColors.value[0]})`,
-  backgroundSize: '400% 400%',
 }))
 
 // --- Canvas 粒子系统 ---
@@ -201,18 +202,27 @@ onBeforeUnmount(() => {
   inset: 0;
   z-index: -1;
   pointer-events: none;
+  overflow: hidden;
 }
 
+/* 与原先 background-size: 400% 400% + background-position 0%↔100% 的取景范围一致（4W×4H 渐变块，纵向居中），
+   但只动 transform（合成层属性），不再每帧重绘整屏背景 */
 .gradient-bg {
   position: absolute;
-  inset: 0;
+  left: 0;
+  top: -150%;
+  width: 400%;
+  height: 400%;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  will-change: transform;
   animation: gradientShift 15s ease infinite;
 }
 
 @keyframes gradientShift {
-  0% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
+  0% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(-75%, 0, 0); }
+  100% { transform: translate3d(0, 0, 0); }
 }
 
 .particles-canvas {

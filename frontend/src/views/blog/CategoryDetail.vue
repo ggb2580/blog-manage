@@ -19,25 +19,27 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
-import { getArticles } from '../../api/article'
-import { getCategories } from '../../api/category'
+import { getCategoryDetailCached, peekCategoryDetail } from '../../api/content'
 import { Collection } from '@element-plus/icons-vue'
 
 const route = useRoute()
-const category = ref(null)
-const articles = ref([])
-const loading = ref(true)
+const slug = route.params.slug
+// 路由守卫 / 悬停预取已取好数据时首帧直接渲染完整列表，不闪“加载中...”
+const initial = peekCategoryDetail(slug)
+const category = ref(initial?.category || null)
+const articles = ref(initial?.articles || [])
+const loading = ref(!initial)
 
 onMounted(async () => {
-  const catRes = await getCategories()
-  if (catRes.code === 200) {
-    category.value = catRes.data.find(c => c.slug === route.params.slug)
-    if (category.value) {
-      const artRes = await getArticles({ categoryId: category.value.id, page: 1, size: 50 })
-      if (artRes.code === 200) articles.value = artRes.data.records || []
+  try {
+    const res = await getCategoryDetailCached(slug)
+    if (res.code === 200) {
+      category.value = res.data.category
+      articles.value = res.data.articles || []
     }
+  } finally {
+    loading.value = false
   }
-  loading.value = false
 })
 </script>
 

@@ -49,6 +49,10 @@
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useSiteStore } from '../../stores/site'
 
+const props = defineProps({
+  // 是否处于首页（离开首页时保持 DOM 与已加载的封面，仅停止播放）
+  active: { type: Boolean, default: true }
+})
 const siteStore = useSiteStore()
 
 function isSafeSrc(src) {
@@ -219,13 +223,23 @@ onMounted(() => {
   }
 })
 
-onBeforeUnmount(() => {
-  if (audioRef.value) {
-    audioRef.value.pause()
-    audioRef.value.removeAttribute('src')
-    audioRef.value.load()
-  }
+function stopAndClearAudio() {
+  const audio = audioRef.value
+  if (!audio) return
+  audio.pause()
+  audio.removeAttribute('src')
+  audio.load()
+  isPlaying.value = false
+  currentTime.value = 0
+  duration.value = 0
+}
+
+// 离开首页时代替原来的“卸载即停播”：保留封面等 DOM，避免回首页时封面空白后突然出现
+watch(() => props.active, (active) => {
+  if (!active) stopAndClearAudio()
 })
+
+onBeforeUnmount(stopAndClearAudio)
 </script>
 
 <style scoped>

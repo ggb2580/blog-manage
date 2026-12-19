@@ -51,8 +51,7 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import { getArticles } from '../../api/article'
-import { getStats } from '../../api/stats'
+import { peekArticles, getArticlesCached, peekStats, getStatsCached } from '../../api/content'
 import { useClock } from '../../composables/useClock'
 import { useSiteStore } from '../../stores/site'
 import { useDelayedShow } from '../../composables/useDelayedShow'
@@ -83,18 +82,21 @@ const quickLinks = computed(() =>
     .filter(link => link.label && (isInternalLink(link.url) || isSafeExternalLink(link.url)))
 )
 
-const articleCount = ref(0)
-const visitCount = ref(0)
-const statsReady = ref(false)
+// 命中预取缓存时首帧直接显示数字，避免空位→数字的跳变
+const initArticles = peekArticles({ page: 1, size: 1 })
+const initStats = peekStats()
+const articleCount = ref(initArticles?.total || 0)
+const visitCount = ref(initStats?.totalVisits ?? 0)
+const statsReady = ref(!!initArticles && !!initStats)
 // 数据很快返回时不显示数字占位，避免灰块一闪而过
 const showStatsSkeleton = useDelayedShow(computed(() => !statsReady.value))
 
 onMounted(async () => {
   await Promise.all([
-    getArticles({ page: 1, size: 1 }).then(res => {
+    getArticlesCached({ page: 1, size: 1 }).then(res => {
       if (res.code === 200) articleCount.value = res.data.total || 0
     }).catch(() => {}),
-    getStats().then(stats => {
+    getStatsCached().then(stats => {
       if (stats.code === 200) visitCount.value = stats.data.totalVisits ?? 0
     }).catch(() => {})
   ])

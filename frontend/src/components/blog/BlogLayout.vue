@@ -6,13 +6,13 @@
         <router-link to="/">✦ {{ siteStore.siteTitle || '星辉小站' }}</router-link>
       </div>
       <ul class="nav-links" :class="{ 'nav-links--open': menuOpen }">
-        <li><router-link to="/" :class="{ active: $route.path === '/' }">首页</router-link></li>
+        <li><router-link to="/" :class="{ active: $route.path === '/' }" @mouseenter="warm('/')" @focus="warm('/')">首页</router-link></li>
         <li><router-link to="/blog" :class="{ active: $route.path === '/blog' }" @mouseenter="warm('/blog')" @focus="warm('/blog')">博客</router-link></li>
         <li><router-link to="/categories" :class="{ active: $route.path.startsWith('/categories') }" @mouseenter="warm('/categories')" @focus="warm('/categories')">分类</router-link></li>
         <li><router-link to="/tags" :class="{ active: $route.path.startsWith('/tags') }" @mouseenter="warm('/tags')" @focus="warm('/tags')">标签</router-link></li>
         <li><router-link to="/archives" :class="{ active: $route.path === '/archives' }" @mouseenter="warm('/archives')" @focus="warm('/archives')">归档</router-link></li>
-        <li><router-link to="/about" :class="{ active: $route.path === '/about' }">关于</router-link></li>
-        <li><router-link to="/search" :class="{ active: $route.path === '/search' }">搜索</router-link></li>
+        <li><router-link to="/about" :class="{ active: $route.path === '/about' }" @mouseenter="warm('/about')" @focus="warm('/about')">关于</router-link></li>
+        <li><router-link to="/search" :class="{ active: $route.path === '/search' }" @mouseenter="warm('/search')" @focus="warm('/search')">搜索</router-link></li>
       </ul>
       <div class="nav-actions">
         <a href="/api/rss" class="rss-btn" title="RSS 订阅" target="_blank" rel="noopener">
@@ -25,8 +25,8 @@
     </nav>
 
     <div class="page-wrap" :class="{ 'page-wrap--simple': !isHome }">
-      <!-- Left Sidebar (home only) -->
-      <aside v-if="isHome" class="sidebar">
+      <!-- Left Sidebar (home only)：用 v-show 保留 DOM，回首页时头像/数字无需重建，避免闪动 -->
+      <aside v-show="isHome" class="sidebar">
         <div class="sidebar-card glass">
           <div class="avatar-wrap">
             <img :src="avatarUrl" alt="avatar" />
@@ -61,8 +61,9 @@
       </main>
     </div>
 
-    <!-- Music Player (home only, 后台可开关与配置歌单) -->
-    <MusicPlayer v-if="isHome && musicVisible" />
+    <!-- Music Player (home only, 后台可开关与配置歌单)
+         用 v-show 而不是 v-if：离开首页不销毁播放器，回首页时封面图等已解码好的元素直接显示，不再“空白一秒再出图” -->
+    <MusicPlayer v-if="musicVisible" v-show="isHome" :active="isHome" />
 
     <!-- Footer -->
     <footer class="footer-bar">
@@ -77,25 +78,28 @@
 
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useSiteStore } from '../../stores/site'
-import { getArticles } from '../../api/article'
-import { getStats } from '../../api/stats'
+import { getArticlesCached, getStatsCached, peekArticles, peekStats, prefetchPathData } from '../../api/content'
 import { useClock } from '../../composables/useClock'
 import { useDelayedShow } from '../../composables/useDelayedShow'
-import { prefetchPathData } from '../../api/content'
+import { preloadPathComponents } from '../../router/preload'
 import MusicPlayer from './MusicPlayer.vue'
 
 const route = useRoute()
+const router = useRouter()
 const siteStore = useSiteStore()
 
 const isHome = computed(() => route.name === 'Home')
 
 const { clockStr, runDays } = useClock()
 
-const articleCount = ref(0)
-const visitCount = ref(0)
-const statsReady = ref(false)
+// 命中预取缓存时首帧直接显示数字，避免空位→数字的跳变
+const initArticles = peekArticles({ page: 1, size: 1 })
+const initStats = peekStats()
+const articleCount = ref(initArticles?.total || 0)
+const visitCount = ref(initStats?.totalVisits ?? 0)
+const statsReady = ref(!!initArticles && !!initStats)
 // 数据很快返回时不显示数字占位，避免灰块一闪而过
 const showStatsSkeleton = useDelayedShow(computed(() => !statsReady.value))
 
@@ -110,8 +114,9 @@ const musicVisible = computed(() =>
   (siteStore.musicPlaylist || []).some(song => song && typeof song.src === 'string' && song.src.trim())
 )
 
-// 鼠标悬停/聚焦菜单时提前取好该页数据，配合路由守卫让页面切换无等待
+// 鼠标悬停/聚焦菜单时提前加载该页代码与数据，配合路由守卫让页面切换无等待
 function warm(path) {
+  preloadPathComponents(router, path)
   prefetchPathData(path).catch(() => {})
 }
 
@@ -121,10 +126,10 @@ watch(() => route.fullPath, () => { menuOpen.value = false })
 
 async function fetchStats() {
   await Promise.all([
-    getArticles({ page: 1, size: 1 }).then(res => {
+    getArticlesCached({ page: 1, size: 1 }).then(res => {
       if (res.code === 200) articleCount.value = res.data.total || 0
     }).catch(() => {}),
-    getStats().then(stats => {
+    getStatsCached().then(stats => {
       if (stats.code === 200) visitCount.value = stats.data.totalVisits ?? 0
     }).catch(() => {})
   ])

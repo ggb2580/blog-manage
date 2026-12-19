@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useSiteStore } from '../stores/site'
 import { prefetchPathData } from '../api/content'
+import { preloadPathComponents } from './preload'
 
 const routes = [
   // Blog routes (wrapped in BlogLayout)
@@ -172,6 +173,8 @@ router.beforeEach(async (to, from, next) => {
   }
   // 先取好新页面首屏数据再切换页面：旧页面保留到新页面数据就绪，不会出现空页/内容突然填充
   if (to.fullPath !== from.fullPath) {
+    // 页面代码 chunk 与数据并行预加载，避免守卫等待结束后才开始下载/编译页面模块
+    preloadPathComponents(router, to.path)
     await waitAtMost(prefetchPathData(to.path), 1500)
   }
   next()

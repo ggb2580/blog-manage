@@ -19,25 +19,27 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
-import { getArticles } from '../../api/article'
-import { getTags } from '../../api/tag'
+import { getTagDetailCached, peekTagDetail } from '../../api/content'
 import { PriceTag } from '@element-plus/icons-vue'
 
 const route = useRoute()
-const tag = ref(null)
-const articles = ref([])
-const loading = ref(true)
+const slug = route.params.slug
+// 路由守卫 / 悬停预取已取好数据时首帧直接渲染完整列表，不闪“加载中...”
+const initial = peekTagDetail(slug)
+const tag = ref(initial?.tag || null)
+const articles = ref(initial?.articles || [])
+const loading = ref(!initial)
 
 onMounted(async () => {
-  const tagRes = await getTags()
-  if (tagRes.code === 200) {
-    tag.value = tagRes.data.find(t => t.slug === route.params.slug)
-    if (tag.value) {
-      const artRes = await getArticles({ tagId: tag.value.id, page: 1, size: 50 })
-      if (artRes.code === 200) articles.value = artRes.data.records || []
+  try {
+    const res = await getTagDetailCached(slug)
+    if (res.code === 200) {
+      tag.value = res.data.tag
+      articles.value = res.data.articles || []
     }
+  } finally {
+    loading.value = false
   }
-  loading.value = false
 })
 </script>
 
