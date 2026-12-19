@@ -75,7 +75,13 @@ function handleLogout() {
   min-height: 100vh;
 }
 
+/* 左侧菜单固定在视口，内容区滚动时不会随页面滚走 */
 .admin-aside {
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
+  height: 100vh;
+  overflow-y: auto;
   background: var(--color-bg-card);
   border-right: 1px solid var(--color-border);
 }
@@ -119,6 +125,9 @@ function handleLogout() {
 }
 
 .admin-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
   background: var(--frosted-bg);
   backdrop-filter: blur(var(--frosted-blur));
   -webkit-backdrop-filter: blur(var(--frosted-blur));
@@ -131,6 +140,7 @@ function handleLogout() {
 }
 
 .admin-main {
+  min-width: 0;
   background: var(--color-bg);
   padding: var(--spacing-xl);
 }
