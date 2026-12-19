@@ -1,12 +1,14 @@
 <template>
   <div class="container">
       <h2 style="margin-bottom: 2rem;"><el-icon size="24" style="vertical-align: middle; margin-right: 8px;"><Clock /></el-icon>文章归档</h2>
-      <div v-if="loading" class="archive-skeleton" aria-hidden="true">
-        <div v-for="i in 6" :key="i" class="archive-skeleton-row">
-          <span class="archive-skeleton-date skeleton-shimmer"></span>
-          <span class="archive-skeleton-title skeleton-shimmer"></span>
+      <template v-if="loading">
+        <div v-if="showSkeleton" class="archive-skeleton" aria-hidden="true">
+          <div v-for="i in 6" :key="i" class="archive-skeleton-row">
+            <span class="archive-skeleton-date skeleton-shimmer"></span>
+            <span class="archive-skeleton-title skeleton-shimmer"></span>
+          </div>
         </div>
-      </div>
+      </template>
       <div v-else-if="grouped.length === 0"><el-empty description="暂无文章" /></div>
       <div v-else class="archive-list">
         <div v-for="group in grouped" :key="group.year" class="archive-year">
@@ -24,8 +26,11 @@
 import { ref, computed, onMounted } from 'vue'
 import { getArticles } from '../../api/article'
 import { Clock } from '@element-plus/icons-vue'
+import { useDelayedShow } from '../../composables/useDelayedShow'
 const articles = ref([])
 const loading = ref(true)
+// 接口很快返回时不显示骨架，避免灰条一闪而过
+const showSkeleton = useDelayedShow(loading)
 
 const grouped = computed(() => {
   // 同一标题可能存在重复记录，按标题去重并保留最新一条

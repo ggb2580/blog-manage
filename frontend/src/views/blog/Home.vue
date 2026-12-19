@@ -11,7 +11,7 @@
     <div class="stats-grid">
       <div class="stat-card glass">
         <div class="stat-card-icon">📄</div>
-        <div class="stat-card-value"><span v-if="!statsReady" class="num-skeleton"></span><template v-else>{{ articleCount }}</template></div>
+        <div class="stat-card-value"><span v-if="showStatsSkeleton" class="num-skeleton"></span><template v-else>{{ statsReady ? articleCount : '' }}</template></div>
         <div class="stat-card-label">累计文章</div>
       </div>
       <div class="stat-card glass">
@@ -21,7 +21,7 @@
       </div>
       <div class="stat-card glass">
         <div class="stat-card-icon">👁️</div>
-        <div class="stat-card-value"><span v-if="!statsReady" class="num-skeleton"></span><template v-else>{{ visitCount }}</template></div>
+        <div class="stat-card-value"><span v-if="showStatsSkeleton" class="num-skeleton"></span><template v-else>{{ statsReady ? visitCount : '' }}</template></div>
         <div class="stat-card-label">总访问量</div>
       </div>
     </div>
@@ -55,6 +55,7 @@ import { getArticles } from '../../api/article'
 import { getStats } from '../../api/stats'
 import { useClock } from '../../composables/useClock'
 import { useSiteStore } from '../../stores/site'
+import { useDelayedShow } from '../../composables/useDelayedShow'
 
 const siteStore = useSiteStore()
 const { clockStr, dateStr, greeting, runDays } = useClock()
@@ -85,6 +86,8 @@ const quickLinks = computed(() =>
 const articleCount = ref(0)
 const visitCount = ref(0)
 const statsReady = ref(false)
+// 数据很快返回时不显示数字占位，避免灰块一闪而过
+const showStatsSkeleton = useDelayedShow(computed(() => !statsReady.value))
 
 onMounted(async () => {
   await Promise.all([

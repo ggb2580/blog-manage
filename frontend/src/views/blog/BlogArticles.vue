@@ -5,7 +5,9 @@
       <span class="articles-count" v-if="!loading">共 {{ total }} 篇</span>
     </div>
 
-    <ArticleCardSkeleton v-if="loading" :count="3" />
+    <template v-if="loading">
+      <ArticleCardSkeleton v-if="showSkeleton" :count="3" />
+    </template>
 
     <template v-else-if="articles.length > 0">
       <ArticleCard v-for="item in articles" :key="item.id" :article="item" />
@@ -29,12 +31,15 @@ import { ref, onMounted } from 'vue'
 import { getArticles } from '../../api/article'
 import ArticleCard from '../../components/blog/ArticleCard.vue'
 import ArticleCardSkeleton from '../../components/blog/ArticleCardSkeleton.vue'
+import { useDelayedShow } from '../../composables/useDelayedShow'
 
 const articles = ref([])
 const current = ref(1)
 const pageSize = ref(10)
 const total = ref(0)
 const loading = ref(false)
+// 接口很快返回时不显示骨架，避免灰条一闪而过
+const showSkeleton = useDelayedShow(loading)
 
 async function loadArticles() {
   loading.value = true

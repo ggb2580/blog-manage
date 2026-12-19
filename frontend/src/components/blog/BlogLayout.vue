@@ -35,7 +35,7 @@
           <div class="sidebar-badge">{{ siteStore.siteDescription || '✨ 追光者 · 码农' }}</div>
           <div class="sidebar-stats">
             <div class="stat-item">
-              <div class="stat-num"><span v-if="!statsReady" class="num-skeleton"></span><template v-else>{{ articleCount }}</template></div>
+              <div class="stat-num"><span v-if="showStatsSkeleton" class="num-skeleton"></span><template v-else>{{ statsReady ? articleCount : '' }}</template></div>
               <div class="stat-label">文章</div>
             </div>
             <div class="stat-item">
@@ -43,7 +43,7 @@
               <div class="stat-label">运行</div>
             </div>
             <div class="stat-item">
-              <div class="stat-num"><span v-if="!statsReady" class="num-skeleton"></span><template v-else>{{ visitCount }}</template></div>
+              <div class="stat-num"><span v-if="showStatsSkeleton" class="num-skeleton"></span><template v-else>{{ statsReady ? visitCount : '' }}</template></div>
               <div class="stat-label">访问</div>
             </div>
           </div>
@@ -82,6 +82,7 @@ import { useSiteStore } from '../../stores/site'
 import { getArticles } from '../../api/article'
 import { getStats } from '../../api/stats'
 import { useClock } from '../../composables/useClock'
+import { useDelayedShow } from '../../composables/useDelayedShow'
 import MusicPlayer from './MusicPlayer.vue'
 
 const route = useRoute()
@@ -94,6 +95,8 @@ const { clockStr, runDays } = useClock()
 const articleCount = ref(0)
 const visitCount = ref(0)
 const statsReady = ref(false)
+// 数据很快返回时不显示数字占位，避免灰块一闪而过
+const showStatsSkeleton = useDelayedShow(computed(() => !statsReady.value))
 
 // 头像：优先使用站点设置里的头像，否则用内置 SVG，避免依赖外部 API
 const avatarUrl = computed(() =>
