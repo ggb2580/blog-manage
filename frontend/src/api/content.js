@@ -1,4 +1,4 @@
-import { getArticles } from './article'
+import { getArticles, getArticle, getRelatedArticles } from './article'
 import { getCategories } from './category'
 import { getTags } from './tag'
 import { peekCache, cachedLoad } from './contentCache'
@@ -43,6 +43,39 @@ export function peekTags() {
 
 export function getTagsCached() {
   return cachedLoad('tags', () => getTags())
+}
+
+export function peekArticle(id) {
+  return peekCache('article:' + id)
+}
+
+export function getArticleCached(id) {
+  return cachedLoad('article:' + id, () => getArticle(id))
+}
+
+export function peekRelated(id) {
+  return peekCache('related:' + id)
+}
+
+export function getRelatedCached(id) {
+  return cachedLoad('related:' + id, () => getRelatedArticles(id))
+}
+
+/**
+ * 按路由路径预取首屏数据（路由守卫与菜单悬停共用）：
+ * 进入页面前数据已就绪，页面组件首帧直接渲染完整内容。
+ */
+export function prefetchPathData(path) {
+  if (path === '/blog') return getArticlesCached({ page: 1, size: 10 })
+  if (path === '/archives') return getArticlesCached({ page: 1, size: 999 })
+  if (path === '/categories') return getCategoriesCached()
+  if (path === '/tags') return getTagsCached()
+  const m = /^\/articles\/([^/]+)$/.exec(path || '')
+  if (m) {
+    const id = m[1]
+    return Promise.allSettled([getArticleCached(id), getRelatedCached(id)])
+  }
+  return Promise.resolve()
 }
 
 /** 预取导航菜单页面所需数据：博客第 1 页、归档全量、分类、标签 */

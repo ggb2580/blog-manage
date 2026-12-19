@@ -50,7 +50,7 @@
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { getArticle, getRelatedArticles } from '../../api/article'
+import { getArticleCached, getRelatedCached, peekArticle, peekRelated } from '../../api/content'
 import { marked } from 'marked'
 import { markedHighlight } from 'marked-highlight'
 // 按需引入 highlight.js 语言包，避免把全部语言（约 900KB）打进文章页
@@ -99,8 +99,10 @@ import { Calendar, View, Document } from '@element-plus/icons-vue'
 import { estimateReadingTime, stripMarkdown } from '../../utils/readingTime'
 
 const route = useRoute()
-const article = ref(null)
-const loading = ref(true)
+// 路由守卫已预取文章数据，命中缓存时首帧直接渲染完整正文，不闪“加载中”
+const initialArticle = peekArticle(route.params.id)
+const article = ref(initialArticle || null)
+const loading = ref(!initialArticle)
 
 // 给标题自动生成 id
 function slugify(text) {
@@ -160,16 +162,18 @@ const showToc = computed(() => {
   return headings.value.length > 0 && window.innerWidth > 1360
 })
 
-const relatedArticles = ref([])
+const relatedArticles = ref(peekRelated(route.params.id) || [])
 
 async function loadArticle() {
-  loading.value = true
+  const id = route.params.id
+  // 已有内容时（如从相关文章跳转）保留旧正文，等新数据就绪后再替换，避免闪空
+  if (!peekArticle(id)) loading.value = true
   try {
-    const res = await getArticle(route.params.id)
+    const res = await getArticleCached(id)
     if (res.code === 200) {
       article.value = res.data
       // 加载相关文章
-      const relatedRes = await getRelatedArticles(route.params.id)
+      const relatedRes = await getRelatedCached(id)
       if (relatedRes.code === 200) {
         relatedArticles.value = relatedRes.data || []
       }

@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useSiteStore } from '../stores/site'
+import { prefetchPathData } from '../api/content'
 
 const routes = [
   // Blog routes (wrapped in BlogLayout)
@@ -142,11 +143,20 @@ const router = createRouter({
   history: createWebHistory(),
   routes,
   scrollBehavior() {
-    return { top: 0 }
+    // 切换页面直接回到顶部，不播放平滑滚动动画（避免旧滚动位置被缓慢滚回顶部）
+    return { top: 0, behavior: 'instant' }
   }
 })
 
-router.beforeEach((to, _from, next) => {
+// 最长等待时间：超时则先完成切换，由页面加载占位兜底，避免网络异常时一直卡在旧页面
+function waitAtMost(promise, ms) {
+  return Promise.race([
+    Promise.resolve(promise).catch(() => {}),
+    new Promise((resolve) => setTimeout(resolve, ms))
+  ])
+}
+
+router.beforeEach(async (to, from, next) => {
   let siteTitle = '个人博客'
   try {
     const siteStore = useSiteStore()
@@ -159,6 +169,10 @@ router.beforeEach((to, _from, next) => {
       next({ name: 'Login' })
       return
     }
+  }
+  // 先取好新页面首屏数据再切换页面：旧页面保留到新页面数据就绪，不会出现空页/内容突然填充
+  if (to.fullPath !== from.fullPath) {
+    await waitAtMost(prefetchPathData(to.path), 1500)
   }
   next()
 })

@@ -8,6 +8,8 @@
 
 html {
   font-family: var(--font-family);
+  /* 始终为滚动条预留空间：长短页面切换时不会因滚动条出现/消失造成整页横向跳动 */
+  scrollbar-gutter: stable;
   font-weight: var(--font-weight-regular);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;

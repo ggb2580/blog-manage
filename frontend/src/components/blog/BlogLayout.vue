@@ -7,10 +7,10 @@
       </div>
       <ul class="nav-links" :class="{ 'nav-links--open': menuOpen }">
         <li><router-link to="/" :class="{ active: $route.path === '/' }">首页</router-link></li>
-        <li><router-link to="/blog" :class="{ active: $route.path === '/blog' }">博客</router-link></li>
-        <li><router-link to="/categories" :class="{ active: $route.path.startsWith('/categories') }">分类</router-link></li>
-        <li><router-link to="/tags" :class="{ active: $route.path.startsWith('/tags') }">标签</router-link></li>
-        <li><router-link to="/archives" :class="{ active: $route.path === '/archives' }">归档</router-link></li>
+        <li><router-link to="/blog" :class="{ active: $route.path === '/blog' }" @mouseenter="warm('/blog')" @focus="warm('/blog')">博客</router-link></li>
+        <li><router-link to="/categories" :class="{ active: $route.path.startsWith('/categories') }" @mouseenter="warm('/categories')" @focus="warm('/categories')">分类</router-link></li>
+        <li><router-link to="/tags" :class="{ active: $route.path.startsWith('/tags') }" @mouseenter="warm('/tags')" @focus="warm('/tags')">标签</router-link></li>
+        <li><router-link to="/archives" :class="{ active: $route.path === '/archives' }" @mouseenter="warm('/archives')" @focus="warm('/archives')">归档</router-link></li>
         <li><router-link to="/about" :class="{ active: $route.path === '/about' }">关于</router-link></li>
         <li><router-link to="/search" :class="{ active: $route.path === '/search' }">搜索</router-link></li>
       </ul>
@@ -83,6 +83,7 @@ import { getArticles } from '../../api/article'
 import { getStats } from '../../api/stats'
 import { useClock } from '../../composables/useClock'
 import { useDelayedShow } from '../../composables/useDelayedShow'
+import { prefetchPathData } from '../../api/content'
 import MusicPlayer from './MusicPlayer.vue'
 
 const route = useRoute()
@@ -108,6 +109,11 @@ const musicVisible = computed(() =>
   siteStore.musicEnabled &&
   (siteStore.musicPlaylist || []).some(song => song && typeof song.src === 'string' && song.src.trim())
 )
+
+// 鼠标悬停/聚焦菜单时提前取好该页数据，配合路由守卫让页面切换无等待
+function warm(path) {
+  prefetchPathData(path).catch(() => {})
+}
 
 // 移动端菜单开关，路由切换时自动收起
 const menuOpen = ref(false)
