@@ -31,17 +31,18 @@
       <div class="info-card glass">
         <div class="info-card-title">📌 公告</div>
         <div class="info-card-content">
-          <span>站点已完成全新升级 ✨</span>
-          <span>评论系统已开放，欢迎留言互动</span>
-          <span>RSS 订阅已支持 → /api/rss</span>
+          <span v-for="(item, idx) in announcements" :key="idx">{{ item }}</span>
+          <span v-if="!announcements.length" class="info-card-empty">暂无公告</span>
         </div>
       </div>
       <div class="info-card glass">
         <div class="info-card-title">🔗 快捷链接</div>
         <div class="info-card-content">
-          <router-link to="/categories">▶ 分类浏览 · 发现更多文章</router-link>
-          <router-link to="/tags">▶ 标签云 · 热门话题</router-link>
-          <router-link to="/about">▶ 关于我 · 个人介绍</router-link>
+          <template v-for="(link, idx) in quickLinks" :key="idx">
+            <router-link v-if="isInternalLink(link.url)" :to="link.url">{{ link.label }}</router-link>
+            <a v-else :href="link.url" target="_blank" rel="noopener noreferrer">{{ link.label }}</a>
+          </template>
+          <span v-if="!quickLinks.length" class="info-card-empty">暂无快捷链接</span>
         </div>
       </div>
     </div>
@@ -49,12 +50,37 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { getArticles } from '../../api/article'
 import { getStats } from '../../api/stats'
 import { useClock } from '../../composables/useClock'
+import { useSiteStore } from '../../stores/site'
 
+const siteStore = useSiteStore()
 const { clockStr, dateStr, greeting, runDays } = useClock()
+
+// 公告与快捷链接均来自后台「系统设置」，这里只做数据清洗
+const announcements = computed(() =>
+  (siteStore.homeAnnouncements || [])
+    .filter(item => typeof item === 'string')
+    .map(item => item.trim())
+    .filter(Boolean)
+)
+
+function isInternalLink(url) {
+  return typeof url === 'string' && url.startsWith('/') && !url.startsWith('//')
+}
+
+function isSafeExternalLink(url) {
+  return typeof url === 'string' && /^(https?:\/\/|mailto:)/i.test(url.trim())
+}
+
+const quickLinks = computed(() =>
+  (siteStore.homeLinks || [])
+    .filter(link => link && typeof link.url === 'string' && typeof link.label === 'string')
+    .map(link => ({ label: link.label.trim(), url: link.url.trim() }))
+    .filter(link => link.label && (isInternalLink(link.url) || isSafeExternalLink(link.url)))
+)
 
 const articleCount = ref(0)
 const visitCount = ref(0)
@@ -187,6 +213,9 @@ onMounted(async () => {
 }
 .info-card-content a:hover {
   color: var(--color-primary);
+}
+.info-card-empty {
+  opacity: 0.6;
 }
 
 /* Dark mode */

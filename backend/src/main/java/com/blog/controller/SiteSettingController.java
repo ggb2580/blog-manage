@@ -21,7 +21,14 @@ public class SiteSettingController {
     public Result<Map<String, String>> getSettings() {
         Map<String, String> all = siteSettingService.getAllSettings();
         Map<String, String> filtered = new HashMap<>();
-        String[] keys = {"site_title", "site_description", "bg_type", "bg_colors", "bg_image", "about_content", "about_social"};
+        String[] keys = {
+                "site_title", "site_description", "bg_type", "bg_colors", "bg_image",
+                "about_content", "about_social",
+                // 首页展示配置
+                "site_avatar", "home_bio", "site_start_date", "home_announcements", "home_links",
+                // 音乐播放器配置
+                "music_enabled", "music_playlist"
+        };
         for (String key : keys) {
             filtered.put(key, all.getOrDefault(key, ""));
         }

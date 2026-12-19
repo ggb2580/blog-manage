@@ -1,8 +1,9 @@
 <template>
   <div class="music-player glass">
-    <audio ref="audioRef" @timeupdate="onTimeUpdate" @ended="onEnded" @loadedmetadata="onLoaded"></audio>
+    <audio ref="audioRef" @timeupdate="onTimeUpdate" @ended="onEnded" @loadedmetadata="onLoaded" @error="onAudioError"></audio>
     <div class="player-cover">
-      <img :src="currentSong.cover" :alt="currentSong.title" />
+      <img v-if="currentSong.cover && !coverError" :src="currentSong.cover" :alt="currentSong.title" @error="coverError = true" />
+      <div v-else class="cover-fallback">♪</div>
       <div class="playing-indicator" v-if="isPlaying">
         <span></span><span></span><span></span>
       </div>
@@ -10,6 +11,7 @@
     <div class="player-info">
       <div class="player-song">{{ currentSong.title }}</div>
       <div class="player-artist">{{ currentSong.artist }}</div>
+      <div class="player-error" v-if="errorTip">{{ errorTip }}</div>
     </div>
     <div class="player-progress">
       <div class="progress-bar" ref="progressBarRef" @click="seek">
@@ -17,7 +19,7 @@
       </div>
       <div class="progress-time">
         <span>{{ formatTime(currentTime) }}</span>
-        <span>{{ formatTime(currentSong.duration) }}</span>
+        <span>{{ formatTime(duration || currentSong.duration) }}</span>
       </div>
     </div>
     <div class="player-controls">
@@ -45,46 +47,71 @@
 
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
+import { useSiteStore } from '../../stores/site'
 
-const playlist = [
-  { title: 'Free Song 1', artist: 'SoundHelix', cover: 'https://picsum.photos/seed/music1/300/200', src: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3', duration: 476 },
-  { title: 'Free Song 2', artist: 'SoundHelix', cover: 'https://picsum.photos/seed/music2/300/200', src: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3', duration: 434 },
-  { title: 'Free Song 3', artist: 'SoundHelix', cover: 'https://picsum.photos/seed/music3/300/200', src: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3', duration: 456 },
-  { title: 'Free Song 4', artist: 'SoundHelix', cover: 'https://picsum.photos/seed/music4/300/200', src: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-4.mp3', duration: 482 },
-  { title: 'Free Song 5', artist: 'SoundHelix', cover: 'https://picsum.photos/seed/music5/300/200', src: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-5.mp3', duration: 388 },
-]
+const siteStore = useSiteStore()
+
+function isSafeSrc(src) {
+  return typeof src === 'string' && /^(https?:\/\/|\/(?!\/))/i.test(src.trim())
+}
+
+// 歌单来自后台「系统设置」，过滤无效条目，避免坏数据导致播放器异常
+const playlist = computed(() =>
+  (siteStore.musicPlaylist || [])
+    .filter(song => song && isSafeSrc(song.src))
+    .map(song => ({
+      title: (typeof song.title === 'string' && song.title.trim()) || '未命名歌曲',
+      artist: (typeof song.artist === 'string' && song.artist.trim()) || '未知歌手',
+      cover: typeof song.cover === 'string' ? song.cover.trim() : '',
+      src: song.src.trim(),
+      duration: Number(song.duration) || 0
+    }))
+)
+
+const EMPTY_SONG = { title: '', artist: '', cover: '', src: '', duration: 0 }
 
 const currentIndex = ref(0)
 const isPlaying = ref(false)
 const volume = ref(0.7)
 const currentTime = ref(0)
 const duration = ref(0)
+const coverError = ref(false)
+const errorTip = ref('')
 const audioRef = ref(null)
 const progressBarRef = ref(null)
 const volumeBarRef = ref(null)
 
-const currentSong = computed(() => playlist[currentIndex.value])
+const currentSong = computed(() => playlist.value[currentIndex.value] || playlist.value[0] || EMPTY_SONG)
 const progressPercent = computed(() => {
   if (duration.value === 0) return 0
   return Math.min((currentTime.value / duration.value) * 100, 100)
 })
 
 function formatTime(sec) {
-  if (!sec || isNaN(sec)) return '0:00'
+  if (!sec || isNaN(sec) || !Number.isFinite(sec)) return '0:00'
   const m = Math.floor(sec / 60)
   const s = Math.floor(sec % 60)
   return m + ':' + (s < 10 ? '0' : '') + s
 }
 
-function loadSong(index) {
+function loadSong(index, autoPlay = true) {
   const audio = audioRef.value
-  if (!audio) return
+  if (!audio || !playlist.value.length) return
+  const song = playlist.value[index]
+  if (!song) return
   currentIndex.value = index
   currentTime.value = 0
-  audio.src = playlist[index].src
+  duration.value = song.duration
+  coverError.value = false
+  errorTip.value = ''
+  audio.src = song.src
   audio.load()
-  if (isPlaying.value) {
-    audio.play().catch(() => {})
+  if (autoPlay) {
+    isPlaying.value = true
+    audio.play().catch(() => {
+      isPlaying.value = false
+      errorTip.value = '音频加载失败，请检查音源地址'
+    })
   }
 }
 
@@ -93,30 +120,39 @@ function togglePlay() {
   if (!audio) return
   if (isPlaying.value) {
     audio.pause()
-  } else {
-    if (!audio.src) {
-      audio.src = currentSong.value.src
-      audio.load()
-    }
-    audio.play().catch(() => {})
+    isPlaying.value = false
+    return
   }
-  isPlaying.value = !isPlaying.value
+  if (!currentSong.value.src) return
+  if (!audio.src) {
+    audio.src = currentSong.value.src
+    audio.load()
+  }
+  errorTip.value = ''
+  isPlaying.value = true
+  audio.play().catch(() => {
+    isPlaying.value = false
+    errorTip.value = '音频加载失败，请检查音源地址'
+  })
 }
 
 function prev() {
-  const idx = (currentIndex.value - 1 + playlist.length) % playlist.length
-  loadSong(idx)
+  const len = playlist.value.length
+  if (!len) return
+  loadSong((currentIndex.value - 1 + len) % len)
 }
 
 function next() {
-  const idx = (currentIndex.value + 1) % playlist.length
-  loadSong(idx)
+  const len = playlist.value.length
+  if (!len) return
+  loadSong((currentIndex.value + 1) % len)
 }
 
 function seek(e) {
   const audio = audioRef.value
-  if (!audio || !duration.value) return
+  if (!audio || !duration.value || !progressBarRef.value) return
   const rect = progressBarRef.value.getBoundingClientRect()
+  if (!rect.width) return
   const pct = Math.min(Math.max((e.clientX - rect.left) / rect.width, 0), 1)
   audio.currentTime = pct * duration.value
   currentTime.value = audio.currentTime
@@ -124,8 +160,9 @@ function seek(e) {
 
 function setVolume(e) {
   const audio = audioRef.value
-  if (!audio) return
+  if (!audio || !volumeBarRef.value) return
   const rect = volumeBarRef.value.getBoundingClientRect()
+  if (!rect.width) return
   const val = Math.min(Math.max((e.clientX - rect.left) / rect.width, 0), 1)
   volume.value = val
   audio.volume = val
@@ -144,11 +181,35 @@ function onEnded() {
 function onLoaded() {
   const audio = audioRef.value
   if (!audio) return
-  duration.value = audio.duration || currentSong.value.duration
+  duration.value = Number.isFinite(audio.duration) && audio.duration > 0
+    ? audio.duration
+    : (currentSong.value.duration || 0)
 }
 
+function onAudioError() {
+  isPlaying.value = false
+  errorTip.value = '音频加载失败，请检查音源地址'
+}
+
+// 后台保存歌单后播放器即时刷新：回到第一首并停止播放，避免继续播放旧音源
+const playlistSignature = computed(() => playlist.value.map(song => song.src).join('|'))
+watch(playlistSignature, () => {
+  const audio = audioRef.value
+  currentIndex.value = 0
+  currentTime.value = 0
+  duration.value = 0
+  coverError.value = false
+  errorTip.value = ''
+  if (audio) {
+    audio.pause()
+    isPlaying.value = false
+    audio.removeAttribute('src')
+    audio.load()
+  }
+})
+
 watch(currentIndex, () => {
-  isPlaying.value = true
+  coverError.value = false
 })
 
 onMounted(() => {
@@ -161,7 +222,8 @@ onMounted(() => {
 onBeforeUnmount(() => {
   if (audioRef.value) {
     audioRef.value.pause()
-    audioRef.value.src = ''
+    audioRef.value.removeAttribute('src')
+    audioRef.value.load()
   }
 })
 </script>
@@ -193,6 +255,16 @@ onBeforeUnmount(() => {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+.cover-fallback {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.4rem;
+  color: #fff;
+  background: linear-gradient(135deg, #ff6b9d, #b388ff);
 }
 
 .playing-indicator {
@@ -237,6 +309,11 @@ onBeforeUnmount(() => {
 .player-artist {
   font-size: 0.78rem;
   color: var(--text-muted, rgba(0,0,0,0.4));
+}
+.player-error {
+  margin-top: 4px;
+  font-size: 0.7rem;
+  color: #e5484d;
 }
 
 .player-progress {

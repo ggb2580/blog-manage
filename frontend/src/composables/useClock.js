@@ -1,10 +1,18 @@
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { useSiteStore } from '../stores/site'
 
-const SITE_CREATED = new Date('2025-01-01')
+const DEFAULT_START_DATE = '2025-01-01'
 const WEEKDAYS = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六']
 
 function pad(n) {
   return String(n).padStart(2, '0')
+}
+
+function parseLocalDate(str) {
+  const m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec((str || '').trim())
+  if (!m) return null
+  const t = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).getTime()
+  return Number.isNaN(t) ? null : t
 }
 
 function greetingFor(hour) {
@@ -20,14 +28,20 @@ function greetingFor(hour) {
 /**
  * 统一的时钟与站点运行天数逻辑。
  * Home 与 BlogLayout 共用，避免两处重复实现。
+ * 建站日期优先取后台配置的 site_start_date，未配置时使用默认值。
  */
 export function useClock() {
+  const siteStore = useSiteStore()
   const clockStr = ref('')
   const dateStr = ref('')
   const greeting = ref('')
 
+  const startTime = computed(() =>
+    parseLocalDate(siteStore.siteStartDate) ?? parseLocalDate(DEFAULT_START_DATE)
+  )
+
   const runDays = computed(() =>
-    Math.floor((Date.now() - SITE_CREATED.getTime()) / (1000 * 60 * 60 * 24))
+    Math.max(0, Math.floor((Date.now() - startTime.value) / (1000 * 60 * 60 * 24)))
   )
 
   function updateClock() {

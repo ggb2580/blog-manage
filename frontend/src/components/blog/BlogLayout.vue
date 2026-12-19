@@ -47,7 +47,7 @@
               <div class="stat-label">访问</div>
             </div>
           </div>
-          <div class="sidebar-bio">在这漫长而美好的一生里，如果你真找到了想做的事，那么无论何时决定开始，都不算晚。</div>
+          <div class="sidebar-bio" v-if="siteStore.homeBio">{{ siteStore.homeBio }}</div>
         </div>
       </aside>
 
@@ -61,8 +61,8 @@
       </main>
     </div>
 
-    <!-- Music Player (home only) -->
-    <MusicPlayer v-if="isHome" />
+    <!-- Music Player (home only, 后台可开关与配置歌单) -->
+    <MusicPlayer v-if="isHome && musicVisible" />
 
     <!-- Footer -->
     <footer class="footer-bar">
@@ -98,6 +98,12 @@ const statsReady = ref(false)
 // 头像：优先使用站点设置里的头像，否则用内置 SVG，避免依赖外部 API
 const avatarUrl = computed(() =>
   siteStore.siteAvatar || '/avatar-default.svg'
+)
+
+// 音乐播放器：后台开启且至少有一首有效歌曲时才显示
+const musicVisible = computed(() =>
+  siteStore.musicEnabled &&
+  (siteStore.musicPlaylist || []).some(song => song && typeof song.src === 'string' && song.src.trim())
 )
 
 // 移动端菜单开关，路由切换时自动收起

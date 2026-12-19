@@ -28,9 +28,7 @@ import { useSiteStore } from '../../stores/site'
 const siteStore = useSiteStore()
 const avatarError = ref(false)
 
-const avatarUrl = computed(() => {
-  return `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(siteStore.siteTitle || 'B')}&backgroundColor=0071e3`
-})
+const avatarUrl = computed(() => siteStore.siteAvatar || '/avatar-default.svg')
 
 const socialLinks = computed(() => {
   const raw = siteStore.aboutSocial

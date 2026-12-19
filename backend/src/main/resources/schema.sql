@@ -65,7 +65,14 @@ INSERT IGNORE INTO site_settings (setting_key, setting_value) VALUES
 ('bg_colors', '["#667eea","#764ba2"]'),
 ('bg_image', ''),
 ('about_content', ''),
-('about_social', '[]');
+('about_social', '[]'),
+('site_avatar', ''),
+('home_bio', '在这漫长而美好的一生里，如果你真找到了想做的事，那么无论何时决定开始，都不算晚。'),
+('site_start_date', '2025-01-01'),
+('home_announcements', '["站点已完成全新升级 ✨","评论系统已开放，欢迎留言互动","RSS 订阅已支持 → /api/rss"]'),
+('home_links', '[{"label":"▶ 分类浏览 · 发现更多文章","url":"/categories"},{"label":"▶ 标签云 · 热门话题","url":"/tags"},{"label":"▶ 关于我 · 个人介绍","url":"/about"}]'),
+('music_enabled', 'true'),
+('music_playlist', '[{"title":"Free Song 1","artist":"SoundHelix","cover":"https://picsum.photos/seed/music1/300/200","src":"https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3"},{"title":"Free Song 2","artist":"SoundHelix","cover":"https://picsum.photos/seed/music2/300/200","src":"https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3"},{"title":"Free Song 3","artist":"SoundHelix","cover":"https://picsum.photos/seed/music3/300/200","src":"https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3"},{"title":"Free Song 4","artist":"SoundHelix","cover":"https://picsum.photos/seed/music4/300/200","src":"https://www.soundhelix.com/examples/mp3/SoundHelix-Song-4.mp3"},{"title":"Free Song 5","artist":"SoundHelix","cover":"https://picsum.photos/seed/music5/300/200","src":"https://www.soundhelix.com/examples/mp3/SoundHelix-Song-5.mp3"}]');
 
 -- Comments table
 CREATE TABLE IF NOT EXISTS comments (
