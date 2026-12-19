@@ -31,10 +31,16 @@ function getContainer() {
   return document.getElementById('live2d-widget')
 }
 
+function isNarrowScreen() {
+  return window.innerWidth <= 768
+}
+
 function syncVisibility() {
   const el = getContainer()
   if (!el) return
-  el.style.display = !visible.value || route.path.startsWith('/admin') ? 'none' : ''
+  // 窄屏（含横屏手机/小平板）隐藏看板娘，避免遮挡正文
+  const hide = !visible.value || route.path.startsWith('/admin') || isNarrowScreen()
+  el.style.display = hide ? 'none' : ''
 }
 
 function toggleVisible() {
@@ -64,11 +70,13 @@ onMounted(async () => {
   } catch (e) {
     console.warn('Live2D 加载失败，不影响页面正常使用:', e)
   }
+  window.addEventListener('resize', syncVisibility)
 })
 
 watch(() => route.path, () => syncVisibility())
 
 onBeforeUnmount(() => {
+  window.removeEventListener('resize', syncVisibility)
   if (window.L2Dwidget?.destroy) {
     window.L2Dwidget.destroy()
   }
