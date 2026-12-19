@@ -45,10 +45,10 @@ public class UploadController {
             ext = originalName.substring(originalName.lastIndexOf("."));
         }
 
-        // Validate image type
+        // Validate image type（不含 svg：SVG 可内嵌脚本，直接访问会触发存储型 XSS）
         String lowerExt = ext.toLowerCase();
-        if (!lowerExt.matches("\\.(png|jpg|jpeg|gif|svg|webp|bmp)")) {
-            return Result.error("不支持的图片格式，支持：png, jpg, jpeg, gif, svg, webp");
+        if (!lowerExt.matches("\\.(png|jpg|jpeg|gif|webp|bmp)")) {
+            return Result.error("不支持的图片格式，支持：png, jpg, jpeg, gif, webp, bmp");
         }
 
         String fileName = UUID.randomUUID().toString() + ext;
