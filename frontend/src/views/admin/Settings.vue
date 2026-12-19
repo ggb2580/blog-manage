@@ -253,7 +253,7 @@ import { ref, reactive, computed, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Plus, Delete } from '@element-plus/icons-vue'
 import { useSiteStore } from '../../stores/site'
-import { updateSiteSettings } from '../../api/settings'
+import { getSiteSettings, updateSiteSettings } from '../../api/settings'
 
 const siteStore = useSiteStore()
 const formRef = ref(null)
@@ -458,6 +458,13 @@ async function handleSave() {
 onMounted(async () => {
   if (!siteStore.loaded) {
     await siteStore.fetchSettings()
+  }
+  // 进入设置页即校验后台登录态：令牌失效会被拦截器跳转到登录页，避免编辑完才保存失败
+  try {
+    const res = await getSiteSettings()
+    if (res.code !== 200) return
+  } catch {
+    return
   }
   form.siteTitle = siteStore.siteTitle
   form.siteDescription = siteStore.siteDescription

@@ -8,6 +8,25 @@ const request = axios.create({
   headers: { 'Content-Type': 'application/json' }
 })
 
+let sessionExpiring = false
+
+// 登录态失效统一处理：清理本地凭证、提示并跳回登录页（去重，避免并发请求弹多次）
+function handleSessionExpired() {
+  localStorage.removeItem('token')
+  localStorage.removeItem('user')
+  const current = router.currentRoute.value
+  if (current.name === 'Login' || sessionExpiring) return
+  sessionExpiring = true
+  ElMessage.warning({ message: '登录已过期，请重新登录', duration: 2500 })
+  router.push({ name: 'Login' }).finally(() => {
+    setTimeout(() => { sessionExpiring = false }, 1000)
+  })
+}
+
+function isLoginRequest(config) {
+  return (config?.url || '').includes('/api/auth/login')
+}
+
 request.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem('token')
@@ -23,23 +42,25 @@ request.interceptors.response.use(
   (response) => {
     const res = response.data
     if (res.code === 401) {
-      localStorage.removeItem('token')
-      localStorage.removeItem('user')
-      router.push({ name: 'Login' })
-      return Promise.reject(new Error(res.message || '未登录'))
+      // 登录接口的 401 表示账号密码错误，交给登录页展示具体提示
+      if (isLoginRequest(response.config)) return res
+      handleSessionExpired()
+      return Promise.reject(new Error(res.message || '登录已过期，请重新登录'))
     }
     return res
   },
   (error) => {
+    const status = error.response?.status
+    // 后台接口未登录/令牌失效时后端返回 401（无权限时 403），统一按登录失效处理
+    if (status === 401 || status === 403) {
+      handleSessionExpired()
+      return Promise.reject(error)
+    }
     if (error.response) {
-      const { status, data } = error.response
-      if (status === 401) {
-        localStorage.removeItem('token')
-        router.push({ name: 'Login' })
-      }
+      const data = error.response.data || {}
       ElMessage.error(data.message || '请求失败')
     } else {
-      ElMessage.error('网络错误')
+      ElMessage.error('网络错误，请确认后端服务已启动')
     }
     return Promise.reject(error)
   }

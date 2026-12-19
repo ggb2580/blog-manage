@@ -27,6 +27,7 @@
 <script setup>
 import { ref, reactive } from 'vue'
 import { useRouter } from 'vue-router'
+import { ElMessage } from 'element-plus'
 import { useAuthStore } from '../stores/auth'
 
 const router = useRouter()
@@ -47,7 +48,11 @@ async function handleLogin() {
     const res = await authStore.login(form.username, form.password)
     if (res.code === 200) {
       router.push('/admin')
+    } else {
+      ElMessage.error(res.message || '登录失败')
     }
+  } catch (e) {
+    // 网络异常/服务未启动时拦截器已统一提示，这里不重复弹窗
   } finally {
     loading.value = false
   }
