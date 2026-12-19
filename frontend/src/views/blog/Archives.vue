@@ -23,8 +23,15 @@ const articles = ref([])
 const loading = ref(true)
 
 const grouped = computed(() => {
+  // 同一标题可能存在重复记录，按标题去重并保留最新一条
+  const seen = new Set()
+  const unique = articles.value.filter((a) => {
+    if (seen.has(a.title)) return false
+    seen.add(a.title)
+    return true
+  })
   const map = {}
-  for (const a of articles.value) {
+  for (const a of unique) {
     const year = a.createdAt?.substring(0, 4)
     if (!map[year]) map[year] = { year, articles: [] }
     map[year].articles.push(a)
