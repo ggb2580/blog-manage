@@ -1,7 +1,12 @@
 <template>
   <div class="container">
       <h2 style="margin-bottom: 2rem;"><el-icon size="24" style="vertical-align: middle; margin-right: 8px;"><Clock /></el-icon>文章归档</h2>
-      <div v-if="loading" class="loading">加载中...</div>
+      <div v-if="loading" class="archive-skeleton" aria-hidden="true">
+        <div v-for="i in 6" :key="i" class="archive-skeleton-row">
+          <span class="archive-skeleton-date skeleton-shimmer"></span>
+          <span class="archive-skeleton-title skeleton-shimmer"></span>
+        </div>
+      </div>
       <div v-else-if="grouped.length === 0"><el-empty description="暂无文章" /></div>
       <div v-else class="archive-list">
         <div v-for="group in grouped" :key="group.year" class="archive-year">
@@ -59,4 +64,20 @@ h2 { font-size: var(--font-size-2xl); letter-spacing: -0.02em; font-weight: 700;
 .archive-title { color: var(--color-text-primary); text-decoration: none; font-size: var(--font-size-base); }
 .archive-title:hover { color: var(--color-primary); }
 .loading { text-align: center; color: var(--color-text-tertiary); padding: var(--spacing-2xl); }
+.archive-skeleton { padding: var(--spacing-sm) 0; }
+.archive-skeleton-row { display: flex; align-items: center; gap: 1.5rem; padding: var(--spacing-sm) 0; border-bottom: 1px solid var(--color-border-light); }
+.archive-skeleton-date { width: 3rem; height: 14px; border-radius: 4px; flex-shrink: 0; }
+.archive-skeleton-title { height: 16px; border-radius: 4px; width: 45%; }
+.skeleton-shimmer {
+  background: linear-gradient(90deg, var(--color-bg-elevated) 25%, var(--color-border) 50%, var(--color-bg-elevated) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-shimmer { animation: none; }
+}
 </style>

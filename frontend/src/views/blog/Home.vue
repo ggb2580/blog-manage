@@ -11,7 +11,7 @@
     <div class="stats-grid">
       <div class="stat-card glass">
         <div class="stat-card-icon">📄</div>
-        <div class="stat-card-value">{{ articleCount }}</div>
+        <div class="stat-card-value"><span v-if="!statsReady" class="num-skeleton"></span><template v-else>{{ articleCount }}</template></div>
         <div class="stat-card-label">累计文章</div>
       </div>
       <div class="stat-card glass">
@@ -21,7 +21,7 @@
       </div>
       <div class="stat-card glass">
         <div class="stat-card-icon">👁️</div>
-        <div class="stat-card-value">{{ visitCount }}</div>
+        <div class="stat-card-value"><span v-if="!statsReady" class="num-skeleton"></span><template v-else>{{ visitCount }}</template></div>
         <div class="stat-card-label">总访问量</div>
       </div>
     </div>
@@ -57,21 +57,19 @@ import { useClock } from '../../composables/useClock'
 const { clockStr, dateStr, greeting, runDays } = useClock()
 
 const articleCount = ref(0)
-const visitCount = ref('--')
+const visitCount = ref(0)
+const statsReady = ref(false)
 
 onMounted(async () => {
-  try {
-    const res = await getArticles({ page: 1, size: 1 })
-    if (res.code === 200) {
-      articleCount.value = res.data.total || 0
-    }
-  } catch { /* ignore */ }
-  try {
-    const stats = await getStats()
-    if (stats.code === 200) {
-      visitCount.value = stats.data.totalVisits ?? 0
-    }
-  } catch { /* ignore */ }
+  await Promise.all([
+    getArticles({ page: 1, size: 1 }).then(res => {
+      if (res.code === 200) articleCount.value = res.data.total || 0
+    }).catch(() => {}),
+    getStats().then(stats => {
+      if (stats.code === 200) visitCount.value = stats.data.totalVisits ?? 0
+    }).catch(() => {})
+  ])
+  statsReady.value = true
 })
 </script>
 
@@ -132,6 +130,26 @@ onMounted(async () => {
   color: #1d1d1f;
   letter-spacing: -0.5px;
   line-height: 1.2;
+  min-height: 1.92rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.num-skeleton {
+  display: inline-block;
+  width: 2.2rem;
+  height: 1.5rem;
+  border-radius: 6px;
+  background: linear-gradient(90deg, rgba(0,0,0,0.06) 25%, rgba(0,0,0,0.12) 50%, rgba(0,0,0,0.06) 75%);
+  background-size: 200% 100%;
+  animation: numShimmer 1.4s ease-in-out infinite;
+}
+@keyframes numShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .num-skeleton { animation: none; }
 }
 .stat-card-label {
   font-size: 0.72rem;

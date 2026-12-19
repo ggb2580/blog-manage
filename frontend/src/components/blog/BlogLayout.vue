@@ -35,7 +35,7 @@
           <div class="sidebar-badge">{{ siteStore.siteDescription || '✨ 追光者 · 码农' }}</div>
           <div class="sidebar-stats">
             <div class="stat-item">
-              <div class="stat-num">{{ articleCount }}</div>
+              <div class="stat-num"><span v-if="!statsReady" class="num-skeleton"></span><template v-else>{{ articleCount }}</template></div>
               <div class="stat-label">文章</div>
             </div>
             <div class="stat-item">
@@ -43,7 +43,7 @@
               <div class="stat-label">运行</div>
             </div>
             <div class="stat-item">
-              <div class="stat-num">{{ visitCount }}</div>
+              <div class="stat-num"><span v-if="!statsReady" class="num-skeleton"></span><template v-else>{{ visitCount }}</template></div>
               <div class="stat-label">访问</div>
             </div>
           </div>
@@ -53,7 +53,11 @@
 
       <!-- Main Content -->
       <main class="main-content" :class="{ 'main-content--wide': !isHome }">
-        <router-view />
+        <router-view v-slot="{ Component, route: currentRoute }">
+          <KeepAlive :max="10">
+            <component :is="Component" :key="currentRoute.path" />
+          </KeepAlive>
+        </router-view>
       </main>
     </div>
 
@@ -88,7 +92,8 @@ const isHome = computed(() => route.name === 'Home')
 const { clockStr, runDays } = useClock()
 
 const articleCount = ref(0)
-const visitCount = ref('--')
+const visitCount = ref(0)
+const statsReady = ref(false)
 
 // 头像：优先使用站点设置里的头像，否则用内置 SVG，避免依赖外部 API
 const avatarUrl = computed(() =>
@@ -100,18 +105,15 @@ const menuOpen = ref(false)
 watch(() => route.fullPath, () => { menuOpen.value = false })
 
 async function fetchStats() {
-  try {
-    const res = await getArticles({ page: 1, size: 1 })
-    if (res.code === 200) {
-      articleCount.value = res.data.total || 0
-    }
-  } catch { /* ignore */ }
-  try {
-    const stats = await getStats()
-    if (stats.code === 200) {
-      visitCount.value = stats.data.totalVisits ?? 0
-    }
-  } catch { /* ignore */ }
+  await Promise.all([
+    getArticles({ page: 1, size: 1 }).then(res => {
+      if (res.code === 200) articleCount.value = res.data.total || 0
+    }).catch(() => {}),
+    getStats().then(stats => {
+      if (stats.code === 200) visitCount.value = stats.data.totalVisits ?? 0
+    }).catch(() => {})
+  ])
+  statsReady.value = true
 }
 
 onMounted(fetchStats)
@@ -273,6 +275,30 @@ onMounted(fetchStats)
   font-size: 1.2rem;
   font-weight: 700;
   color: #1d1d1f;
+  min-height: 1.44rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.num-skeleton {
+  display: inline-block;
+  width: 1.8rem;
+  height: 1.1rem;
+  border-radius: 5px;
+  background: linear-gradient(90deg, rgba(0,0,0,0.06) 25%, rgba(0,0,0,0.12) 50%, rgba(0,0,0,0.06) 75%);
+  background-size: 200% 100%;
+  animation: numShimmer 1.4s ease-in-out infinite;
+}
+[data-theme='dark'] .num-skeleton {
+  background: linear-gradient(90deg, rgba(255,255,255,0.08) 25%, rgba(255,255,255,0.16) 50%, rgba(255,255,255,0.08) 75%);
+  background-size: 200% 100%;
+}
+@keyframes numShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .num-skeleton { animation: none; }
 }
 .stat-label {
   font-size: 0.72rem;

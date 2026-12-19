@@ -2,10 +2,10 @@
   <div class="blog-articles">
     <div class="articles-header">
       <h2>📚 全部文章</h2>
-      <span class="articles-count">共 {{ total }} 篇</span>
+      <span class="articles-count" v-if="!loading">共 {{ total }} 篇</span>
     </div>
 
-    <div v-if="loading" class="loading">加载中...</div>
+    <ArticleCardSkeleton v-if="loading" :count="3" />
 
     <template v-else-if="articles.length > 0">
       <ArticleCard v-for="item in articles" :key="item.id" :article="item" />
@@ -28,6 +28,7 @@
 import { ref, onMounted } from 'vue'
 import { getArticles } from '../../api/article'
 import ArticleCard from '../../components/blog/ArticleCard.vue'
+import ArticleCardSkeleton from '../../components/blog/ArticleCardSkeleton.vue'
 
 const articles = ref([])
 const current = ref(1)
