@@ -39,7 +39,7 @@ spring:
       uri: ${MONGODB_URI:mongodb://localhost:27017/blog}
 
     elasticsearch:
-      uris: http://192.168.226.129:9200
+      uris: ${ES_URIS:http://localhost:9200}
       connection-timeout: 10s
       socket-timeout: 60s
 
@@ -87,7 +87,7 @@ spring:
       database: blog
 
     elasticsearch:
-      uris: ${ES_URIS:http://192.168.226.129:9200}
+      uris: ${ES_URIS:http://localhost:9200}
 
   redis:
     host: ${REDIS_HOST:localhost}
