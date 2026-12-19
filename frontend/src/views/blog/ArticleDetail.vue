@@ -10,7 +10,12 @@
             <span><el-icon style="vertical-align: middle; margin-right: 4px;"><View /></el-icon>{{ article.viewCount }} 阅读</span>
             <span>{{ readingTime }} 分钟阅读</span>
           </div>
-          <div class="article-content" v-html="renderedContent"></div>
+          <div v-if="renderedContent" class="article-content" v-html="renderedContent"></div>
+          <div v-else class="article-empty">
+            <el-icon :size="40"><Document /></el-icon>
+            <p>这篇文章暂时没有正文内容</p>
+            <span>作者可能还在整理中，先看看其他文章吧</span>
+          </div>
         </article>
 
         <!-- 相关文章 -->
@@ -52,7 +57,7 @@ import hljs from 'highlight.js'
 import 'highlight.js/styles/github.css'
 import ArticleToc from '../../components/blog/ArticleToc.vue'
 import CommentSection from '../../components/blog/CommentSection.vue'
-import { Calendar, View } from '@element-plus/icons-vue'
+import { Calendar, View, Document } from '@element-plus/icons-vue'
 import { estimateReadingTime, stripMarkdown } from '../../utils/readingTime'
 
 const route = useRoute()
@@ -197,6 +202,22 @@ watch(() => route.params.id, (newId) => {
   line-height: 1.8;
   color: var(--color-text-primary);
 }
+
+.article-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--spacing-2xl) var(--spacing-lg);
+  color: var(--color-text-tertiary);
+  text-align: center;
+}
+.article-empty p {
+  margin: var(--spacing-md) 0 4px;
+  font-size: var(--font-size-base);
+  color: var(--color-text-secondary);
+}
+.article-empty span { font-size: var(--font-size-sm); }
 
 .article-content :deep(h1) {
   font-size: 2rem;
