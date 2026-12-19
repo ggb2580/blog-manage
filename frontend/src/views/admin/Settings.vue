@@ -252,7 +252,7 @@
 import { ref, reactive, computed, onMounted } from 'vue'
 import { Plus, Delete } from '@element-plus/icons-vue'
 import { useSiteStore } from '../../stores/site'
-import { getSiteSettings, updateSiteSettings } from '../../api/settings'
+import { updateSiteSettings } from '../../api/settings'
 
 const siteStore = useSiteStore()
 const formRef = ref(null)
@@ -454,17 +454,8 @@ async function handleSave() {
   }
 }
 
-onMounted(async () => {
-  if (!siteStore.loaded) {
-    await siteStore.fetchSettings()
-  }
-  // 进入设置页即校验后台登录态：令牌失效会被拦截器跳转到登录页，避免编辑完才保存失败
-  try {
-    const res = await getSiteSettings()
-    if (res.code !== 200) return
-  } catch {
-    return
-  }
+// 用站点 store 里的设置填充表单（store 启动时已同步读取本地缓存，可首帧直接填充）
+function fillForm() {
   form.siteTitle = siteStore.siteTitle
   form.siteDescription = siteStore.siteDescription
   form.siteAvatar = siteStore.siteAvatar || ''
@@ -499,6 +490,17 @@ onMounted(async () => {
   if (Array.isArray(colors) && colors.length >= 2) {
     form.color1 = colors[0]
     form.color2 = colors[1]
+  }
+}
+
+// 首帧就填好表单：不再先渲染默认空表单、接口返回后再整页长高/填内容
+fillForm()
+
+onMounted(async () => {
+  // 路由守卫已预取后台设置并校验过登录态；store 未加载完成时补取一次再刷新表单
+  if (!siteStore.loaded) {
+    await siteStore.fetchSettings()
+    fillForm()
   }
 })
 </script>

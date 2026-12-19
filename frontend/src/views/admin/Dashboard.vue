@@ -2,9 +2,9 @@
   <div>
     <h2 style="margin-bottom: 1.5rem;">仪表盘</h2>
 
-    <div v-if="loading" style="text-align:center;padding:2rem;color:var(--color-text-tertiary);">加载中...</div>
+    <div v-if="showLoading" style="text-align:center;padding:2rem;color:var(--color-text-tertiary);">加载中...</div>
 
-    <template v-else>
+    <template v-else-if="ready">
       <!-- Stats cards -->
       <div class="stats-grid">
         <el-card class="stat-card">
@@ -103,12 +103,17 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
-import request from '../../api/request'
+import { ref, computed, onMounted } from 'vue'
+import { peekAdminDashboard, getAdminDashboardCached } from '../../api/adminData'
+import { useDelayedShow } from '../../composables/useDelayedShow'
 import { Document, CircleCheck, Edit, View, FolderOpened, PriceTag, ChatLineSquare, Warning } from '@element-plus/icons-vue'
 
-const data = ref({})
-const loading = ref(true)
+// 路由守卫已预取好数据时，首帧直接用缓存渲染完整页面；未命中才走加载态
+const cached = peekAdminDashboard()
+const data = ref(cached || {})
+const ready = ref(!!cached)
+const loading = ref(!cached)
+const showLoading = useDelayedShow(computed(() => loading.value))
 
 function formatNumber(n) {
   if (!n && n !== 0) return '0'
@@ -128,10 +133,14 @@ function goArticle(id) {
 }
 
 onMounted(async () => {
+  if (ready.value) return
   try {
-    const res = await request.get('/api/admin/dashboard')
-    if (res.code === 200) data.value = res.data
+    const res = await getAdminDashboardCached()
+    if (res.code === 200) data.value = res.data || {}
+  } catch (_) {
+    /* 请求失败时展示空数据，不阻塞页面 */
   } finally {
+    ready.value = true
     loading.value = false
   }
 })

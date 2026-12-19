@@ -2,9 +2,9 @@
   <div>
     <h2 style="margin-bottom: 1.5rem;">访问数据</h2>
 
-    <div v-if="loading" style="text-align:center;padding:2rem;color:var(--color-text-tertiary);">加载中...</div>
+    <div v-if="showLoading" style="text-align:center;padding:2rem;color:var(--color-text-tertiary);">加载中...</div>
 
-    <template v-else>
+    <template v-else-if="ready">
       <!-- Stats cards -->
       <div class="stats-grid">
         <el-card class="stat-card">
@@ -32,7 +32,7 @@
       <!-- Login logs -->
       <el-card class="section-card">
         <template #header><span class="section-title">登录记录</span></template>
-        <el-table :data="loginLogs" stripe v-loading="loginLoading" size="small" v-if="loginLogs.length">
+        <el-table :data="loginLogs" stripe v-loading="showLoginLoading" size="small" v-if="loginLogs.length">
           <el-table-column prop="username" label="用户名" width="100" />
           <el-table-column prop="ipAddress" label="IP 地址" width="140" />
           <el-table-column label="结果" width="80">
@@ -56,7 +56,7 @@
       <!-- Visit logs -->
       <el-card class="section-card">
         <template #header><span class="section-title">访问记录</span></template>
-        <el-table :data="visitLogs" stripe v-loading="visitLoading" size="small" v-if="visitLogs.length">
+        <el-table :data="visitLogs" stripe v-loading="showVisitLoading" size="small" v-if="visitLogs.length">
           <el-table-column prop="pageUrl" label="页面" min-width="200" show-overflow-tooltip />
           <el-table-column label="文章 ID" width="80" align="center">
             <template #default="{ row }">
@@ -78,38 +78,55 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
-import request from '../../api/request'
+import { ref, computed, onMounted } from 'vue'
+import { peekAdminAccess, getAdminAccessCached } from '../../api/adminData'
+import { useDelayedShow } from '../../composables/useDelayedShow'
 import { View, TopRight, UserFilled, Warning } from '@element-plus/icons-vue'
 
-const loading = ref(true)
-const stats = ref({})
+// 路由守卫/菜单悬停已预取访问数据时用缓存首帧直接渲染
+const cachedStats = peekAdminAccess('stats')
+const cachedLogin = peekAdminAccess('login-logs', { page: 1, size: 20 })
+const cachedVisit = peekAdminAccess('visit-logs', { page: 1, size: 20 })
 
-const loginLogs = ref([])
+const ready = ref(!!(cachedStats && cachedLogin && cachedVisit))
+const loading = ref(!ready.value)
+const showLoading = useDelayedShow(computed(() => loading.value))
+const stats = ref(cachedStats || {})
+
+const loginLogs = ref(cachedLogin?.records || [])
 const loginLoading = ref(false)
+const showLoginLoading = useDelayedShow(computed(() => loginLoading.value))
 const loginPage = ref(1)
 const loginSize = ref(20)
-const loginTotal = ref(0)
+const loginTotal = ref(cachedLogin?.total || 0)
 
-const visitLogs = ref([])
+const visitLogs = ref(cachedVisit?.records || [])
 const visitLoading = ref(false)
+const showVisitLoading = useDelayedShow(computed(() => visitLoading.value))
 const visitPage = ref(1)
 const visitSize = ref(20)
-const visitTotal = ref(0)
+const visitTotal = ref(cachedVisit?.total || 0)
 
 async function loadStats() {
+  const hit = peekAdminAccess('stats')
+  if (hit) { stats.value = hit; return }
   try {
-    const res = await request.get('/api/admin/access/stats')
-    if (res.code === 200) stats.value = res.data
+    const res = await getAdminAccessCached('stats')
+    if (res.code === 200) stats.value = res.data || {}
   } catch { /* ignore */ }
 }
 
 async function loadLoginLogs() {
+  const params = { page: loginPage.value, size: loginSize.value }
+  const hit = peekAdminAccess('login-logs', params)
+  if (hit) {
+    loginLogs.value = hit.records || []
+    loginTotal.value = hit.total || 0
+    return
+  }
   loginLoading.value = true
   try {
-    const res = await request.get('/api/admin/access/login-logs', {
-      params: { page: loginPage.value, size: loginSize.value }
-    })
+    const res = await getAdminAccessCached('login-logs', params)
     if (res.code === 200) {
       loginLogs.value = res.data.records || []
       loginTotal.value = res.data.total || 0
@@ -118,11 +135,16 @@ async function loadLoginLogs() {
 }
 
 async function loadVisitLogs() {
+  const params = { page: visitPage.value, size: visitSize.value }
+  const hit = peekAdminAccess('visit-logs', params)
+  if (hit) {
+    visitLogs.value = hit.records || []
+    visitTotal.value = hit.total || 0
+    return
+  }
   visitLoading.value = true
   try {
-    const res = await request.get('/api/admin/access/visit-logs', {
-      params: { page: visitPage.value, size: visitSize.value }
-    })
+    const res = await getAdminAccessCached('visit-logs', params)
     if (res.code === 200) {
       visitLogs.value = res.data.records || []
       visitTotal.value = res.data.total || 0
@@ -131,8 +153,13 @@ async function loadVisitLogs() {
 }
 
 onMounted(async () => {
-  await Promise.all([loadStats(), loadLoginLogs(), loadVisitLogs()])
-  loading.value = false
+  if (ready.value) return
+  try {
+    await Promise.allSettled([loadStats(), loadLoginLogs(), loadVisitLogs()])
+  } finally {
+    ready.value = true
+    loading.value = false
+  }
 })
 </script>
 

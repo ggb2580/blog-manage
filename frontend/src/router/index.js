@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useSiteStore } from '../stores/site'
 import { prefetchPathData } from '../api/content'
+import { prefetchAdminPathData } from '../api/adminData'
 import { preloadPathComponents } from './preload'
 
 const routes = [
@@ -175,7 +176,9 @@ router.beforeEach(async (to, from, next) => {
   if (to.fullPath !== from.fullPath) {
     // 页面代码 chunk 与数据并行预加载，避免守卫等待结束后才开始下载/编译页面模块
     preloadPathComponents(router, to.path)
-    await waitAtMost(prefetchPathData(to.path), 1500)
+    const isAdmin = to.path === '/admin' || to.path.startsWith('/admin/')
+    const prefetch = isAdmin ? prefetchAdminPathData(to.path) : prefetchPathData(to.path)
+    await waitAtMost(prefetch, 1500)
   }
   next()
 })

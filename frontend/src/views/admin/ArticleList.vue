@@ -10,7 +10,7 @@
     </div>
 
     <MarkdownImport v-model:visible="importVisible" @imported="loadArticles" />
-    <el-table :data="articles" v-loading="loading" stripe style="width: 100%">
+    <el-table :data="articles" v-loading="showLoading" stripe style="width: 100%">
       <el-table-column prop="title" label="标题" min-width="250" show-overflow-tooltip />
       <el-table-column prop="categoryName" label="分类" width="120" />
       <el-table-column prop="viewCount" label="阅读" width="80" align="center" />
@@ -42,23 +42,36 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
-import { getAdminArticles, deleteArticle } from '../../api/article'
+import { ref, computed, onMounted } from 'vue'
+import { deleteArticle } from '../../api/article'
+import { peekAdminArticles, getAdminArticlesCached } from '../../api/adminData'
+import { useDelayedShow } from '../../composables/useDelayedShow'
 import MarkdownImport from '../../components/admin/MarkdownImport.vue'
 import { Upload, Plus, Download } from '@element-plus/icons-vue'
 
-const articles = ref([])
-const loading = ref(false)
+// 路由守卫/菜单悬停已预取首屏数据时用缓存首帧直接渲染
+const cached = peekAdminArticles({ page: 1, size: 10 })
+const articles = ref(cached?.records || [])
+const loading = ref(!cached)
+const showLoading = useDelayedShow(computed(() => loading.value))
 const current = ref(1)
 const pageSize = ref(10)
-const total = ref(0)
+const total = ref(cached?.total || 0)
 const importVisible = ref(false)
 const exporting = ref(false)
 
 async function loadArticles() {
+  const params = { page: current.value, size: pageSize.value }
+  // 缓存命中（含刚预取/刚加载过的页）直接同步渲染，不出现加载遮罩
+  const hit = peekAdminArticles(params)
+  if (hit) {
+    articles.value = hit.records || []
+    total.value = hit.total || 0
+    return
+  }
   loading.value = true
   try {
-    const res = await getAdminArticles({ page: current.value, size: pageSize.value })
+    const res = await getAdminArticlesCached(params)
     if (res.code === 200) {
       articles.value = res.data.records || []
       total.value = res.data.total || 0
@@ -99,7 +112,9 @@ async function handleExport() {
   }
 }
 
-onMounted(loadArticles)
+onMounted(() => {
+  if (!cached) loadArticles()
+})
 </script>
 
 <style scoped>

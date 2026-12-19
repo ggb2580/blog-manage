@@ -59,6 +59,7 @@ import { onMounted } from 'vue'
 import { useAuthStore } from '../../stores/auth'
 import { useDarkMode } from '../../composables/useDarkMode'
 import { preloadPathComponents, preloadAdminRoutes } from '../../router/preload'
+import { prefetchAdminPathData } from '../../api/adminData'
 import { DataBoard, Document, Collection, PriceTag, ChatLineSquare, TrendCharts, Setting } from '@element-plus/icons-vue'
 
 const route = useRoute()
@@ -66,9 +67,10 @@ const router = useRouter()
 const authStore = useAuthStore()
 const { isDark, toggle } = useDarkMode()
 
-// 悬停/聚焦后台菜单时提前加载对应页面代码，点击不用等模块下载/编译
+// 悬停/聚焦后台菜单时提前加载对应页面代码并取好首屏数据，点击即可直接渲染完整内容
 function warm(path) {
   if (path !== '/admin') preloadPathComponents(router, path)
+  prefetchAdminPathData(path).catch(() => {})
 }
 
 onMounted(() => {

@@ -14,6 +14,7 @@ let sessionExpiring = false
 function handleSessionExpired() {
   localStorage.removeItem('token')
   localStorage.removeItem('user')
+  invalidateContentCache()
   const current = router.currentRoute.value
   if (current.name === 'Login' || sessionExpiring) return
   sessionExpiring = true

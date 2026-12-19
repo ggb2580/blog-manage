@@ -4,7 +4,7 @@
       <h2>分类管理</h2>
       <el-button type="primary" @click="showDialog(null)"><el-icon style="margin-right: 4px;"><Plus /></el-icon>新增分类</el-button>
     </div>
-    <el-table :data="categories" v-loading="loading" stripe>
+    <el-table :data="categories" v-loading="showLoading" stripe>
       <el-table-column prop="name" label="名称" />
       <el-table-column prop="slug" label="别名" />
       <el-table-column prop="sortOrder" label="排序" width="80" align="center" />
@@ -37,12 +37,17 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
-import { getCategories, createCategory, updateCategory, deleteCategory } from '../../api/category'
+import { ref, reactive, computed, onMounted } from 'vue'
+import { createCategory, updateCategory, deleteCategory } from '../../api/category'
+import { peekCategories, getCategoriesCached } from '../../api/content'
+import { useDelayedShow } from '../../composables/useDelayedShow'
 import { Plus } from '@element-plus/icons-vue'
 
-const categories = ref([])
-const loading = ref(false)
+// 路由守卫/菜单悬停已预取分类数据时用缓存首帧直接渲染
+const cached = peekCategories()
+const categories = ref(cached || [])
+const loading = ref(!cached)
+const showLoading = useDelayedShow(computed(() => loading.value))
 const dialogVisible = ref(false)
 const saving = ref(false)
 const editing = ref(null)
@@ -55,9 +60,11 @@ const rules = {
 }
 
 async function load() {
+  const hit = peekCategories()
+  if (hit) { categories.value = hit; return }
   loading.value = true
   try {
-    const res = await getCategories()
+    const res = await getCategoriesCached()
     if (res.code === 200) categories.value = res.data
   } finally { loading.value = false }
 }
@@ -99,7 +106,9 @@ async function handleDelete(row) {
   load()
 }
 
-onMounted(load)
+onMounted(() => {
+  if (!cached) load()
+})
 </script>
 
 <style scoped>

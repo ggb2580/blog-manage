@@ -73,9 +73,9 @@
 import { ref, reactive, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { marked } from 'marked'
-import { getAdminArticle, createArticle, updateArticle } from '../../api/article'
-import { getCategories } from '../../api/category'
-import { getTags } from '../../api/tag'
+import { createArticle, updateArticle } from '../../api/article'
+import { peekCategories, getCategoriesCached, peekTags, getTagsCached } from '../../api/content'
+import { peekAdminArticle, getAdminArticleCached } from '../../api/adminData'
 import { PictureFilled } from '@element-plus/icons-vue'
 import request from '../../api/request'
 import { useAutoSave } from '../../composables/useAutoSave'
@@ -84,8 +84,8 @@ const route = useRoute()
 const router = useRouter()
 const formRef = ref(null)
 const saving = ref(false)
-const categories = ref([])
-const tags = ref([])
+const categories = ref(peekCategories() || [])
+const tags = ref(peekTags() || [])
 
 const isEdit = computed(() => !!route.params.id)
 
@@ -98,6 +98,20 @@ const form = reactive({
   isPublic: true,
   status: 'draft'
 })
+
+function applyArticle(a) {
+  form.title = a.title || ''
+  form.summary = a.summary || ''
+  form.contentMd = a.contentMd || ''
+  form.categoryId = a.categoryId ?? null
+  form.tagIds = a.tags || []
+  form.isPublic = a.isPublic !== false
+  form.status = a.status || 'draft'
+}
+
+// 路由守卫已预取好分类/标签/文章数据时，首帧直接渲染已填充的编辑表单
+const prefetchedArticle = isEdit.value ? peekAdminArticle(route.params.id) : null
+if (prefetchedArticle) applyArticle(prefetchedArticle)
 
 const rules = {
   title: [{ required: true, message: '请输入标题', trigger: 'blur' }],
@@ -169,23 +183,21 @@ function timeAgo(date) {
 }
 
 onMounted(async () => {
-  const [catRes, tagRes] = await Promise.all([getCategories(), getTags()])
-  if (catRes.code === 200) categories.value = catRes.data
-  if (tagRes.code === 200) tags.value = tagRes.data
-
-  if (isEdit.value) {
-    const res = await getAdminArticle(route.params.id)
-    if (res.code === 200) {
-      const a = res.data
-      form.title = a.title
-      form.summary = a.summary
-      form.contentMd = a.contentMd
-      form.categoryId = a.categoryId
-      form.tagIds = a.tags || []
-      form.isPublic = a.isPublic
-      form.status = a.status
-    }
+  const tasks = []
+  if (!categories.value.length) {
+    tasks.push(getCategoriesCached().then(res => { if (res.code === 200) categories.value = res.data }))
   }
+  if (!tags.value.length) {
+    tasks.push(getTagsCached().then(res => { if (res.code === 200) tags.value = res.data }))
+  }
+  if (isEdit.value && !prefetchedArticle) {
+    tasks.push(
+      getAdminArticleCached(route.params.id).then(res => {
+        if (res.code === 200) applyArticle(res.data)
+      })
+    )
+  }
+  await Promise.all(tasks)
 
   autoSave.start(30000)
 })

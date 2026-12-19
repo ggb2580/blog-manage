@@ -10,7 +10,7 @@
       </el-radio-group>
     </div>
 
-    <el-table :data="comments" v-loading="loading" stripe max-height="600">
+    <el-table :data="comments" v-loading="showLoading" stripe max-height="600">
       <el-table-column label="文章" min-width="180" show-overflow-tooltip>
         <template #default="{ row }">
           <span class="article-link" @click="goArticle(row.articleId)">{{ row.articleTitle || `#${row.articleId}` }}</span>
@@ -57,16 +57,21 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
-import { getAdminComments, approveComment, rejectComment, deleteComment } from '../../api/comment'
+import { ref, computed, onMounted } from 'vue'
+import { approveComment, rejectComment, deleteComment } from '../../api/comment'
+import { peekAdminComments, getAdminCommentsCached } from '../../api/adminData'
+import { useDelayedShow } from '../../composables/useDelayedShow'
 import { useRouter } from 'vue-router'
 
 const router = useRouter()
-const comments = ref([])
-const loading = ref(false)
+// 路由守卫/菜单悬停已预取评论数据时用缓存首帧直接渲染
+const cached = peekAdminComments({ page: 1, size: 20 })
+const comments = ref(cached?.records || [])
+const loading = ref(!cached)
+const showLoading = useDelayedShow(computed(() => loading.value))
 const page = ref(1)
 const size = ref(20)
-const total = ref(0)
+const total = ref(cached?.total || 0)
 const statusFilter = ref('')
 
 function statusType(s) {
@@ -77,11 +82,17 @@ function statusLabel(s) {
 }
 
 async function load() {
+  const params = { page: page.value, size: size.value }
+  if (statusFilter.value) params.status = statusFilter.value
+  const hit = peekAdminComments(params)
+  if (hit) {
+    comments.value = hit.records || []
+    total.value = hit.total || 0
+    return
+  }
   loading.value = true
   try {
-    const params = { page: page.value, size: size.value }
-    if (statusFilter.value) params.status = statusFilter.value
-    const res = await getAdminComments(params)
+    const res = await getAdminCommentsCached(params)
     if (res.code === 200) {
       comments.value = res.data.records || []
       total.value = res.data.total || 0
@@ -112,7 +123,9 @@ async function handleDelete(row) {
   load()
 }
 
-onMounted(load)
+onMounted(() => {
+  if (!cached) load()
+})
 </script>
 
 <style scoped>

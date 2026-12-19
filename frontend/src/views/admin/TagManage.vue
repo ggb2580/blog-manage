@@ -4,7 +4,7 @@
       <h2>标签管理</h2>
       <el-button type="primary" @click="showDialog(null)"><el-icon style="margin-right: 4px;"><Plus /></el-icon>新增标签</el-button>
     </div>
-    <el-table :data="tags" v-loading="loading" stripe>
+    <el-table :data="tags" v-loading="showLoading" stripe>
       <el-table-column prop="name" label="名称" />
       <el-table-column prop="slug" label="别名" />
       <el-table-column label="操作" width="200">
@@ -33,12 +33,17 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
-import { getTags, createTag, updateTag, deleteTag } from '../../api/tag'
+import { ref, reactive, computed, onMounted } from 'vue'
+import { createTag, updateTag, deleteTag } from '../../api/tag'
+import { peekTags, getTagsCached } from '../../api/content'
+import { useDelayedShow } from '../../composables/useDelayedShow'
 import { Plus } from '@element-plus/icons-vue'
 
-const tags = ref([])
-const loading = ref(false)
+// 路由守卫/菜单悬停已预取标签数据时用缓存首帧直接渲染
+const cached = peekTags()
+const tags = ref(cached || [])
+const loading = ref(!cached)
+const showLoading = useDelayedShow(computed(() => loading.value))
 const dialogVisible = ref(false)
 const saving = ref(false)
 const editing = ref(null)
@@ -51,9 +56,11 @@ const rules = {
 }
 
 async function load() {
+  const hit = peekTags()
+  if (hit) { tags.value = hit; return }
   loading.value = true
   try {
-    const res = await getTags()
+    const res = await getTagsCached()
     if (res.code === 200) tags.value = res.data
   } finally { loading.value = false }
 }
@@ -88,7 +95,9 @@ async function handleDelete(row) {
   load()
 }
 
-onMounted(load)
+onMounted(() => {
+  if (!cached) load()
+})
 </script>
 
 <style scoped>

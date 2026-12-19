@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import request from '../api/request'
+import { invalidateContentCache } from '../api/contentCache'
 
 export const useAuthStore = defineStore('auth', {
   state: () => ({
@@ -18,6 +19,8 @@ export const useAuthStore = defineStore('auth', {
         this.user = res.data.user
         localStorage.setItem('token', res.data.token)
         localStorage.setItem('user', JSON.stringify(res.data.user))
+        // 切换账号后不沿用上一个会话缓存的数据
+        invalidateContentCache()
       }
       return res
     },
@@ -26,6 +29,7 @@ export const useAuthStore = defineStore('auth', {
       this.user = null
       localStorage.removeItem('token')
       localStorage.removeItem('user')
+      invalidateContentCache()
     }
   }
 })
