@@ -51,6 +51,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { getArticles } from '../../api/article'
+import { getStats } from '../../api/stats'
 import { useClock } from '../../composables/useClock'
 
 const { clockStr, dateStr, greeting, runDays } = useClock()
@@ -63,6 +64,12 @@ onMounted(async () => {
     const res = await getArticles({ page: 1, size: 1 })
     if (res.code === 200) {
       articleCount.value = res.data.total || 0
+    }
+  } catch { /* ignore */ }
+  try {
+    const stats = await getStats()
+    if (stats.code === 200) {
+      visitCount.value = stats.data.totalVisits ?? 0
     }
   } catch { /* ignore */ }
 })

@@ -76,6 +76,7 @@ import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useSiteStore } from '../../stores/site'
 import { getArticles } from '../../api/article'
+import { getStats } from '../../api/stats'
 import { useClock } from '../../composables/useClock'
 import MusicPlayer from './MusicPlayer.vue'
 
@@ -103,6 +104,12 @@ async function fetchStats() {
     const res = await getArticles({ page: 1, size: 1 })
     if (res.code === 200) {
       articleCount.value = res.data.total || 0
+    }
+  } catch { /* ignore */ }
+  try {
+    const stats = await getStats()
+    if (stats.code === 200) {
+      visitCount.value = stats.data.totalVisits ?? 0
     }
   } catch { /* ignore */ }
 }
