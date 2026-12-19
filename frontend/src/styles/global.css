@@ -46,8 +46,14 @@ a:hover {
   outline-offset: 2px;
 }
 
+/* 深色模式重置 body 渐变背景 */
+[data-theme='dark'] body {
+  background: #000000;
+}
+
 /* 动态背景时 body 背景透明 */
-html.has-dynamic-bg body {
+html.has-dynamic-bg body,
+html.has-dynamic-bg[data-theme='dark'] body {
   background: transparent;
 }
 

@@ -39,9 +39,9 @@
       <div class="info-card glass">
         <div class="info-card-title">🔗 快捷链接</div>
         <div class="info-card-content">
-          <span>▶ 分类浏览 · 发现更多文章</span>
-          <span>▶ 标签云 · 热门话题</span>
-          <span>▶ 关于我 · 个人介绍</span>
+          <router-link to="/categories">▶ 分类浏览 · 发现更多文章</router-link>
+          <router-link to="/tags">▶ 标签云 · 热门话题</router-link>
+          <router-link to="/about">▶ 关于我 · 个人介绍</router-link>
         </div>
       </div>
     </div>
@@ -49,63 +49,22 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
-import { useSiteStore } from '../../stores/site'
+import { ref, onMounted } from 'vue'
 import { getArticles } from '../../api/article'
+import { useClock } from '../../composables/useClock'
 
-const siteStore = useSiteStore()
+const { clockStr, dateStr, greeting, runDays } = useClock()
 
-const clockStr = ref('')
-const dateStr = ref('')
-const greeting = ref('')
 const articleCount = ref(0)
 const visitCount = ref('--')
 
-let clockInterval = null
-
-const SITE_CREATED = new Date('2025-01-01')
-const runDays = computed(() => {
-  const diff = Date.now() - SITE_CREATED.getTime()
-  return Math.floor(diff / (1000 * 60 * 60 * 24))
-})
-
-function updateClock() {
-  const now = new Date()
-  const h = String(now.getHours()).padStart(2, '0')
-  const m = String(now.getMinutes()).padStart(2, '0')
-  const s = String(now.getSeconds()).padStart(2, '0')
-  clockStr.value = h + ':' + m + ':' + s
-
-  const days = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六']
-  const y = now.getFullYear()
-  const mo = now.getMonth() + 1
-  const d = now.getDate()
-  dateStr.value = y + '年' + mo + '月' + d + '日 ' + days[now.getDay()]
-
-  const hour = now.getHours()
-  if (hour < 6) greeting.value = '🌙 夜深了，早点休息'
-  else if (hour < 9) greeting.value = '🌅 早上好，新的一天开始了'
-  else if (hour < 12) greeting.value = '☀️ 上午好，保持好心情'
-  else if (hour < 14) greeting.value = '🌤️ 中午好，记得吃午饭'
-  else if (hour < 18) greeting.value = '🌇 下午好，加油工作'
-  else if (hour < 21) greeting.value = '🌆 傍晚好，放松一下'
-  else greeting.value = '🌙 夜深了，早点休息'
-}
-
 onMounted(async () => {
-  updateClock()
-  clockInterval = setInterval(updateClock, 1000)
-
   try {
     const res = await getArticles({ page: 1, size: 1 })
     if (res.code === 200) {
       articleCount.value = res.data.total || 0
     }
   } catch { /* ignore */ }
-})
-
-onBeforeUnmount(() => {
-  if (clockInterval) clearInterval(clockInterval)
 })
 </script>
 
@@ -194,8 +153,15 @@ onBeforeUnmount(() => {
   color: rgba(0,0,0,0.55);
   line-height: 1.7;
 }
-.info-card-content span {
+.info-card-content span,
+.info-card-content a {
   display: block;
+  color: inherit;
+  text-decoration: none;
+  transition: color 0.2s;
+}
+.info-card-content a:hover {
+  color: var(--color-primary);
 }
 
 /* Dark mode */

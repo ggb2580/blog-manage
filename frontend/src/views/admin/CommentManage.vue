@@ -30,8 +30,10 @@
           <el-tag :type="statusType(row.status)" size="small">{{ statusLabel(row.status) }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="时间" width="100">
-        <template #default="{ row }">{{ row.createdAt?.substring(0, 10) }}</template>
+      <el-table-column label="时间" width="120">
+        <template #default="{ row }">
+          <span class="cell-time">{{ row.createdAt?.substring(0, 10) }}</span>
+        </template>
       </el-table-column>
       <el-table-column label="操作" width="220" fixed="right">
         <template #default="{ row }">
@@ -120,5 +122,6 @@ onMounted(load)
 .article-link:hover { text-decoration: underline; }
 .comment-content { display: flex; align-items: center; gap: 6px; }
 .reply-badge { font-size: 11px; background: var(--color-border); padding: 1px 6px; border-radius: 3px; color: var(--color-text-tertiary); white-space: nowrap; }
+.cell-time { white-space: nowrap; }
 .pagination-wrap { display: flex; justify-content: center; margin-top: var(--spacing-lg); }
 </style>

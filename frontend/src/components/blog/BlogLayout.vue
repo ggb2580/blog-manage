@@ -5,7 +5,7 @@
       <div class="nav-logo">
         <router-link to="/">✦ {{ siteStore.siteTitle || '星辉小站' }}</router-link>
       </div>
-      <ul class="nav-links">
+      <ul class="nav-links" :class="{ 'nav-links--open': menuOpen }">
         <li><router-link to="/" :class="{ active: $route.path === '/' }">首页</router-link></li>
         <li><router-link to="/blog" :class="{ active: $route.path === '/blog' }">博客</router-link></li>
         <li><router-link to="/categories" :class="{ active: $route.path.startsWith('/categories') }">分类</router-link></li>
@@ -18,6 +18,9 @@
         <a href="/api/rss" class="rss-btn" title="RSS 订阅" target="_blank" rel="noopener">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="4" cy="20" r="3"/><path d="M4 11a9 9 0 0 1 9 9h3c0-6.627-5.373-12-12-12v3zm0-7c8.837 0 16 7.163 16 16h3c0-10.493-8.507-19-19-19v3z"/></svg>
         </a>
+        <button class="nav-toggle" type="button" :aria-expanded="menuOpen" aria-label="切换菜单" @click="menuOpen = !menuOpen">
+          <span></span><span></span><span></span>
+        </button>
       </div>
     </nav>
 
@@ -69,10 +72,11 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useSiteStore } from '../../stores/site'
 import { getArticles } from '../../api/article'
+import { useClock } from '../../composables/useClock'
 import MusicPlayer from './MusicPlayer.vue'
 
 const route = useRoute()
@@ -80,32 +84,19 @@ const siteStore = useSiteStore()
 
 const isHome = computed(() => route.name === 'Home')
 
+const { clockStr, runDays } = useClock()
+
 const articleCount = ref(0)
 const visitCount = ref('--')
 
-// Running days — calculate from site creation setting or use a fallback
-const SITE_CREATED = new Date('2025-01-01')
-const runDays = computed(() => {
-  const diff = Date.now() - SITE_CREATED.getTime()
-  return Math.floor(diff / (1000 * 60 * 60 * 24))
-})
+// 头像：优先使用站点设置里的头像，否则用内置 SVG，避免依赖外部 API
+const avatarUrl = computed(() =>
+  siteStore.siteAvatar || '/avatar-default.svg'
+)
 
-const avatarUrl = computed(() => {
-  const seed = siteStore.siteTitle || 'star'
-  return `https://api.dicebear.com/7.x/adventurer-neutral/svg?seed=${encodeURIComponent(seed)}&backgroundColor=c471ed`
-})
-
-// Clock
-const clockStr = ref('')
-let clockInterval = null
-
-function updateClock() {
-  const now = new Date()
-  const h = String(now.getHours()).padStart(2, '0')
-  const m = String(now.getMinutes()).padStart(2, '0')
-  const s = String(now.getSeconds()).padStart(2, '0')
-  clockStr.value = h + ':' + m + ':' + s
-}
+// 移动端菜单开关，路由切换时自动收起
+const menuOpen = ref(false)
+watch(() => route.fullPath, () => { menuOpen.value = false })
 
 async function fetchStats() {
   try {
@@ -116,15 +107,7 @@ async function fetchStats() {
   } catch { /* ignore */ }
 }
 
-onMounted(() => {
-  updateClock()
-  clockInterval = setInterval(updateClock, 1000)
-  fetchStats()
-})
-
-onBeforeUnmount(() => {
-  if (clockInterval) clearInterval(clockInterval)
-})
+onMounted(fetchStats)
 </script>
 
 <style scoped>
@@ -192,6 +175,32 @@ onBeforeUnmount(() => {
   color: #f26522;
   background: rgba(242,101,34,0.08);
 }
+
+/* 汉堡按钮：仅移动端显示 */
+.nav-toggle {
+  display: none;
+  width: 36px;
+  height: 36px;
+  padding: 8px;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  background: transparent;
+  border: none;
+  border-radius: 9999px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.nav-toggle:hover { background: rgba(0,0,0,0.05); }
+.nav-toggle span {
+  display: block;
+  height: 2px;
+  background: #1d1d1f;
+  border-radius: 2px;
+  transition: transform 0.25s, opacity 0.25s;
+}
+[data-theme='dark'] .nav-toggle:hover { background: rgba(255,255,255,0.08); }
+[data-theme='dark'] .nav-toggle span { background: #f5f5f7; }
 
 /* ===== Layout ===== */
 .page-wrap {
@@ -347,7 +356,28 @@ onBeforeUnmount(() => {
   .main-content { margin-right: 0; }
 }
 @media (max-width: 768px) {
-  .nav-links { display: none; }
+  .nav-toggle { display: flex; }
+  .nav-links {
+    display: none;
+    position: absolute;
+    top: 56px;
+    left: 0;
+    right: 0;
+    flex-direction: column;
+    gap: 2px;
+    padding: 10px 16px 14px;
+    background: rgba(255,255,255,0.96);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-bottom: 1px solid rgba(0,0,0,0.06);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+  }
+  .nav-links--open { display: flex; }
+  .nav-links a { display: block; opacity: 0.85; padding: 10px 14px; }
+  [data-theme='dark'] .nav-links {
+    background: rgba(28,28,30,0.96);
+    border-bottom-color: rgba(255,255,255,0.08);
+  }
   .page-wrap { padding: 0 12px; margin-top: 68px; gap: 12px; }
   .footer-bar {
     flex-direction: column;
