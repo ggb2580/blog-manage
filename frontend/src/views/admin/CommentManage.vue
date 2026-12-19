@@ -59,7 +59,6 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { getAdminComments, approveComment, rejectComment, deleteComment } from '../../api/comment'
-import { ElMessage, ElMessageBox } from 'element-plus'
 import { useRouter } from 'vue-router'
 
 const router = useRouter()

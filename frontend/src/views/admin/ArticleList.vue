@@ -44,7 +44,6 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { getAdminArticles, deleteArticle } from '../../api/article'
-import { ElMessage, ElMessageBox } from 'element-plus'
 import MarkdownImport from '../../components/admin/MarkdownImport.vue'
 import { Upload, Plus, Download } from '@element-plus/icons-vue'
 

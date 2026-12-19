@@ -39,7 +39,6 @@
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
 import { getCategories, createCategory, updateCategory, deleteCategory } from '../../api/category'
-import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
 
 const categories = ref([])

@@ -50,7 +50,6 @@
 import { ref } from 'vue'
 import { UploadFilled, Document } from '@element-plus/icons-vue'
 import request from '../../api/request'
-import { ElMessage } from 'element-plus'
 
 const visible = defineModel('visible', { type: Boolean, default: false })
 const emit = defineEmits(['imported'])
