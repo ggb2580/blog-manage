@@ -24,6 +24,39 @@ export function preloadPathComponents(router, path) {
   }
 }
 
+/**
+ * 进入后台后，在浏览器空闲时逐个预加载其它后台页面的代码（chunk）。
+ * 开发模式下页面模块是按需编译的，首次点击「系统设置」等重页面会等待编译；
+ * 这里错峰预加载，点菜单时直接命中缓存。
+ */
+export function preloadAdminRoutes(router) {
+  const loaders = []
+  router.getRoutes().forEach((record) => {
+    const path = record.path || ''
+    if (path !== '/admin' && !path.startsWith('/admin/')) return
+    if (path === '/admin') return
+    Object.values(record.components || {}).forEach((comp) => {
+      if (typeof comp === 'function') loaders.push(comp)
+    })
+  })
+  const schedule = (fn) => {
+    if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(fn, { timeout: 4000 })
+    else setTimeout(fn, 400)
+  }
+  let i = 0
+  const next = () => {
+    if (i >= loaders.length) return
+    const comp = loaders[i++]
+    try {
+      const p = comp()
+      if (p && typeof p.catch === 'function') p.catch(() => {})
+    } catch (_) { /* ignore */ }
+    // 每加载完一个页面间隔一会再加载下一个，避免一次性占满主线程
+    setTimeout(() => schedule(next), 250)
+  }
+  schedule(next)
+}
+
 export function preloadPublicRoutes(router) {
   const run = () => {
     router.getRoutes().forEach((record) => {

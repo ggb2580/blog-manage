@@ -6,31 +6,31 @@
         :default-active="route.path"
         router
       >
-        <el-menu-item index="/admin">
+        <el-menu-item index="/admin" @mouseenter="warm('/admin')" @focus="warm('/admin')">
           <el-icon><DataBoard /></el-icon>
           <span>仪表盘</span>
         </el-menu-item>
-        <el-menu-item index="/admin/articles">
+        <el-menu-item index="/admin/articles" @mouseenter="warm('/admin/articles')" @focus="warm('/admin/articles')">
           <el-icon><Document /></el-icon>
           <span>文章管理</span>
         </el-menu-item>
-        <el-menu-item index="/admin/categories">
+        <el-menu-item index="/admin/categories" @mouseenter="warm('/admin/categories')" @focus="warm('/admin/categories')">
           <el-icon><Collection /></el-icon>
           <span>分类管理</span>
         </el-menu-item>
-        <el-menu-item index="/admin/tags">
+        <el-menu-item index="/admin/tags" @mouseenter="warm('/admin/tags')" @focus="warm('/admin/tags')">
           <el-icon><PriceTag /></el-icon>
           <span>标签管理</span>
         </el-menu-item>
-        <el-menu-item index="/admin/comments">
+        <el-menu-item index="/admin/comments" @mouseenter="warm('/admin/comments')" @focus="warm('/admin/comments')">
           <el-icon><ChatLineSquare /></el-icon>
           <span>评论管理</span>
         </el-menu-item>
-        <el-menu-item index="/admin/access">
+        <el-menu-item index="/admin/access" @mouseenter="warm('/admin/access')" @focus="warm('/admin/access')">
           <el-icon><TrendCharts /></el-icon>
           <span>访问数据</span>
         </el-menu-item>
-        <el-menu-item index="/admin/settings">
+        <el-menu-item index="/admin/settings" @mouseenter="warm('/admin/settings')" @focus="warm('/admin/settings')">
           <el-icon><Setting /></el-icon>
           <span>系统设置</span>
         </el-menu-item>
@@ -55,14 +55,25 @@
 
 <script setup>
 import { useRoute, useRouter } from 'vue-router'
+import { onMounted } from 'vue'
 import { useAuthStore } from '../../stores/auth'
 import { useDarkMode } from '../../composables/useDarkMode'
+import { preloadPathComponents, preloadAdminRoutes } from '../../router/preload'
 import { DataBoard, Document, Collection, PriceTag, ChatLineSquare, TrendCharts, Setting } from '@element-plus/icons-vue'
 
 const route = useRoute()
 const router = useRouter()
 const authStore = useAuthStore()
 const { isDark, toggle } = useDarkMode()
+
+// 悬停/聚焦后台菜单时提前加载对应页面代码，点击不用等模块下载/编译
+function warm(path) {
+  if (path !== '/admin') preloadPathComponents(router, path)
+}
+
+onMounted(() => {
+  preloadAdminRoutes(router)
+})
 
 function handleLogout() {
   authStore.logout()

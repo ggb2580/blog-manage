@@ -32,6 +32,59 @@ let initializing = false
 let idleId = null
 let loadHandler = null
 
+// live2d-widget 的渲染循环是一个不断自我调度的 requestAnimationFrame，内部没有显隐判断：
+// 即使容器 display:none（进入后台/点击隐藏），模型仍按帧更新 + WebGL 重绘，实测后台空闲时每 3 秒
+// 占用主线程约 530ms。这里对其 rAF 做暂停/恢复：隐藏时不执行 tick，回到前台页面再继续。
+let rafPatched = false
+let rafPaused = false
+let pendingTick = null
+const nativeRaf = window.requestAnimationFrame ? window.requestAnimationFrame.bind(window) : null
+const nativeCancelRaf = window.cancelAnimationFrame ? window.cancelAnimationFrame.bind(window) : null
+
+function patchLive2dRaf() {
+  if (rafPatched || !nativeRaf) return
+  rafPatched = true
+  window.requestAnimationFrame = function (cb, ...args) {
+    const target = args[0]
+    // 仅拦截看板娘的 tick（它会把 canvas 作为第二个参数传入），其它代码不受影响
+    if (target && target.id === 'live2dcanvas') {
+      if (rafPaused) {
+        pendingTick = cb
+        return 0
+      }
+      return nativeRaf((ts) => {
+        if (rafPaused) {
+          pendingTick = cb
+          return
+        }
+        cb(ts)
+      })
+    }
+    return nativeRaf(cb)
+  }
+}
+
+function restoreLive2dRaf() {
+  if (rafPatched && nativeRaf) {
+    window.requestAnimationFrame = nativeRaf
+    rafPatched = false
+  }
+}
+
+function setLive2dPaused(paused) {
+  if (paused) {
+    rafPaused = true
+    return
+  }
+  if (!rafPaused) return
+  rafPaused = false
+  if (pendingTick && nativeRaf) {
+    const tick = pendingTick
+    pendingTick = null
+    nativeRaf(tick)
+  }
+}
+
 function getContainer() {
   return document.getElementById('live2d-widget')
 }
@@ -41,14 +94,20 @@ function isNarrowScreen() {
 }
 
 function shouldShow() {
-  return visible.value && !route.path.startsWith('/admin') && !isNarrowScreen()
+  // 后台与登录页不显示看板娘，也不需要初始化/继续渲染
+  return visible.value && !route.path.startsWith('/admin') && route.path !== '/login' && !isNarrowScreen()
 }
 
 function syncVisibility() {
+  const show = shouldShow()
   const el = getContainer()
-  if (!el) return
-  // 窄屏（含横屏手机/小平板）、后台页面或手动隐藏时不显示看板娘
-  el.style.display = shouldShow() ? '' : 'none'
+  if (el) {
+    // 窄屏（含横屏手机/小平板）、后台页面或手动隐藏时不显示看板娘
+    el.style.display = show ? '' : 'none'
+  }
+  if (initialized) {
+    setLive2dPaused(!show)
+  }
 }
 
 // 等首屏渲染与空闲后再加载模型，避免 1MB+ 模型资源与初始化长任务拖慢首屏
@@ -80,6 +139,7 @@ async function initLive2D() {
     const { L2Dwidget } = await import('live2d-widget')
     // 加载期间状态可能已变化（切到后台/隐藏/缩窄），此时不创建看板娘
     if (!shouldShow()) return
+    patchLive2dRaf()
     L2Dwidget.init({
       model: { jsonPath: MODEL_PATH },
       display: {
@@ -95,6 +155,8 @@ async function initLive2D() {
       log: false,
     })
     initialized = true
+    // 隐藏期间（如后台）暂停渲染循环，避免空转占用主线程
+    setLive2dPaused(!shouldShow())
     // 等模型初始化完成再同步可见性
     setTimeout(syncVisibility, 1500)
   } catch (e) {
@@ -133,6 +195,7 @@ watch(() => route.path, () => {
 
 onBeforeUnmount(() => {
   cancelIdle()
+  restoreLive2dRaf()
   if (loadHandler) window.removeEventListener('load', loadHandler)
   window.removeEventListener('resize', handleResize)
   if (window.L2Dwidget?.destroy) {
