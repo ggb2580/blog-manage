@@ -35,16 +35,18 @@ public class ArticleService {
                 .eq(categoryId != null, Article::getCategoryId, categoryId)
                 .orderByDesc(Article::getCreatedAt);
 
-        Page<Article> articlePage = articleMapper.selectPage(new Page<>(page, size), wrapper);
-
-        if (tagId != null && articlePage.getRecords().size() > 0) {
-            List<Long> articleIds = articlePage.getRecords().stream().map(Article::getId).collect(Collectors.toList());
-            List<Long> matchedIds = articleTagMapper.selectList(
-                    new LambdaQueryWrapper<ArticleTag>().in(ArticleTag::getArticleId, articleIds).eq(ArticleTag::getTagId, tagId)
+        // 标签过滤必须在分页之前完成，否则 total 统计的是全部文章、且当前页记录会被过滤掉导致数量不足
+        if (tagId != null) {
+            List<Long> taggedArticleIds = articleTagMapper.selectList(
+                    new LambdaQueryWrapper<ArticleTag>().eq(ArticleTag::getTagId, tagId)
             ).stream().map(ArticleTag::getArticleId).collect(Collectors.toList());
-            List<Article> filtered = articlePage.getRecords().stream().filter(a -> matchedIds.contains(a.getId())).collect(Collectors.toList());
-            articlePage.setRecords(filtered);
+            if (taggedArticleIds.isEmpty()) {
+                return new Page<>(page, size, 0);
+            }
+            wrapper.in(Article::getId, taggedArticleIds);
         }
+
+        Page<Article> articlePage = articleMapper.selectPage(new Page<>(page, size), wrapper);
 
         Page<ArticleResponse> responsePage = new Page<>(articlePage.getCurrent(), articlePage.getSize(), articlePage.getTotal());
         responsePage.setRecords(articlePage.getRecords().stream()
