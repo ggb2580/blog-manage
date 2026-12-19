@@ -9,16 +9,29 @@ import org.apache.http.impl.nio.client.HttpAsyncClientBuilder;
 import org.elasticsearch.client.RequestOptions;
 import org.elasticsearch.client.RestClient;
 import org.elasticsearch.client.RestClientBuilder;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+
+import java.net.URI;
+import java.util.Arrays;
+import java.util.List;
 
 @Configuration
 public class ElasticsearchConfig {
 
+    @Value("${spring.data.elasticsearch.uris:http://localhost:9200}")
+    private String uris;
+
     @Bean(destroyMethod = "close")
     public RestClient elasticsearchRestClient() {
-        RestClientBuilder builder = RestClient.builder(
-                new HttpHost("192.168.226.129", 9200, "http")
+        List<HttpHost> hosts = Arrays.stream(uris.split(","))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .map(URI::create)
+                .map(u -> new HttpHost(u.getHost(), u.getPort() > 0 ? u.getPort() : 9200, u.getScheme()))
+                .toList();
+        RestClientBuilder builder = RestClient.builder(hosts.toArray(new HttpHost[0])
         ).setRequestConfigCallback(new RestClientBuilder.RequestConfigCallback() {
             @Override
             public RequestConfig.Builder customizeRequestConfig(RequestConfig.Builder requestConfigBuilder) {
