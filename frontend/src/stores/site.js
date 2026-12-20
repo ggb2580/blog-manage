@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import request from '../api/request'
+import { DEFAULT_GREETINGS, normalizeGreetings } from '../utils/greeting'
 
 const CACHE_KEY = 'blog-site-settings-cache'
 
@@ -80,6 +81,11 @@ function applySettings(target, d) {
     target.musicEnabled = d.music_enabled === 'true'
   }
   target.musicPlaylist = parseJsonArray(d.music_playlist, DEFAULT_PLAYLIST)
+  // 时钟问候语：未配置或配置非法时保留默认时段
+  if (d.clock_greetings !== undefined && d.clock_greetings !== '') {
+    const greetings = normalizeGreetings(d.clock_greetings)
+    if (greetings.length) target.clockGreetings = greetings
+  }
 }
 
 export const useSiteStore = defineStore('site', {
@@ -101,6 +107,8 @@ export const useSiteStore = defineStore('site', {
       // 音乐播放器配置
       musicEnabled: true,
       musicPlaylist: cloneList(DEFAULT_PLAYLIST),
+      // 首页时钟问候语（按时段生效）
+      clockGreetings: cloneList(DEFAULT_GREETINGS),
       loaded: false,
       // 背景是否可以渲染：有本地缓存时立即就绪，否则等接口返回
       bgReady: false

@@ -3,7 +3,7 @@
     <div class="page-head">
       <div>
         <h2 class="page-title">系统设置</h2>
-        <p class="page-sub">配置站点信息、首页展示、音乐播放器与背景外观</p>
+        <p class="page-sub">配置站点信息、首页展示、时钟问候语、音乐播放器与背景外观</p>
       </div>
     </div>
 
@@ -89,6 +89,59 @@
             <div class="form-tip">以 / 开头为站内跳转，http(s):// 开头为外部链接，其他格式会被忽略</div>
           </div>
         </el-form-item>
+      </el-card>
+
+      <el-card class="form-section" shadow="never">
+        <template #header>
+          <span class="section-title">时钟问候语</span>
+        </template>
+
+        <div class="greeting-list">
+          <div class="greeting-head">
+            <span class="greeting-col-time">开始时间</span>
+            <span class="greeting-col-arrow" />
+            <span class="greeting-col-end">结束时间</span>
+            <span class="greeting-col-text">问候语内容</span>
+            <span class="greeting-col-op" />
+          </div>
+          <div v-for="(item, idx) in form.greetings" :key="idx" class="greeting-row">
+            <el-select
+              v-model="item.time"
+              class="greeting-time"
+              placeholder="开始时间"
+              @change="sortGreetings"
+            >
+              <el-option v-for="t in greetingTimeOptions" :key="t" :label="t" :value="t" />
+            </el-select>
+            <span class="greeting-arrow">→</span>
+            <span class="greeting-end" :class="{ 'is-next-day': isLastGreeting(idx) && !startsAtMidnight }">
+              {{ greetingEndLabel(idx) }}
+            </span>
+            <el-input
+              v-model="item.text"
+              class="greeting-text"
+              placeholder="例如：🌙 夜深了，早点休息（可带 emoji 与文字）"
+              maxlength="40"
+              show-word-limit
+            />
+            <el-button
+              class="greeting-del"
+              type="danger"
+              plain
+              :icon="Delete"
+              circle
+              title="删除该时段"
+              :disabled="form.greetings.length <= 1"
+              @click="removeGreeting(idx)"
+            />
+          </div>
+          <el-button size="small" :icon="Plus" :disabled="form.greetings.length >= 12" @click="addGreeting">
+            添加时段
+          </el-button>
+          <div class="form-tip">
+            每个时段从「开始时间」起生效，到下一个时段的开始时间结束；最后一段会延续到次日第一个时段开始（显示为 24:00 或「次日 xx:xx」）。首页时钟下方的问候语会按当前时间自动切换，修改开始时间后自动按时段先后排序。
+          </div>
+        </div>
       </el-card>
 
       <el-card class="form-section" shadow="never">
@@ -258,6 +311,12 @@ import { ref, reactive, computed, onMounted } from 'vue'
 import { Plus, Delete } from '@element-plus/icons-vue'
 import { useSiteStore } from '../../stores/site'
 import { updateSiteSettings } from '../../api/settings'
+import {
+  DEFAULT_GREETINGS,
+  normalizeGreetings,
+  formatMinutes,
+  parseTimeToMinutes
+} from '../../utils/greeting'
 
 const siteStore = useSiteStore()
 const formRef = ref(null)
@@ -282,6 +341,7 @@ const form = reactive({
   links: [],
   musicEnabled: true,
   songs: [],
+  greetings: [],
   bgType: 'gradient',
   color1: '#667eea',
   color2: '#764ba2',
@@ -324,6 +384,49 @@ const uploadHeaders = computed(() => {
   const token = localStorage.getItem('token')
   return token ? { Authorization: `Bearer ${token}` } : {}
 })
+
+// 问候语开始时间选项：每 30 分钟一个档位
+const greetingTimeOptions = Array.from({ length: 48 }, (_, i) => formatMinutes(i * 30))
+
+const startsAtMidnight = computed(() => form.greetings[0]?.time === '00:00')
+
+function isLastGreeting(idx) {
+  return idx === form.greetings.length - 1
+}
+
+function greetingEndLabel(idx) {
+  const next = form.greetings[idx + 1]
+  if (next) return next.time
+  return startsAtMidnight.value ? '24:00' : `次日 ${form.greetings[0]?.time || '00:00'}`
+}
+
+function sortGreetings() {
+  form.greetings.sort((a, b) => {
+    const ma = parseTimeToMinutes(a.time)
+    const mb = parseTimeToMinutes(b.time)
+    return (ma === null ? 0 : ma) - (mb === null ? 0 : mb)
+  })
+}
+
+function addGreeting() {
+  const used = new Set(form.greetings.map(g => g.time))
+  let minutes = 0
+  if (form.greetings.length) {
+    const last = parseTimeToMinutes(form.greetings[form.greetings.length - 1].time)
+    minutes = last === null ? 0 : last + 30
+  }
+  for (let i = 0; i < 48; i++) {
+    if (!used.has(formatMinutes(minutes))) break
+    minutes += 30
+  }
+  form.greetings.push({ time: formatMinutes(minutes), text: '' })
+  sortGreetings()
+}
+
+function removeGreeting(idx) {
+  if (form.greetings.length <= 1) return
+  form.greetings.splice(idx, 1)
+}
 
 const previewStyle = computed(() => {
   if (form.bgType === 'gradient') {
@@ -409,6 +512,21 @@ function handleAudioError() {
 }
 
 async function handleSave() {
+  const greetings = normalizeGreetings(form.greetings)
+  const emptyGreeting = form.greetings.findIndex(item => !String(item.text || '').trim())
+  if (emptyGreeting !== -1) {
+    ElMessage.warning(`第 ${emptyGreeting + 1} 个时段的问候语内容不能为空`)
+    return
+  }
+  const times = form.greetings.map(item => item.time)
+  if (new Set(times).size !== times.length) {
+    ElMessage.warning('存在开始时间相同的时段，请调整后再保存')
+    return
+  }
+  if (!greetings.length) {
+    ElMessage.warning('请至少配置一条有效的问候语')
+    return
+  }
   saving.value = true
   try {
     const settings = {
@@ -426,6 +544,7 @@ async function handleSave() {
           .filter(link => link.label && link.url)
       ),
       music_enabled: String(form.musicEnabled),
+      clock_greetings: JSON.stringify(greetings),
       music_playlist: JSON.stringify(
         form.songs
           .map(song => ({
@@ -466,6 +585,9 @@ function fillForm() {
   form.siteAvatar = siteStore.siteAvatar || ''
   form.homeBio = siteStore.homeBio || ''
   form.siteStartDate = siteStore.siteStartDate || '2025-01-01'
+  const greetings = normalizeGreetings(siteStore.clockGreetings)
+  form.greetings = (greetings.length ? greetings : DEFAULT_GREETINGS)
+    .map(g => ({ time: g.time, text: g.text }))
   form.announcements = (siteStore.homeAnnouncements || [])
     .filter(item => typeof item === 'string')
     .map(text => ({ text }))
@@ -627,6 +749,68 @@ onMounted(async () => {
 .row-item .el-input {
   flex: 1;
   min-width: 0;
+}
+.greeting-list {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: flex-start;
+}
+.greeting-head,
+.greeting-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.greeting-head {
+  padding: 0 2px;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-tertiary);
+}
+.greeting-row {
+  padding: 10px 12px;
+  border: 1px solid var(--admin-border);
+  border-radius: 12px;
+  background: var(--admin-surface-2);
+}
+.greeting-col-time,
+.greeting-time {
+  width: 118px;
+  flex-shrink: 0;
+}
+.greeting-col-arrow,
+.greeting-arrow {
+  width: 16px;
+  flex-shrink: 0;
+  text-align: center;
+  color: var(--color-text-tertiary);
+}
+.greeting-col-end,
+.greeting-end {
+  width: 96px;
+  flex-shrink: 0;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+.greeting-end.is-next-day {
+  color: var(--el-color-primary);
+}
+.greeting-col-text,
+.greeting-text {
+  flex: 1;
+  min-width: 0;
+}
+.greeting-col-op,
+.greeting-del {
+  width: 32px;
+  flex-shrink: 0;
+}
+.greeting-del {
+  margin-left: 0;
 }
 .song-list {
   width: 100%;
