@@ -7,36 +7,28 @@
       <div class="clock-greeting">{{ greeting }}</div>
     </div>
 
-    <!-- Stats Panel：参考赛博霓虹 SYS_METRICS 的系统指标面板 -->
-    <div class="stat-panel glass">
-      <div class="stat-panel-head">
-        <span class="sph-title"><i>[</i><b>SYS_METRICS</b><i>]</i></span>
-        <span class="sph-meta">// REALTIME</span>
+    <!-- Stats Cards -->
+    <div class="stats-grid">
+      <div class="stat-card glass">
+        <div class="stat-card-icon">📄</div>
+        <div class="stat-card-value">
+          <span v-if="showStatsSkeleton" class="num-skeleton"></span>
+          <template v-else>{{ shownArticles }}</template>
+        </div>
+        <div class="stat-card-label">累计文章</div>
       </div>
-      <div class="stats-grid">
-        <div class="stat-item stat-item--blue">
-          <div class="stat-value">
-            <span v-if="showStatsSkeleton" class="num-skeleton"></span>
-            <template v-else>{{ shownArticles }}<em>篇</em></template>
-          </div>
-          <div class="stat-label">累计文章</div>
-          <div class="stat-meter"><i style="width: 72%"></i></div>
+      <div class="stat-card glass">
+        <div class="stat-card-icon">☀️</div>
+        <div class="stat-card-value">{{ shownRunDays }}</div>
+        <div class="stat-card-label">已运行天数</div>
+      </div>
+      <div class="stat-card glass">
+        <div class="stat-card-icon">👁️</div>
+        <div class="stat-card-value">
+          <span v-if="showStatsSkeleton" class="num-skeleton"></span>
+          <template v-else>{{ shownVisits }}</template>
         </div>
-        <div class="stat-item stat-item--violet">
-          <div class="stat-value">
-            {{ shownRunDays }}<em>天</em>
-          </div>
-          <div class="stat-label">已运行天数</div>
-          <div class="stat-meter"><i style="width: 64%"></i></div>
-        </div>
-        <div class="stat-item stat-item--rose">
-          <div class="stat-value">
-            <span v-if="showStatsSkeleton" class="num-skeleton"></span>
-            <template v-else>{{ shownVisits }}<em>次</em></template>
-          </div>
-          <div class="stat-label">总访问量</div>
-          <div class="stat-meter"><i style="width: 82%"></i></div>
-        </div>
+        <div class="stat-card-label">总访问量</div>
       </div>
     </div>
 
@@ -157,97 +149,42 @@ onMounted(async () => {
   letter-spacing: 0.5px;
 }
 
-/* ===== Stats Panel（SYS_METRICS） ===== */
-.stat-panel {
-  padding: 18px 24px 20px;
-}
-.stat-panel-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding-bottom: 13px;
-  margin-bottom: 18px;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.07);
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  line-height: 1;
-}
-.sph-title {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  color: #0e7490;
-}
-.sph-title i {
-  font-style: normal;
-  font-weight: 400;
-  color: #9ca3af;
-}
-.sph-title b {
-  font-weight: 700;
-}
-.sph-meta {
-  color: rgba(0, 0, 0, 0.34);
-  letter-spacing: 0.12em;
-}
+/* Stats Grid */
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
 }
-.stat-item {
-  position: relative;
-  padding: 0 20px;
-  min-width: 0;
-  --stat-glow: transparent;
+.stat-card {
+  padding: 20px 16px;
+  text-align: center;
+  cursor: default;
 }
-.stat-item:first-child { padding-left: 2px; }
-.stat-item:last-child { padding-right: 2px; }
-.stat-item + .stat-item::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 2px;
-  bottom: 2px;
-  width: 1px;
-  background: rgba(0, 0, 0, 0.08);
+.stat-card:hover {
+  transform: translateY(-3px);
 }
-.stat-item--blue { --stat-main: #0071e3; --stat-bar: #3b9bff; }
-.stat-item--violet { --stat-main: #6d4aff; --stat-bar: #8f74ff; }
-.stat-item--rose { --stat-main: #e8386d; --stat-bar: #ff5c8a; }
-
-.stat-value {
-  display: flex;
-  align-items: baseline;
-  gap: 5px;
-  min-height: 2.5rem;
-  font-family: var(--font-mono);
-  font-size: 2.3rem;
+.stat-card-icon {
+  font-size: 1.3rem;
+  margin-bottom: 6px;
+}
+.stat-card-value {
+  font-size: 1.6rem;
   font-weight: 700;
-  line-height: 1;
-  letter-spacing: -0.03em;
+  color: #1d1d1f;
+  letter-spacing: -0.5px;
+  line-height: 1.2;
+  min-height: 1.92rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   font-variant-numeric: tabular-nums;
-  color: var(--stat-main);
-  text-shadow: 0 0 20px var(--stat-glow);
-  transition: color 0.3s;
 }
-.stat-value em {
-  font-family: var(--font-family);
-  font-style: normal;
-  font-size: 0.78rem;
-  font-weight: 500;
-  letter-spacing: 0;
-  color: rgba(0, 0, 0, 0.42);
-}
-.stat-value > em { margin-left: 1px; }
 .num-skeleton {
   display: inline-block;
-  width: 2.4rem;
-  height: 1.75rem;
+  width: 2.2rem;
+  height: 1.5rem;
   border-radius: 6px;
-  background: linear-gradient(90deg, rgba(0, 0, 0, 0.06) 25%, rgba(0, 0, 0, 0.12) 50%, rgba(0, 0, 0, 0.06) 75%);
+  background: linear-gradient(90deg, rgba(0,0,0,0.06) 25%, rgba(0,0,0,0.12) 50%, rgba(0,0,0,0.06) 75%);
   background-size: 200% 100%;
   animation: numShimmer 1.4s ease-in-out infinite;
 }
@@ -255,35 +192,13 @@ onMounted(async () => {
   0% { background-position: 200% 0; }
   100% { background-position: -200% 0; }
 }
-.stat-label {
-  margin-top: 10px;
-  font-size: 0.86rem;
-  color: rgba(0, 0, 0, 0.56);
-}
-.stat-meter {
-  position: relative;
-  height: 4px;
-  margin-top: 12px;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.07);
-  overflow: hidden;
-}
-.stat-meter i {
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  border-radius: 999px;
-  background: linear-gradient(90deg, var(--stat-bar), var(--stat-main));
-  transform-origin: left center;
-  animation: meterIn 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) both;
-}
-@keyframes meterIn {
-  from { transform: scaleX(0); }
-  to { transform: scaleX(1); }
-}
 @media (prefers-reduced-motion: reduce) {
-  .num-skeleton, .stat-meter i { animation: none; }
+  .num-skeleton { animation: none; }
+}
+.stat-card-label {
+  font-size: 0.72rem;
+  color: rgba(0,0,0,0.4);
+  margin-top: 2px;
 }
 
 /* Bottom Row */
@@ -325,34 +240,15 @@ onMounted(async () => {
 [data-theme='dark'] .clock-time { color: #f5f5f7; }
 [data-theme='dark'] .clock-date { color: rgba(255,255,255,0.4); }
 [data-theme='dark'] .clock-greeting { color: rgba(255,255,255,0.4); }
+[data-theme='dark'] .stat-card-value { color: #f5f5f7; }
+[data-theme='dark'] .stat-card-label { color: rgba(255,255,255,0.4); }
 [data-theme='dark'] .info-card-title { color: rgba(255,255,255,0.4); }
 [data-theme='dark'] .info-card-content { color: rgba(255,255,255,0.5); }
-
-/* Dark mode：SYS_METRICS 指标（蓝 / 紫 / 玫瑰） */
-[data-theme='dark'] .stat-panel-head { border-bottom-color: rgba(255, 255, 255, 0.08); }
-[data-theme='dark'] .sph-title { color: #7cb6ff; text-shadow: 0 0 14px rgba(124, 182, 255, 0.35); }
-[data-theme='dark'] .sph-title i { color: rgba(255, 255, 255, 0.45); }
-[data-theme='dark'] .sph-meta { color: rgba(255, 255, 255, 0.36); }
-[data-theme='dark'] .stat-item + .stat-item::before { background: rgba(255, 255, 255, 0.09); }
-[data-theme='dark'] .stat-item--blue { --stat-main: #6cb0ff; --stat-bar: #4c9dff; --stat-glow: rgba(76, 157, 255, 0.38); }
-[data-theme='dark'] .stat-item--violet { --stat-main: #b49bff; --stat-bar: #9b7bff; --stat-glow: rgba(155, 123, 255, 0.38); }
-[data-theme='dark'] .stat-item--rose { --stat-main: #ff86aa; --stat-bar: #ff5c8f; --stat-glow: rgba(255, 92, 143, 0.34); }
-[data-theme='dark'] .stat-value em { color: rgba(255, 255, 255, 0.46); }
-[data-theme='dark'] .num-skeleton {
-  background: linear-gradient(90deg, rgba(255,255,255,0.08) 25%, rgba(255,255,255,0.18) 50%, rgba(255,255,255,0.08) 75%);
-  background-size: 200% 100%;
-}
-[data-theme='dark'] .stat-label { color: rgba(255, 255, 255, 0.64); }
-[data-theme='dark'] .stat-meter { background: rgba(255, 255, 255, 0.09); }
-[data-theme='dark'] .stat-meter i { box-shadow: 0 0 12px var(--stat-glow); }
 
 /* Responsive */
 @media (max-width: 768px) {
   .clock-time { font-size: 2.4rem; }
-  .stat-panel { padding: 16px 18px 18px; }
-  .stats-grid { grid-template-columns: 1fr; gap: 18px; }
-  .stat-item { padding: 0 2px; }
-  .stat-item + .stat-item::before { left: 0; right: 0; top: -9px; bottom: auto; width: auto; height: 1px; }
+  .stats-grid { grid-template-columns: 1fr; }
   .bottom-row { grid-template-columns: 1fr; }
 }
 </style>
