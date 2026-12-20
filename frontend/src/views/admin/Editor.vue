@@ -1,21 +1,23 @@
 <template>
   <div class="editor-page">
-    <h2>{{ isEdit ? '编辑文章' : '写文章' }}</h2>
-    <el-form ref="formRef" :model="form" :rules="rules" label-width="80px">
+    <div class="page-head">
+      <div>
+        <h2 class="page-title">{{ isEdit ? '编辑文章' : '写文章' }}</h2>
+        <p class="page-sub">左侧编辑 Markdown，右侧实时预览效果；每 30 秒自动保存草稿到本地</p>
+      </div>
+    </div>
+    <div class="admin-card editor-card">
+    <el-form ref="formRef" :model="form" :rules="rules" label-width="72px" label-position="top">
       <el-form-item label="标题" prop="title">
         <el-input v-model="form.title" placeholder="文章标题" />
       </el-form-item>
       <el-form-item label="摘要" prop="summary">
         <el-input v-model="form.summary" type="textarea" :rows="3" placeholder="文章摘要" />
       </el-form-item>
+      <div class="form-row">
       <el-form-item label="分类">
-        <el-select v-model="form.categoryId" placeholder="选择分类" clearable style="width: 200px">
+        <el-select v-model="form.categoryId" placeholder="选择分类" clearable class="select-category">
           <el-option v-for="c in categories" :key="c.id" :label="c.name" :value="c.id" />
-        </el-select>
-      </el-form-item>
-      <el-form-item label="标签">
-        <el-select v-model="form.tagIds" multiple placeholder="选择标签" clearable style="width: 300px">
-          <el-option v-for="t in tags" :key="t.id" :label="t.name" :value="t.id" />
         </el-select>
       </el-form-item>
       <el-form-item label="公开">
@@ -23,10 +25,16 @@
       </el-form-item>
       <el-form-item label="状态">
         <el-radio-group v-model="form.status">
-          <el-radio value="draft">草稿</el-radio>
-          <el-radio value="published">发布</el-radio>
-          <el-radio value="private">私密</el-radio>
+          <el-radio-button value="draft">草稿</el-radio-button>
+          <el-radio-button value="published">发布</el-radio-button>
+          <el-radio-button value="private">私密</el-radio-button>
         </el-radio-group>
+      </el-form-item>
+      </div>
+      <el-form-item label="标签">
+        <el-select v-model="form.tagIds" multiple placeholder="选择标签（可多选）" clearable class="select-tags">
+          <el-option v-for="t in tags" :key="t.id" :label="t.name" :value="t.id" />
+        </el-select>
       </el-form-item>
       <el-form-item label="内容" prop="contentMd">
         <div class="editor-wrap">
@@ -56,16 +64,17 @@
           </div>
         </div>
       </el-form-item>
-      <el-form-item>
-        <el-button type="primary" :loading="saving" @click="save('draft')">保存草稿</el-button>
-        <el-button type="success" :loading="saving" @click="save('published')">发布</el-button>
+      <div class="editor-actions">
         <el-button @click="$router.push('/admin/articles')">取消</el-button>
+        <el-button :loading="saving" @click="save('draft')">保存草稿</el-button>
+        <el-button type="primary" :loading="saving" @click="save('published')">发布文章</el-button>
         <span class="autosave-indicator" v-if="autoSave.lastSaved.value">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>
           {{ timeAgo(autoSave.lastSaved.value) }}
         </span>
-      </el-form-item>
+      </div>
     </el-form>
+    </div>
   </div>
 </template>
 
@@ -204,37 +213,119 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.editor-page { max-width: 1200px; }
-.editor-page h2 { margin-bottom: 1.5rem; }
+.editor-page { max-width: 1120px; }
+.editor-card { padding: 24px 26px 22px; }
+.form-row { display: flex; gap: 28px; flex-wrap: wrap; align-items: flex-start; }
+.select-category { width: 220px; }
+.select-tags { width: 100%; max-width: 560px; }
 
-.editor-wrap { display: flex; gap: 1rem; min-height: 500px; border: 1px solid var(--color-border); border-radius: 6px; overflow: hidden; }
-.editor-pane { flex: 1; display: flex; flex-direction: column; }
-.editor-toolbar { background: var(--color-bg); padding: 0.4rem 0.75rem; border-bottom: 1px solid var(--color-border); display: flex; align-items: center; gap: 0.5rem; }
+.editor-wrap {
+  display: flex;
+  width: 100%;
+  min-height: 520px;
+  border: 1px solid var(--admin-border);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--admin-surface);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+.editor-wrap:focus-within {
+  border-color: rgba(0, 113, 227, 0.5);
+  box-shadow: 0 0 0 3px var(--admin-tint);
+}
+.editor-pane { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.editor-toolbar {
+  background: var(--admin-surface-2);
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--admin-border);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 .editor-textarea {
   flex: 1;
   width: 100%;
   border: none;
   outline: none;
-  padding: 1rem;
-  font-family: 'Courier New', monospace;
-  font-size: 0.95rem;
-  line-height: 1.6;
-  resize: vertical;
-  min-height: 480px;
-  background: var(--color-bg-card);
+  padding: 16px 18px;
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  line-height: 1.75;
+  letter-spacing: 0;
+  tab-size: 2;
+  resize: none;
+  min-height: 500px;
+  background: var(--admin-surface);
   color: var(--color-text-primary);
 }
-.preview-pane { flex: 1; border-left: 1px solid var(--color-border); overflow-y: auto; }
-.preview-title { background: var(--color-bg); padding: 0.5rem 1rem; font-size: 0.85rem; color: var(--color-text-tertiary); border-bottom: 1px solid var(--color-border-light); }
-.preview-content { padding: 1rem; line-height: 1.8; color: var(--color-text-primary); }
-.preview-content :deep(h1), .preview-content :deep(h2), .preview-content :deep(h3) { margin-top: 1em; margin-bottom: 0.5em; color: var(--color-text-primary); }
-.preview-content :deep(pre) { background: var(--color-bg); padding: 1rem; border-radius: 4px; overflow-x: auto; }
-.preview-content :deep(code) { background: var(--color-bg); padding: 2px 6px; border-radius: 3px; }
-.preview-content :deep(img) { max-width: 100%; }
+.editor-textarea::placeholder { color: var(--el-text-color-placeholder); }
+.preview-pane { flex: 1; min-width: 0; border-left: 1px solid var(--admin-border); overflow-y: auto; background: var(--admin-surface); }
+.preview-title {
+  background: var(--admin-surface-2);
+  padding: 9px 18px;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  color: var(--color-text-tertiary);
+  border-bottom: 1px solid var(--admin-border);
+  position: sticky;
+  top: 0;
+}
+.preview-content { padding: 18px 20px 28px; font-size: 14px; line-height: 1.8; color: var(--color-text-primary); word-break: break-word; }
+.preview-content :deep(h1),
+.preview-content :deep(h2),
+.preview-content :deep(h3) { margin-top: 1.1em; margin-bottom: 0.5em; line-height: 1.35; letter-spacing: -0.015em; color: var(--color-text-primary); }
+.preview-content :deep(h1) { font-size: 1.5em; }
+.preview-content :deep(h2) { font-size: 1.28em; }
+.preview-content :deep(h3) { font-size: 1.1em; }
+.preview-content :deep(p) { margin: 0.6em 0; }
+.preview-content :deep(a) { color: var(--el-color-primary); }
+.preview-content :deep(pre) {
+  background: var(--admin-surface-2);
+  border: 1px solid var(--admin-border);
+  padding: 14px 16px;
+  border-radius: 10px;
+  overflow-x: auto;
+  font-size: 12.5px;
+  line-height: 1.65;
+}
+.preview-content :deep(code) {
+  font-family: var(--font-mono);
+  background: var(--admin-surface-2);
+  padding: 2px 6px;
+  border-radius: 5px;
+  font-size: 0.88em;
+}
+.preview-content :deep(pre code) { background: transparent; padding: 0; }
+.preview-content :deep(blockquote) {
+  margin: 0.8em 0;
+  padding: 2px 0 2px 14px;
+  border-left: 3px solid var(--admin-border-strong);
+  color: var(--color-text-secondary);
+}
+.preview-content :deep(img) { max-width: 100%; border-radius: 10px; }
+.preview-content :deep(table) { width: 100%; border-collapse: collapse; margin: 0.8em 0; font-size: 13px; }
+.preview-content :deep(th),
+.preview-content :deep(td) { border: 1px solid var(--admin-border); padding: 7px 10px; text-align: left; }
+.preview-content :deep(th) { background: var(--admin-surface-2); font-weight: 600; }
+.preview-content :deep(ul),
+.preview-content :deep(ol) { padding-left: 1.4em; margin: 0.6em 0; }
+.preview-content :deep(hr) { border: none; border-top: 1px solid var(--admin-border); margin: 1.2em 0; }
 
+.editor-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+  padding-top: 18px;
+  border-top: 1px solid var(--el-border-color-lighter);
+}
+.editor-actions .el-button + .el-button { margin-left: 0; }
 .autosave-indicator {
-  margin-left: auto;
-  font-size: var(--font-size-xs);
+  order: -1;
+  margin-right: auto;
+  font-size: 12px;
   color: var(--color-text-tertiary);
   display: inline-flex;
   align-items: center;

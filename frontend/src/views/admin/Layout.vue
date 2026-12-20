@@ -1,50 +1,87 @@
 <template>
   <el-container class="admin-layout">
-    <el-aside class="admin-aside" width="220px">
-      <div class="admin-logo">博客管理</div>
-      <el-menu
-        :default-active="route.path"
-        router
-      >
-        <el-menu-item index="/admin" @mouseenter="warm('/admin')" @focus="warm('/admin')">
-          <el-icon><DataBoard /></el-icon>
-          <span>仪表盘</span>
-        </el-menu-item>
-        <el-menu-item index="/admin/articles" @mouseenter="warm('/admin/articles')" @focus="warm('/admin/articles')">
-          <el-icon><Document /></el-icon>
-          <span>文章管理</span>
-        </el-menu-item>
-        <el-menu-item index="/admin/categories" @mouseenter="warm('/admin/categories')" @focus="warm('/admin/categories')">
-          <el-icon><Collection /></el-icon>
-          <span>分类管理</span>
-        </el-menu-item>
-        <el-menu-item index="/admin/tags" @mouseenter="warm('/admin/tags')" @focus="warm('/admin/tags')">
-          <el-icon><PriceTag /></el-icon>
-          <span>标签管理</span>
-        </el-menu-item>
-        <el-menu-item index="/admin/comments" @mouseenter="warm('/admin/comments')" @focus="warm('/admin/comments')">
-          <el-icon><ChatLineSquare /></el-icon>
-          <span>评论管理</span>
-        </el-menu-item>
-        <el-menu-item index="/admin/access" @mouseenter="warm('/admin/access')" @focus="warm('/admin/access')">
-          <el-icon><TrendCharts /></el-icon>
-          <span>访问数据</span>
-        </el-menu-item>
-        <el-menu-item index="/admin/settings" @mouseenter="warm('/admin/settings')" @focus="warm('/admin/settings')">
-          <el-icon><Setting /></el-icon>
-          <span>系统设置</span>
-        </el-menu-item>
-      </el-menu>
+    <el-aside class="admin-aside" width="232px">
+      <div class="admin-brand">
+        <div class="brand-mark">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z" />
+            <path d="M16 8 2 22" />
+            <path d="M17.5 15H9" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">博客管理</span>
+          <span class="brand-sub">Blog Studio</span>
+        </div>
+      </div>
+
+      <div class="admin-nav">
+        <div class="nav-caption">工作台</div>
+        <el-menu
+          :default-active="route.path"
+          router
+        >
+          <el-menu-item index="/admin" @mouseenter="warm('/admin')" @focus="warm('/admin')">
+            <el-icon><DataBoard /></el-icon>
+            <span>仪表盘</span>
+          </el-menu-item>
+          <div class="nav-caption nav-caption--inner">内容</div>
+          <el-menu-item index="/admin/articles" @mouseenter="warm('/admin/articles')" @focus="warm('/admin/articles')">
+            <el-icon><Document /></el-icon>
+            <span>文章管理</span>
+          </el-menu-item>
+          <el-menu-item index="/admin/categories" @mouseenter="warm('/admin/categories')" @focus="warm('/admin/categories')">
+            <el-icon><Collection /></el-icon>
+            <span>分类管理</span>
+          </el-menu-item>
+          <el-menu-item index="/admin/tags" @mouseenter="warm('/admin/tags')" @focus="warm('/admin/tags')">
+            <el-icon><PriceTag /></el-icon>
+            <span>标签管理</span>
+          </el-menu-item>
+          <el-menu-item index="/admin/comments" @mouseenter="warm('/admin/comments')" @focus="warm('/admin/comments')">
+            <el-icon><ChatLineSquare /></el-icon>
+            <span>评论管理</span>
+          </el-menu-item>
+          <div class="nav-caption nav-caption--inner">系统</div>
+          <el-menu-item index="/admin/access" @mouseenter="warm('/admin/access')" @focus="warm('/admin/access')">
+            <el-icon><TrendCharts /></el-icon>
+            <span>访问数据</span>
+          </el-menu-item>
+          <el-menu-item index="/admin/settings" @mouseenter="warm('/admin/settings')" @focus="warm('/admin/settings')">
+            <el-icon><Setting /></el-icon>
+            <span>系统设置</span>
+          </el-menu-item>
+        </el-menu>
+      </div>
+
+      <div class="admin-aside-foot">
+        <router-link to="/" class="back-site">
+          <el-icon><Back /></el-icon>
+          <span>返回博客首页</span>
+        </router-link>
+      </div>
     </el-aside>
-    <el-container>
+
+    <el-container class="admin-body">
       <el-header class="admin-header">
         <div class="header-left">
-          <button class="theme-toggle" @click="toggle" :title="isDark ? '切换到亮色模式' : '切换到深色模式'">
-            <svg v-if="!isDark" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
-            <svg v-else xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <span class="crumb-root">管理后台</span>
+          <span class="crumb-sep">/</span>
+          <span class="crumb-current">{{ route.meta.title || '仪表盘' }}</span>
+        </div>
+        <div class="header-right">
+          <button class="icon-btn" @click="toggle" :title="isDark ? '切换到亮色模式' : '切换到深色模式'">
+            <svg v-if="!isDark" xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2M12 19.5v2M4.5 4.5l1.4 1.4M18.1 18.1l1.4 1.4M2.5 12h2M19.5 12h2M4.5 19.5l1.4-1.4M18.1 5.9l1.4-1.4"/></svg>
+            <svg v-else xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          </button>
+          <div class="user-chip" :title="username">
+            <span class="user-avatar">{{ userInitial }}</span>
+            <span class="user-name">{{ username }}</span>
+          </div>
+          <button class="icon-btn icon-btn--danger" @click="handleLogout" title="退出登录">
+            <el-icon><SwitchButton /></el-icon>
           </button>
         </div>
-        <el-button type="text" @click="handleLogout">退出登录</el-button>
       </el-header>
       <el-main class="admin-main">
         <router-view />
@@ -55,17 +92,20 @@
 
 <script setup>
 import { useRoute, useRouter } from 'vue-router'
-import { onMounted } from 'vue'
+import { onMounted, onBeforeUnmount, computed } from 'vue'
 import { useAuthStore } from '../../stores/auth'
 import { useDarkMode } from '../../composables/useDarkMode'
 import { preloadPathComponents, preloadAdminRoutes } from '../../router/preload'
 import { prefetchAdminPathData } from '../../api/adminData'
-import { DataBoard, Document, Collection, PriceTag, ChatLineSquare, TrendCharts, Setting } from '@element-plus/icons-vue'
+import { DataBoard, Document, Collection, PriceTag, ChatLineSquare, TrendCharts, Setting, Back, SwitchButton } from '@element-plus/icons-vue'
 
 const route = useRoute()
 const router = useRouter()
 const authStore = useAuthStore()
 const { isDark, toggle } = useDarkMode()
+
+const username = computed(() => authStore.user?.username || 'admin')
+const userInitial = computed(() => (username.value || 'A').slice(0, 1).toUpperCase())
 
 // 悬停/聚焦后台菜单时提前加载对应页面代码并取好首屏数据，点击即可直接渲染完整内容
 function warm(path) {
@@ -73,8 +113,14 @@ function warm(path) {
   prefetchAdminPathData(path).catch(() => {})
 }
 
+// 后台主题作用域：所有 Element Plus 覆盖样式仅在此 class 存在时生效，不影响前台
 onMounted(() => {
+  document.documentElement.classList.add('admin-theme')
   preloadAdminRoutes(router)
+})
+
+onBeforeUnmount(() => {
+  document.documentElement.classList.remove('admin-theme')
 })
 
 function handleLogout() {
@@ -86,104 +132,286 @@ function handleLogout() {
 <style scoped>
 .admin-layout {
   min-height: 100vh;
+  background: var(--admin-bg);
 }
 
-/* 左侧菜单固定在视口，内容区滚动时不会随页面滚走 */
+/* ---------- 左侧栏 ---------- */
 .admin-aside {
   position: sticky;
   top: 0;
   align-self: flex-start;
   height: 100vh;
-  overflow-y: auto;
-  background: var(--color-bg-card);
-  border-right: 1px solid var(--color-border);
+  display: flex;
+  flex-direction: column;
+  background: var(--admin-sidebar);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  border-right: 1px solid var(--admin-border);
+  overflow: hidden;
 }
 
-.admin-logo {
-  height: 56px;
-  line-height: 56px;
-  text-align: center;
-  color: var(--color-text-primary);
-  font-size: var(--font-size-lg);
-  font-weight: 600;
+.admin-brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 20px 20px 16px;
+}
+
+.brand-mark {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  background: var(--admin-gradient);
+  box-shadow: 0 4px 12px rgba(0, 113, 227, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  flex-shrink: 0;
+}
+
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+  min-width: 0;
+}
+
+.brand-name {
+  font-size: 15px;
+  font-weight: 650;
   letter-spacing: -0.01em;
-  border-bottom: 1px solid var(--color-border-light);
+  color: var(--color-text-primary);
+}
+
+.brand-sub {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--color-text-tertiary);
+}
+
+.admin-nav {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0 10px 12px;
+}
+
+.nav-caption {
+  padding: 6px 10px 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--color-text-tertiary);
+}
+
+.nav-caption--inner {
+  margin-top: 10px;
 }
 
 .admin-aside :deep(.el-menu) {
   border-right: none;
-  background: var(--color-bg-card);
+  background: transparent;
 }
 
 .admin-aside :deep(.el-menu-item) {
-  height: 44px;
-  line-height: 44px;
-  padding-left: 24px !important;
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-sm);
-  border-radius: 0;
+  height: 42px;
+  line-height: 42px;
+  padding: 0 12px !important;
   margin: 2px 0;
-  transition: all var(--transition-fast);
+  border-radius: 10px;
+  color: var(--color-text-secondary);
+  font-size: 13.5px;
+  font-weight: 500;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.admin-aside :deep(.el-menu-item .el-icon) {
+  width: 18px;
+  font-size: 17px;
+  margin-right: 9px;
+  color: var(--color-text-tertiary);
+  transition: color 0.16s ease;
 }
 
 .admin-aside :deep(.el-menu-item:hover) {
-  background: rgba(0, 113, 227, 0.06);
+  background: var(--admin-hover);
   color: var(--color-text-primary);
 }
 
+.admin-aside :deep(.el-menu-item:hover .el-icon) {
+  color: var(--color-text-secondary);
+}
+
 .admin-aside :deep(.el-menu-item.is-active) {
-  color: var(--color-primary);
-  background: rgba(0, 113, 227, 0.1);
+  background: var(--admin-tint);
+  color: var(--el-color-primary);
+  font-weight: 600;
+}
+
+.admin-aside :deep(.el-menu-item.is-active .el-icon) {
+  color: var(--el-color-primary);
+}
+
+.admin-aside-foot {
+  padding: 12px 14px 16px;
+  border-top: 1px solid var(--admin-border);
+}
+
+.back-site {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  font-size: 13px;
   font-weight: 500;
+  color: var(--color-text-secondary);
+  text-decoration: none;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.back-site:hover {
+  background: var(--admin-hover);
+  color: var(--color-text-primary);
+  text-decoration: none;
+}
+
+/* ---------- 主区域 ---------- */
+.admin-body {
+  min-width: 0;
+  background: var(--admin-bg);
 }
 
 .admin-header {
   position: sticky;
   top: 0;
-  z-index: 10;
-  background: var(--frosted-bg);
-  backdrop-filter: blur(var(--frosted-blur));
-  -webkit-backdrop-filter: blur(var(--frosted-blur));
-  border-bottom: 1px solid var(--color-border);
-  height: 56px;
+  z-index: 20;
+  height: 64px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 var(--spacing-xl);
-}
-
-.admin-main {
-  min-width: 0;
-  background: var(--color-bg);
-  padding: var(--spacing-xl);
+  padding: 0 32px;
+  background: var(--admin-frost);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  border-bottom: 1px solid var(--admin-border);
 }
 
 .header-left {
   display: flex;
   align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  min-width: 0;
 }
 
-.theme-toggle {
-  background: transparent;
-  border: none;
-  border-radius: var(--radius-full);
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  cursor: pointer;
-  color: var(--color-text-secondary);
+.crumb-root {
+  color: var(--color-text-tertiary);
+}
+
+.crumb-sep {
+  color: var(--color-text-tertiary);
+  opacity: 0.6;
+}
+
+.crumb-current {
+  font-weight: 600;
+  color: var(--color-text-primary);
+  letter-spacing: -0.005em;
+}
+
+.header-right {
   display: flex;
   align-items: center;
-  justify-content: center;
-  transition: background var(--transition-fast), color var(--transition-fast);
+  gap: 10px;
 }
 
-.theme-toggle:hover {
-  background: rgba(0, 0, 0, 0.05);
+.icon-btn {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.icon-btn:hover {
+  background: var(--admin-hover);
   color: var(--color-text-primary);
 }
 
-[data-theme='dark'] .theme-toggle:hover {
-  background: rgba(255, 255, 255, 0.08);
+.icon-btn--danger:hover {
+  background: rgba(255, 59, 48, 0.1);
+  color: #ff3b30;
+}
+
+.user-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 12px 0 4px;
+  border-radius: 999px;
+  background: var(--admin-surface);
+  border: 1px solid var(--admin-border);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+}
+
+.user-avatar {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+  background: var(--admin-gradient);
+}
+
+.user-name {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text-primary);
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-main {
+  min-width: 0;
+  background: transparent;
+  padding: 26px 32px 48px;
+}
+
+.admin-main > :deep(*) {
+  max-width: 1240px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+@media (max-width: 900px) {
+  .admin-header {
+    padding: 0 16px;
+  }
+  .admin-main {
+    padding: 18px 16px 32px;
+  }
+  .user-name {
+    display: none;
+  }
+  .user-chip {
+    padding: 0 3px;
+  }
 }
 </style>

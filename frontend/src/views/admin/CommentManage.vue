@@ -1,7 +1,10 @@
 <template>
   <div>
-    <div class="header-bar">
-      <h2>评论管理</h2>
+    <div class="page-head">
+      <div>
+        <h2 class="page-title">评论管理</h2>
+        <p class="page-sub">审核读者评论，通过后将展示在文章下方</p>
+      </div>
       <el-radio-group v-model="statusFilter" @change="load" size="small">
         <el-radio-button value="">全部</el-radio-button>
         <el-radio-button value="pending">待审核</el-radio-button>
@@ -10,6 +13,7 @@
       </el-radio-group>
     </div>
 
+    <div class="admin-card table-card">
     <el-table :data="comments" v-loading="showLoading" stripe max-height="600">
       <el-table-column label="文章" min-width="180" show-overflow-tooltip>
         <template #default="{ row }">
@@ -43,6 +47,7 @@
         </template>
       </el-table-column>
     </el-table>
+    </div>
 
     <div class="pagination-wrap" v-if="total > 0">
       <el-pagination
@@ -129,11 +134,9 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.header-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem; }
-.article-link { color: var(--color-primary); cursor: pointer; }
-.article-link:hover { text-decoration: underline; }
+.article-link { color: var(--el-color-primary); font-weight: 500; cursor: pointer; }
+.article-link:hover { text-decoration: underline; text-underline-offset: 2px; }
 .comment-content { display: flex; align-items: center; gap: 6px; }
-.reply-badge { font-size: 11px; background: var(--color-border); padding: 1px 6px; border-radius: 3px; color: var(--color-text-tertiary); white-space: nowrap; }
-.cell-time { white-space: nowrap; }
-.pagination-wrap { display: flex; justify-content: center; margin-top: var(--spacing-lg); }
+.reply-badge { font-size: 11px; font-weight: 500; background: var(--admin-tint); padding: 2px 6px; border-radius: 5px; color: var(--el-color-primary); white-space: nowrap; }
+.cell-time { white-space: nowrap; color: var(--color-text-secondary); font-variant-numeric: tabular-nums; }
 </style>

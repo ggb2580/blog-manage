@@ -1,15 +1,19 @@
 <template>
   <div>
-    <div class="header-bar">
-      <h2>文章管理</h2>
+    <div class="page-head">
+      <div>
+        <h2 class="page-title">文章管理</h2>
+        <p class="page-sub">共 {{ total }} 篇文章 · 支持导出、导入与 Markdown 批量迁移</p>
+      </div>
       <div class="header-actions">
-        <el-button @click="handleExport" :loading="exporting"><el-icon style="margin-right: 4px;"><Download /></el-icon>导出 Markdown</el-button>
-        <el-button @click="importVisible = true"><el-icon style="margin-right: 4px;"><Upload /></el-icon>导入 Markdown</el-button>
-        <el-button type="primary" @click="$router.push('/admin/articles/new')"><el-icon style="margin-right: 4px;"><Plus /></el-icon>写文章</el-button>
+        <el-button @click="handleExport" :loading="exporting"><el-icon style="margin-right: 5px;"><Download /></el-icon>导出 Markdown</el-button>
+        <el-button @click="importVisible = true"><el-icon style="margin-right: 5px;"><Upload /></el-icon>导入 Markdown</el-button>
+        <el-button type="primary" @click="$router.push('/admin/articles/new')"><el-icon style="margin-right: 5px;"><Plus /></el-icon>写文章</el-button>
       </div>
     </div>
 
     <MarkdownImport v-model:visible="importVisible" @imported="loadArticles" />
+    <div class="admin-card table-card">
     <el-table :data="articles" v-loading="showLoading" stripe style="width: 100%">
       <el-table-column prop="title" label="标题" min-width="250" show-overflow-tooltip />
       <el-table-column prop="categoryName" label="分类" width="120" />
@@ -29,6 +33,7 @@
         </template>
       </el-table-column>
     </el-table>
+    </div>
     <div class="pagination-wrap">
       <el-pagination
         v-model:current-page="current"
@@ -116,8 +121,3 @@ onMounted(() => {
   if (!cached) loadArticles()
 })
 </script>
-
-<style scoped>
-.header-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
-.pagination-wrap { margin-top: 1.5rem; text-align: center; }
-</style>

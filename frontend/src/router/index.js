@@ -183,4 +183,10 @@ router.beforeEach(async (to, from, next) => {
   next()
 })
 
+// 后台主题作用域：进入后台路由即挂上 html.admin-theme（首帧就是新样式），离开后台则移除，前台不受影响
+router.afterEach((to) => {
+  const isAdmin = to.path === '/admin' || to.path.startsWith('/admin/')
+  document.documentElement.classList.toggle('admin-theme', isAdmin)
+})
+
 export default router

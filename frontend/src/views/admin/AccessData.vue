@@ -1,8 +1,13 @@
 <template>
   <div>
-    <h2 style="margin-bottom: 1.5rem;">访问数据</h2>
+    <div class="page-head">
+      <div>
+        <h2 class="page-title">访问数据</h2>
+        <p class="page-sub">站点访问量、登录记录与访问明细</p>
+      </div>
+    </div>
 
-    <div v-if="showLoading" style="text-align:center;padding:2rem;color:var(--color-text-tertiary);">加载中...</div>
+    <div v-if="showLoading" class="page-loading">加载中...</div>
 
     <template v-else-if="ready">
       <!-- Stats cards -->
@@ -164,18 +169,25 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.stats-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: var(--spacing-md); margin-bottom: var(--spacing-lg); }
-.stat-card { text-align: center; border-radius: var(--radius-lg); transition: transform var(--transition-fast), box-shadow var(--transition-fast); }
-.stat-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
-.stat-card :deep(.el-card__body) { padding: var(--spacing-lg); }
-.stat-icon { margin-bottom: var(--spacing-xs); }
-.stat-value { font-size: 2rem; font-weight: 700; letter-spacing: -0.02em; }
-.stat-label { font-size: var(--font-size-xs); color: var(--color-text-secondary); margin-top: var(--spacing-xs); }
+.stats-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
+@media (max-width: 1000px) { .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.stat-card { border-radius: 16px; }
+.stat-card :deep(.el-card__body) { padding: 18px 20px; display: flex; flex-direction: column; align-items: flex-start; }
+.stat-icon {
+  width: 38px; height: 38px; border-radius: 11px; margin-bottom: 14px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--admin-tint);
+}
+.stat-value { font-size: 28px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.15; }
+.stat-label { font-size: 12.5px; color: var(--color-text-secondary); margin-top: 4px; }
 .stat-icon.primary, .stat-value.primary { color: #0071e3; }
-.stat-icon.success, .stat-value.success { color: #67c23a; }
-.stat-icon.blue, .stat-value.blue { color: #0071e3; }
-.stat-icon.danger, .stat-value.danger { color: #f56c6c; }
-.section-card { margin-bottom: var(--spacing-lg); border-radius: var(--radius-lg); }
-.section-title { font-weight: 600; font-size: var(--font-size-base); }
-.pagination-wrap { display: flex; justify-content: center; margin-top: var(--spacing-md); }
+.stat-icon.success, .stat-value.success { color: #2fb344; }
+.stat-icon.success { background: rgba(47, 179, 68, 0.12); }
+.stat-icon.blue, .stat-value.blue { color: #0a84ff; }
+.stat-icon.blue { background: rgba(10, 132, 255, 0.11); }
+.stat-icon.danger, .stat-value.danger { color: #ff3b30; }
+.stat-icon.danger { background: rgba(255, 59, 48, 0.1); }
+.section-card { margin-bottom: 20px; border-radius: 16px; }
+.section-card :deep(.el-card__header) { padding: 15px 24px; }
+.section-title { font-weight: 600; font-size: 14px; letter-spacing: -0.005em; color: var(--color-text-primary); }
 </style>

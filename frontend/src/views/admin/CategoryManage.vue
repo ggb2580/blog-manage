@@ -1,23 +1,28 @@
 <template>
   <div>
-    <div class="header-bar">
-      <h2>分类管理</h2>
-      <el-button type="primary" @click="showDialog(null)"><el-icon style="margin-right: 4px;"><Plus /></el-icon>新增分类</el-button>
+    <div class="page-head">
+      <div>
+        <h2 class="page-title">分类管理</h2>
+        <p class="page-sub">维护文章分类，用于前台按主题组织内容</p>
+      </div>
+      <el-button type="primary" @click="showDialog(null)"><el-icon style="margin-right: 5px;"><Plus /></el-icon>新增分类</el-button>
     </div>
+    <div class="admin-card table-card">
     <el-table :data="categories" v-loading="showLoading" stripe>
       <el-table-column prop="name" label="名称" />
       <el-table-column prop="slug" label="别名" />
-      <el-table-column prop="sortOrder" label="排序" width="80" align="center" />
-      <el-table-column label="操作" width="200">
+      <el-table-column prop="sortOrder" label="排序" width="90" align="center" />
+      <el-table-column label="操作" width="180" align="right">
         <template #default="{ row }">
           <el-button size="small" @click="showDialog(row)">编辑</el-button>
           <el-button size="small" type="danger" @click="handleDelete(row)">删除</el-button>
         </template>
       </el-table-column>
     </el-table>
+    </div>
 
-    <el-dialog v-model="dialogVisible" :title="editing ? '编辑分类' : '新增分类'" width="400px">
-      <el-form ref="formRef" :model="form" :rules="rules" label-width="60px">
+    <el-dialog v-model="dialogVisible" :title="editing ? '编辑分类' : '新增分类'" width="420px">
+      <el-form ref="formRef" :model="form" :rules="rules" label-width="64px">
         <el-form-item label="名称" prop="name">
           <el-input v-model="form.name" />
         </el-form-item>
@@ -110,7 +115,3 @@ onMounted(() => {
   if (!cached) load()
 })
 </script>
-
-<style scoped>
-.header-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
-</style>

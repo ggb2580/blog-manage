@@ -1,6 +1,11 @@
 <template>
   <div class="settings-page">
-    <h2 class="page-title">系统设置</h2>
+    <div class="page-head">
+      <div>
+        <h2 class="page-title">系统设置</h2>
+        <p class="page-sub">配置站点信息、首页展示、音乐播放器与背景外观</p>
+      </div>
+    </div>
 
     <el-form
       ref="formRef"
@@ -507,47 +512,49 @@ onMounted(async () => {
 
 <style scoped>
 .settings-page {
-  max-width: 860px;
+  max-width: 880px;
   margin: 0 auto;
 }
-.page-title {
-  font-size: var(--font-size-2xl);
-  font-weight: 600;
-  margin-bottom: var(--spacing-xl);
-  color: var(--color-text-primary);
-}
 .form-section {
-  margin-bottom: var(--spacing-lg);
-  border: 1px solid var(--color-border-light);
-  border-radius: var(--radius-md);
-  background: var(--color-bg-card);
+  margin-bottom: 18px;
 }
 .section-title {
-  font-size: var(--font-size-base);
+  font-size: 14px;
   font-weight: 600;
+  letter-spacing: -0.005em;
   color: var(--color-text-primary);
 }
 .bg-type-group {
   display: flex;
-  gap: 8px;
+  gap: 10px;
 }
 .bg-type-group :deep(.el-radio-button__inner) {
-  padding: 12px 20px;
-  border-radius: var(--radius-sm) !important;
-  border: 1px solid var(--color-border);
+  height: 46px;
+  padding: 0 16px;
+  border-radius: 12px !important;
+  border: 1px solid var(--admin-border-strong);
+  background: var(--admin-surface);
+  box-shadow: none !important;
+}
+.bg-type-group :deep(.el-radio-button.is-active .el-radio-button__original-radio:not(:disabled) + .el-radio-button__inner) {
+  background: var(--admin-tint);
+  border-color: rgba(0, 113, 227, 0.45);
+  color: var(--el-color-primary);
+  box-shadow: 0 0 0 3px var(--admin-tint) !important;
 }
 .type-option {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: var(--font-size-sm);
+  gap: 9px;
+  font-size: 13px;
 }
 .type-icon {
   display: inline-block;
   width: 24px;
   height: 24px;
-  border-radius: 6px;
+  border-radius: 7px;
   flex-shrink: 0;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
 }
 .type-gradient {
   background: linear-gradient(135deg, #667eea, #764ba2);
@@ -583,15 +590,16 @@ onMounted(async () => {
   margin-left: 12px;
 }
 .avatar-preview {
-  width: 56px;
-  height: 56px;
+  width: 60px;
+  height: 60px;
   border-radius: 50%;
   object-fit: cover;
-  border: 1px solid var(--color-border);
-  background: var(--color-bg-elevated);
+  border: 1px solid var(--admin-border);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  background: var(--admin-surface-2);
 }
 .uploaded-preview {
-  margin-top: 8px;
+  margin-top: 10px;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -600,8 +608,8 @@ onMounted(async () => {
   width: 160px;
   height: 90px;
   object-fit: cover;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  border: 1px solid var(--admin-border);
 }
 .row-list {
   width: 100%;
@@ -631,24 +639,25 @@ onMounted(async () => {
   width: 100%;
   display: flex;
   align-items: flex-start;
-  gap: 12px;
-  padding: 12px;
-  border: 1px solid var(--color-border-light);
-  border-radius: var(--radius-sm);
-  background: var(--color-bg-elevated);
+  gap: 14px;
+  padding: 14px;
+  border: 1px solid var(--admin-border);
+  border-radius: 12px;
+  background: var(--admin-surface-2);
 }
 .song-cover {
-  width: 64px;
-  height: 64px;
+  width: 62px;
+  height: 62px;
   flex-shrink: 0;
-  border-radius: 8px;
+  border-radius: 11px;
   overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.6rem;
+  font-size: 1.5rem;
   color: #fff;
   background: linear-gradient(135deg, #ff6b9d, #b388ff);
+  box-shadow: 0 4px 10px rgba(179, 136, 255, 0.25);
 }
 .song-cover img {
   width: 100%;
@@ -682,13 +691,27 @@ onMounted(async () => {
 }
 .live-preview {
   width: 100%;
-  height: 150px;
-  border-radius: var(--radius-md);
+  height: 160px;
+  border-radius: 12px;
+  border: 1px solid var(--admin-border);
   overflow: hidden;
 }
+/* 底部悬浮保存栏：长表单滚动时随时可保存 */
 .form-actions {
-  text-align: center;
-  padding: var(--spacing-xl) 0;
+  position: sticky;
+  bottom: 16px;
+  z-index: 5;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  background: var(--admin-frost);
+  backdrop-filter: saturate(180%) blur(18px);
+  -webkit-backdrop-filter: saturate(180%) blur(18px);
+  border: 1px solid var(--admin-border);
+  border-radius: 14px;
+  box-shadow: var(--admin-shadow);
 }
 
 @keyframes previewShift {

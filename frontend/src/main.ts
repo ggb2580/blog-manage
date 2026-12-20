@@ -5,6 +5,7 @@ import App from './App.vue'
 import router from './router'
 import { createPinia } from 'pinia'
 import './styles/global.css'
+import './styles/admin.css'
 import { useDarkMode } from './composables/useDarkMode'
 
 const app = createApp(App)
