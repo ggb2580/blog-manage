@@ -81,25 +81,32 @@
   --transition-base: 0.3s cubic-bezier(0.25, 0.1, 0.25, 1);
 }
 
-/* Dark mode：深空蓝底 + 冷调表面，避免纯黑背景与中性灰卡片 */
+/* Dark mode：中性墨黑夜色 + 冷调半透玻璃，避免纯黑背景与高饱和深蓝块 */
 [data-theme='dark'] {
-  --color-bg: #070a16;
-  --color-bg-card: #131829;
-  --color-bg-elevated: #1b2138;
-  --color-bg-header: rgba(15, 19, 38, 0.62);
+  --color-bg: #0a0b10;
+  --color-bg-card: #14151d;
+  --color-bg-elevated: #1a1c26;
+  --color-bg-header: rgba(12, 13, 19, 0.62);
 
-  --color-text-primary: #f2f4fb;
-  --color-text-secondary: #9a9fb5;
-  --color-text-tertiary: #737892;
+  --color-text-primary: #f2f3f8;
+  --color-text-secondary: #9c9fb0;
+  --color-text-tertiary: #6f7284;
 
-  --color-border: rgba(255, 255, 255, 0.11);
+  --color-border: rgba(255, 255, 255, 0.1);
   --color-border-light: rgba(255, 255, 255, 0.06);
 
-  --frosted-bg: rgba(15, 19, 38, 0.64);
+  --frosted-bg: rgba(14, 15, 22, 0.62);
   --frosted-border: rgba(255, 255, 255, 0.1);
 
   --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
   --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4);
   --shadow-lg: 0 8px 30px rgba(0, 0, 0, 0.5);
   --shadow-xl: 0 20px 60px rgba(0, 0, 0, 0.6);
+}
+
+/* 前台暗色下提亮主色，保证链接/强调文字在深色背景上的对比度（后台有自己的主题变量，不受影响） */
+[data-theme='dark']:not(.admin-theme) {
+  --color-primary: #4da3ff;
+  --color-primary-hover: #6fb6ff;
+  --color-primary-active: #3b93f0;
 }

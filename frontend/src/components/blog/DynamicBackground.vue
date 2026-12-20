@@ -247,73 +247,70 @@ onBeforeUnmount(() => {
   background: radial-gradient(ellipse at 50% 0%, rgba(255,255,255,0.06) 0%, transparent 70%);
 }
 
-/* ===== 暗夜模式：深空极光 ===== */
+/* ===== 暗夜模式：墨黑夜色 + 柔和极光 ===== */
 .dynamic-bg.is-dark {
-  background: #070a16;
+  background: #0a0b10;
 }
 .dark-aurora {
   position: absolute;
   inset: 0;
   overflow: hidden;
   background:
-    radial-gradient(1100px 620px at 12% -8%, rgba(76, 104, 255, 0.22), transparent 62%),
-    radial-gradient(900px 560px at 92% 4%, rgba(168, 85, 247, 0.18), transparent 62%),
-    radial-gradient(900px 620px at 50% 112%, rgba(20, 184, 166, 0.14), transparent 62%),
-    linear-gradient(180deg, #070a16 0%, #0a0f22 46%, #070a16 100%);
+    radial-gradient(120% 80% at 50% -20%, rgba(99, 102, 241, 0.26), transparent 62%),
+    radial-gradient(70% 55% at 100% 100%, rgba(236, 72, 153, 0.09), transparent 70%),
+    radial-gradient(65% 55% at 0% 95%, rgba(45, 212, 191, 0.07), transparent 70%),
+    linear-gradient(180deg, #0a0b12 0%, #0b0c13 50%, #08090d 100%);
 }
 .da-blob {
   position: absolute;
   border-radius: 50%;
-  filter: blur(100px);
+  filter: blur(130px);
   will-change: transform;
-  opacity: 0.55;
+  opacity: 0.34;
 }
 .da-1 {
-  width: 560px;
-  height: 560px;
-  left: -8%;
-  top: -18%;
-  background: radial-gradient(circle at 35% 35%, #3355ff, transparent 66%);
-  animation: daDrift1 26s ease-in-out infinite alternate;
+  width: 720px;
+  height: 520px;
+  left: 6%;
+  top: -26%;
+  background: radial-gradient(circle at 50% 50%, #4f5dff, transparent 68%);
+  animation: daDrift1 32s ease-in-out infinite alternate;
 }
 .da-2 {
-  width: 520px;
+  width: 620px;
   height: 520px;
-  right: -8%;
-  top: -10%;
-  background: radial-gradient(circle, #8b5cf6, transparent 66%);
-  animation: daDrift2 32s ease-in-out infinite alternate;
+  right: -10%;
+  top: -16%;
+  background: radial-gradient(circle, #8b5cf6, transparent 68%);
+  opacity: 0.26;
+  animation: daDrift2 40s ease-in-out infinite alternate;
 }
 .da-3 {
-  width: 620px;
-  height: 560px;
-  left: 24%;
-  bottom: -34%;
-  background: radial-gradient(circle, #0d9488, transparent 64%);
-  opacity: 0.38;
-  animation: daDrift3 38s ease-in-out infinite alternate;
+  width: 560px;
+  height: 480px;
+  left: 12%;
+  bottom: -40%;
+  background: radial-gradient(circle, #ec4899, transparent 68%);
+  opacity: 0.14;
+  animation: daDrift3 46s ease-in-out infinite alternate;
 }
 @keyframes daDrift1 {
   0% { transform: translate3d(0, 0, 0) scale(1); }
-  100% { transform: translate3d(120px, 80px, 0) scale(1.15); }
+  100% { transform: translate3d(90px, 60px, 0) scale(1.1); }
 }
 @keyframes daDrift2 {
-  0% { transform: translate3d(0, 0, 0) scale(1.08); }
-  100% { transform: translate3d(-130px, 100px, 0) scale(0.94); }
+  0% { transform: translate3d(0, 0, 0) scale(1.06); }
+  100% { transform: translate3d(-100px, 80px, 0) scale(0.96); }
 }
 @keyframes daDrift3 {
   0% { transform: translate3d(0, 0, 0) scale(1); }
-  100% { transform: translate3d(-100px, -120px, 0) scale(1.16); }
+  100% { transform: translate3d(-80px, -90px, 0) scale(1.12); }
 }
+/* 四周轻微压暗，让中心内容更聚焦（同时替代原来的网格线） */
 .da-grid {
   position: absolute;
   inset: 0;
-  background-image:
-    linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
-  background-size: 72px 72px;
-  -webkit-mask-image: radial-gradient(ellipse 80% 50% at 50% 0%, #000 10%, transparent 75%);
-  mask-image: radial-gradient(ellipse 80% 50% at 50% 0%, #000 10%, transparent 75%);
+  background: radial-gradient(ellipse 100% 85% at 50% 42%, transparent 52%, rgba(0, 0, 0, 0.42) 100%);
 }
 @media (prefers-reduced-motion: reduce) {
   .da-blob { animation: none; }
