@@ -1,9 +1,39 @@
 <template>
   <div class="blog-shell">
-    <!-- Navbar：悬浮胶囊 + 苹果式毛玻璃 -->
-    <nav class="navbar">
+    <!-- Navbar：悬浮胶囊，默认透明，鼠标移入/键盘聚焦/展开菜单时才浮出苹果式毛玻璃背景 -->
+    <nav class="navbar" :class="{ 'is-open': menuOpen }">
       <router-link to="/" class="nav-brand" aria-label="返回首页">
-        <span class="nav-mark">✦</span>
+        <span class="nav-mark" aria-hidden="true">
+          <svg viewBox="0 0 40 40" focusable="false">
+            <defs>
+              <linearGradient id="nm-bg" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#4f8dff" />
+                <stop offset=".52" stop-color="#7c5cff" />
+                <stop offset="1" stop-color="#ff5fa2" />
+              </linearGradient>
+              <radialGradient id="nm-glow" cx=".28" cy=".2" r=".85">
+                <stop offset="0" stop-color="#fff" stop-opacity=".55" />
+                <stop offset="1" stop-color="#fff" stop-opacity="0" />
+              </radialGradient>
+              <radialGradient id="nm-core" cx=".42" cy=".38" r=".62">
+                <stop offset="0" stop-color="#ffffff" />
+                <stop offset=".6" stop-color="#e3edff" />
+                <stop offset="1" stop-color="#9cc0ff" />
+              </radialGradient>
+            </defs>
+            <rect width="40" height="40" rx="12" fill="url(#nm-bg)" />
+            <rect width="40" height="40" rx="12" fill="url(#nm-glow)" />
+            <g class="nm-orbit nm-orbit--a">
+              <ellipse cx="20" cy="20" rx="13.2" ry="5.4" fill="none" stroke="rgba(255,255,255,.58)" stroke-width="1.3" />
+              <circle cx="33.2" cy="20" r="2.1" fill="#fff" />
+            </g>
+            <g class="nm-orbit nm-orbit--b">
+              <ellipse cx="20" cy="20" rx="13.2" ry="5.4" fill="none" stroke="rgba(255,255,255,.4)" stroke-width="1.2" />
+              <circle cx="33.2" cy="20" r="1.7" fill="#dff3ff" />
+            </g>
+            <circle class="nm-core" cx="20" cy="20" r="3.5" fill="url(#nm-core)" />
+          </svg>
+        </span>
         <span class="nav-brand-text">
           <b>{{ siteStore.siteTitle || '个人博客' }}</b>
           <small>{{ siteStore.siteDescription || '分享技术与生活' }}</small>
@@ -39,15 +69,15 @@
           <div class="sidebar-badge">{{ siteStore.siteDescription || '✨ 追光者 · 码农' }}</div>
           <div class="sidebar-stats">
             <div class="stat-item">
-              <div class="stat-num"><span v-if="showStatsSkeleton" class="num-skeleton"></span><template v-else>{{ statsReady ? articleCount : '' }}</template></div>
+              <div class="stat-num"><span v-if="showStatsSkeleton" class="num-skeleton"></span><template v-else>{{ shownArticles }}</template></div>
               <div class="stat-label">文章</div>
             </div>
             <div class="stat-item">
-              <div class="stat-num">{{ runDays }}</div>
+              <div class="stat-num">{{ shownRunDays }}</div>
               <div class="stat-label">运行</div>
             </div>
             <div class="stat-item">
-              <div class="stat-num"><span v-if="showStatsSkeleton" class="num-skeleton"></span><template v-else>{{ statsReady ? visitCount : '' }}</template></div>
+              <div class="stat-num"><span v-if="showStatsSkeleton" class="num-skeleton"></span><template v-else>{{ shownVisits }}</template></div>
               <div class="stat-label">访问</div>
             </div>
           </div>
@@ -87,6 +117,7 @@ import { useSiteStore } from '../../stores/site'
 import { getArticlesCached, getStatsCached, peekArticles, peekStats, prefetchPathData } from '../../api/content'
 import { useClock } from '../../composables/useClock'
 import { useDelayedShow } from '../../composables/useDelayedShow'
+import { useCountUp } from '../../composables/useCountUp'
 import { preloadPathComponents } from '../../router/preload'
 import MusicPlayer from './MusicPlayer.vue'
 
@@ -106,6 +137,11 @@ const visitCount = ref(initStats?.totalVisits ?? 0)
 const statsReady = ref(!!initArticles && !!initStats)
 // 数据很快返回时不显示数字占位，避免灰块一闪而过
 const showStatsSkeleton = useDelayedShow(computed(() => !statsReady.value))
+
+// 侧栏数字与首页指标面板一样做滚动出现
+const shownArticles = useCountUp(articleCount, { duration: 800 })
+const shownVisits = useCountUp(visitCount, { duration: 1000 })
+const shownRunDays = useCountUp(runDays, { duration: 700 })
 
 // 头像：优先使用站点设置里的头像，否则用内置 SVG，避免依赖外部 API
 const avatarUrl = computed(() =>
@@ -144,7 +180,7 @@ onMounted(fetchStats)
 </script>
 
 <style scoped>
-/* ===== Navbar：悬浮胶囊 + 苹果式毛玻璃 ===== */
+/* ===== Navbar：悬浮胶囊，默认透明，hover 浮出毛玻璃 ===== */
 .navbar {
   position: fixed;
   top: 14px;
@@ -159,12 +195,36 @@ onMounted(fetchStats)
   align-items: center;
   gap: 18px;
   border-radius: 20px;
+  background: transparent;
+  border: 1px solid transparent;
+  box-shadow: none;
+  transition: border-color 0.3s, box-shadow 0.3s;
+}
+/* 毛玻璃背景单独放在伪元素上，通过 opacity 淡入淡出（不逐帧重算 blur，避免悬停时掉帧） */
+.navbar::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
   background: rgba(255, 255, 255, 0.55);
   backdrop-filter: blur(22px) saturate(170%);
   -webkit-backdrop-filter: blur(22px) saturate(170%);
-  border: 1px solid rgba(255, 255, 255, 0.65);
-  box-shadow: 0 12px 40px -18px rgba(31, 38, 135, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.75);
-  transition: background 0.3s, border-color 0.3s, box-shadow 0.3s;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75);
+  opacity: 0;
+  transition: opacity 0.28s ease;
+  pointer-events: none;
+  z-index: -1;
+}
+.navbar:hover::before,
+.navbar:focus-within::before,
+.navbar.is-open::before {
+  opacity: 1;
+}
+.navbar:hover,
+.navbar:focus-within,
+.navbar.is-open {
+  border-color: rgba(255, 255, 255, 0.65);
+  box-shadow: 0 12px 40px -18px rgba(31, 38, 135, 0.22);
 }
 .nav-brand {
   display: flex;
@@ -178,17 +238,48 @@ onMounted(fetchStats)
   width: 34px;
   height: 34px;
   border-radius: 11px;
-  display: grid;
-  place-items: center;
   flex-shrink: 0;
-  color: #fff;
-  font-size: 15px;
-  line-height: 1;
-  background: linear-gradient(135deg, #5b8cff, #9b7bff 55%, #4fd8c8);
+  overflow: hidden;
   box-shadow: 0 6px 16px -4px rgba(110, 130, 255, 0.55);
-  transition: transform 0.4s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition: transform 0.4s cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 0.4s;
 }
-.nav-brand:hover .nav-mark { transform: rotate(90deg) scale(1.05); }
+.nav-mark svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+/* 轨道公转：两条椭圆轨道以不同速度反向/正向旋转，中心星核缓慢呼吸 */
+.nm-orbit {
+  transform-origin: 20px 20px;
+  transform-box: view-box;
+  will-change: transform;
+}
+.nm-orbit--a { animation: nmSpin 6.5s linear infinite; }
+.nm-orbit--b { animation: nmSpinB 10s linear infinite; }
+.nm-core {
+  transform-origin: 20px 20px;
+  transform-box: view-box;
+  animation: nmPulse 3.2s ease-in-out infinite;
+}
+@keyframes nmSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+@keyframes nmSpinB {
+  from { transform: rotate(60deg); }
+  to { transform: rotate(420deg); }
+}
+@keyframes nmPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.16); }
+}
+.nav-brand:hover .nav-mark {
+  transform: rotate(-6deg) scale(1.07);
+  box-shadow: 0 10px 22px -4px rgba(110, 130, 255, 0.72);
+}
+@media (prefers-reduced-motion: reduce) {
+  .nm-orbit, .nm-core { animation: none; }
+}
 .nav-brand-text {
   display: flex;
   flex-direction: column;
@@ -238,9 +329,14 @@ onMounted(fetchStats)
   background: rgba(0, 0, 0, 0.05);
   text-decoration: none;
 }
+/* 透明状态下仅加粗高亮；毛玻璃浮出后才显示胶囊底 */
 .nav-links a.active {
   color: #1d1d1f;
   font-weight: 600;
+}
+.navbar:hover .nav-links a.active,
+.navbar:focus-within .nav-links a.active,
+.navbar.is-open .nav-links a.active {
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(255, 255, 255, 0.72));
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.9), 0 6px 16px -8px rgba(80, 110, 255, 0.5);
 }
@@ -290,17 +386,24 @@ onMounted(fetchStats)
   border-radius: 2px;
   transition: transform 0.25s, opacity 0.25s;
 }
-[data-theme='dark'] .navbar {
-  background: rgba(15, 19, 38, 0.55);
-  border-color: rgba(255, 255, 255, 0.1);
-  box-shadow: 0 16px 44px -18px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+[data-theme='dark'] .navbar:hover,
+[data-theme='dark'] .navbar:focus-within,
+[data-theme='dark'] .navbar.is-open {
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 16px 44px -18px rgba(0, 0, 0, 0.75);
+}
+[data-theme='dark'] .navbar::before {
+  background: rgba(14, 15, 22, 0.62);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 [data-theme='dark'] .nav-brand-text b { color: #f5f5f7; }
 [data-theme='dark'] .nav-brand-text small { color: rgba(255, 255, 255, 0.42); }
 [data-theme='dark'] .nav-links a { color: rgba(245, 245, 247, 0.62); }
 [data-theme='dark'] .nav-links a:hover { color: #fff; background: rgba(255, 255, 255, 0.07); }
-[data-theme='dark'] .nav-links a.active {
-  color: #fff;
+[data-theme='dark'] .nav-links a.active { color: #fff; }
+[data-theme='dark'] .navbar:hover .nav-links a.active,
+[data-theme='dark'] .navbar:focus-within .nav-links a.active,
+[data-theme='dark'] .navbar.is-open .nav-links a.active {
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.06));
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14), 0 6px 18px -8px rgba(110, 168, 255, 0.65);
 }
@@ -467,7 +570,7 @@ onMounted(fetchStats)
 [data-theme='dark'] .stat-label { color: rgba(255,255,255,0.4); }
 [data-theme='dark'] .sidebar-bio { color: rgba(255,255,255,0.5); border-top-color: rgba(255,255,255,0.08); }
 [data-theme='dark'] .footer-bar {
-  background: rgba(10, 14, 28, 0.62);
+  background: rgba(10, 11, 16, 0.62);
   border-top-color: rgba(255, 255, 255, 0.08);
   color: rgba(255, 255, 255, 0.42);
 }
@@ -503,14 +606,14 @@ onMounted(fetchStats)
   .nav-links--open { display: flex; }
   .nav-links a { display: flex; padding: 11px 14px; border-radius: 11px; }
   [data-theme='dark'] .nav-links {
-    background: rgba(16, 20, 38, 0.9);
+    background: rgba(14, 15, 22, 0.9);
     border-color: rgba(255, 255, 255, 0.1);
     box-shadow: 0 18px 44px -14px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.08);
   }
 }
 @media (max-width: 768px) {
   .navbar { top: 10px; width: calc(100% - 24px); height: 56px; padding: 0 8px 0 12px; gap: 10px; border-radius: 18px; }
-  .nav-mark { width: 30px; height: 30px; border-radius: 10px; font-size: 13px; }
+  .nav-mark { width: 30px; height: 30px; border-radius: 10px; }
   .page-wrap { padding: 0 12px; margin-top: 84px; gap: 12px; }
   .footer-bar {
     flex-direction: column;
