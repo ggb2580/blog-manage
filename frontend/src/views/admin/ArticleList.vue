@@ -8,7 +8,7 @@
       <div class="header-actions">
         <el-button @click="handleExport" :loading="exporting"><el-icon style="margin-right: 5px;"><Download /></el-icon>导出 Markdown</el-button>
         <el-button @click="importVisible = true"><el-icon style="margin-right: 5px;"><Upload /></el-icon>导入 Markdown</el-button>
-        <el-button type="primary" @click="$router.push('/admin/articles/new')"><el-icon style="margin-right: 5px;"><Plus /></el-icon>写文章</el-button>
+        <el-button type="primary" @click="$router.push({ name: 'ArticleNew' })"><el-icon style="margin-right: 5px;"><Plus /></el-icon>写文章</el-button>
       </div>
     </div>
 
@@ -28,7 +28,7 @@
       <el-table-column prop="createdAt" label="创建时间" width="180" />
       <el-table-column label="操作" width="200" fixed="right">
         <template #default="{ row }">
-          <el-button size="small" @click="$router.push(`/admin/articles/${row.id}/edit`)">编辑</el-button>
+          <el-button size="small" @click="$router.push({ name: 'ArticleEdit', params: { id: row.id } })">编辑</el-button>
           <el-button size="small" type="danger" @click="handleDelete(row)">删除</el-button>
         </template>
       </el-table-column>

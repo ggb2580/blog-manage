@@ -65,7 +65,7 @@
         </div>
       </el-form-item>
       <div class="editor-actions">
-        <el-button @click="$router.push('/admin/articles')">取消</el-button>
+        <el-button @click="$router.push({ name: 'ArticleList' })">取消</el-button>
         <el-button :loading="saving" @click="save('draft')">保存草稿</el-button>
         <el-button type="primary" :loading="saving" @click="save('published')">发布文章</el-button>
         <span class="autosave-indicator" v-if="autoSave.lastSaved.value">
@@ -175,7 +175,7 @@ async function save(status) {
       ElMessage.success('已创建')
     }
     autoSave.clearStorage()
-    router.push('/admin/articles')
+    router.push({ name: 'ArticleList' })
   } finally {
     saving.value = false
   }

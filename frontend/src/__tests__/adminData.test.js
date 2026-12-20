@@ -11,6 +11,7 @@ import {
   prefetchAdminPathData
 } from '../api/adminData'
 import { invalidateContentCache } from '../api/contentCache'
+import { adminPath } from '../router/adminPath'
 
 describe('admin data cache', () => {
   beforeEach(() => {
@@ -22,7 +23,7 @@ describe('admin data cache', () => {
     request.get.mockResolvedValue({ code: 200, data: { records: [{ id: 1 }], total: 1 } })
     expect(peekAdminArticles({ page: 1, size: 10 })).toBeUndefined()
 
-    const results = await prefetchAdminPathData('/admin/articles')
+    const results = await prefetchAdminPathData(adminPath('/articles'))
     expect(results[0].status).toBe('fulfilled')
     expect(request.get).toHaveBeenCalledTimes(1)
     expect(request.get.mock.calls[0][0]).toBe('/api/admin/articles')
@@ -45,7 +46,7 @@ describe('admin data cache', () => {
 
   it('prefetches access page stats and both logs in parallel', async () => {
     request.get.mockResolvedValue({ code: 200, data: {} })
-    await prefetchAdminPathData('/admin/access')
+    await prefetchAdminPathData(adminPath('/access'))
     expect(request.get).toHaveBeenCalledTimes(3)
   })
 })

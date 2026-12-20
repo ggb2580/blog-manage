@@ -4,6 +4,7 @@ import { getAdminComments } from './comment'
 import { getSiteSettings } from './settings'
 import { getCategoriesCached, getTagsCached } from './content'
 import { peekCache, cachedLoad } from './contentCache'
+import { adminSubPath } from '../router/adminPath'
 
 /**
  * 后台管理数据的轻量内存缓存（与前台 contentCache 共用）：
@@ -95,30 +96,31 @@ export function getAdminSiteSettingsCached() {
  * 返回 Promise，失败不抛出（由 allSettled 兜底）。
  */
 export function prefetchAdminPathData(path) {
-  const p = path || ''
+  // 兼容带随机前缀的完整路径（/<ADMIN_BASE>/articles）与后台内部相对路径（/articles）
+  const p = adminSubPath(path)
   const tasks = []
-  if (p === '/admin') {
+  if (p === '') {
     tasks.push(getAdminDashboardCached())
-  } else if (p === '/admin/articles') {
+  } else if (p === '/articles') {
     tasks.push(getAdminArticlesCached({ page: 1, size: 10 }))
-  } else if (p === '/admin/articles/new') {
+  } else if (p === '/articles/new') {
     tasks.push(getCategoriesCached(), getTagsCached())
-  } else if (p === '/admin/categories') {
+  } else if (p === '/categories') {
     tasks.push(getCategoriesCached())
-  } else if (p === '/admin/tags') {
+  } else if (p === '/tags') {
     tasks.push(getTagsCached())
-  } else if (p === '/admin/comments') {
+  } else if (p === '/comments') {
     tasks.push(getAdminCommentsCached({ page: 1, size: 20 }))
-  } else if (p === '/admin/access') {
+  } else if (p === '/access') {
     tasks.push(
       getAdminAccessCached('stats'),
       getAdminAccessCached('login-logs', { page: 1, size: 20 }),
       getAdminAccessCached('visit-logs', { page: 1, size: 20 })
     )
-  } else if (p === '/admin/settings') {
+  } else if (p === '/settings') {
     tasks.push(getAdminSiteSettingsCached())
   } else {
-    const m = /^\/admin\/articles\/([^/]+)\/edit$/.exec(p)
+    const m = /^\/articles\/([^/]+)\/edit$/.exec(p)
     if (m) {
       tasks.push(
         getCategoriesCached(),

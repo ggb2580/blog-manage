@@ -28,6 +28,7 @@
 import { ref, reactive } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
+import { ADMIN_ROOT } from '../router/adminPath'
 
 const router = useRouter()
 const authStore = useAuthStore()
@@ -46,7 +47,7 @@ async function handleLogin() {
   try {
     const res = await authStore.login(form.username, form.password)
     if (res.code === 200) {
-      router.push('/admin')
+      router.push(ADMIN_ROOT)
     } else {
       ElMessage.error(res.message || '登录失败')
     }

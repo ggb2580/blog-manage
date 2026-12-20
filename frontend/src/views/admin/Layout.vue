@@ -21,33 +21,33 @@
           :default-active="route.path"
           router
         >
-          <el-menu-item index="/admin" @mouseenter="warm('/admin')" @focus="warm('/admin')">
+          <el-menu-item :index="adminPath()" @mouseenter="warm(adminPath())" @focus="warm(adminPath())">
             <el-icon><DataBoard /></el-icon>
             <span>仪表盘</span>
           </el-menu-item>
           <div class="nav-caption nav-caption--inner">内容</div>
-          <el-menu-item index="/admin/articles" @mouseenter="warm('/admin/articles')" @focus="warm('/admin/articles')">
+          <el-menu-item :index="adminPath('/articles')" @mouseenter="warm(adminPath('/articles'))" @focus="warm(adminPath('/articles'))">
             <el-icon><Document /></el-icon>
             <span>文章管理</span>
           </el-menu-item>
-          <el-menu-item index="/admin/categories" @mouseenter="warm('/admin/categories')" @focus="warm('/admin/categories')">
+          <el-menu-item :index="adminPath('/categories')" @mouseenter="warm(adminPath('/categories'))" @focus="warm(adminPath('/categories'))">
             <el-icon><Collection /></el-icon>
             <span>分类管理</span>
           </el-menu-item>
-          <el-menu-item index="/admin/tags" @mouseenter="warm('/admin/tags')" @focus="warm('/admin/tags')">
+          <el-menu-item :index="adminPath('/tags')" @mouseenter="warm(adminPath('/tags'))" @focus="warm(adminPath('/tags'))">
             <el-icon><PriceTag /></el-icon>
             <span>标签管理</span>
           </el-menu-item>
-          <el-menu-item index="/admin/comments" @mouseenter="warm('/admin/comments')" @focus="warm('/admin/comments')">
+          <el-menu-item :index="adminPath('/comments')" @mouseenter="warm(adminPath('/comments'))" @focus="warm(adminPath('/comments'))">
             <el-icon><ChatLineSquare /></el-icon>
             <span>评论管理</span>
           </el-menu-item>
           <div class="nav-caption nav-caption--inner">系统</div>
-          <el-menu-item index="/admin/access" @mouseenter="warm('/admin/access')" @focus="warm('/admin/access')">
+          <el-menu-item :index="adminPath('/access')" @mouseenter="warm(adminPath('/access'))" @focus="warm(adminPath('/access'))">
             <el-icon><TrendCharts /></el-icon>
             <span>访问数据</span>
           </el-menu-item>
-          <el-menu-item index="/admin/settings" @mouseenter="warm('/admin/settings')" @focus="warm('/admin/settings')">
+          <el-menu-item :index="adminPath('/settings')" @mouseenter="warm(adminPath('/settings'))" @focus="warm(adminPath('/settings'))">
             <el-icon><Setting /></el-icon>
             <span>系统设置</span>
           </el-menu-item>
@@ -97,6 +97,7 @@ import { useAuthStore } from '../../stores/auth'
 import { useDarkMode } from '../../composables/useDarkMode'
 import { preloadPathComponents, preloadAdminRoutes } from '../../router/preload'
 import { prefetchAdminPathData } from '../../api/adminData'
+import { ADMIN_ROOT, LOGIN_PATH, adminPath, adminSubPath } from '../../router/adminPath'
 import { DataBoard, Document, Collection, PriceTag, ChatLineSquare, TrendCharts, Setting, Back, SwitchButton } from '@element-plus/icons-vue'
 
 const route = useRoute()
@@ -109,8 +110,8 @@ const userInitial = computed(() => (username.value || 'A').slice(0, 1).toUpperCa
 
 // 悬停/聚焦后台菜单时提前加载对应页面代码并取好首屏数据，点击即可直接渲染完整内容
 function warm(path) {
-  if (path !== '/admin') preloadPathComponents(router, path)
-  prefetchAdminPathData(path).catch(() => {})
+  if (path !== ADMIN_ROOT) preloadPathComponents(router, path)
+  prefetchAdminPathData(adminSubPath(path)).catch(() => {})
 }
 
 // 后台主题作用域：所有 Element Plus 覆盖样式仅在此 class 存在时生效，不影响前台
@@ -125,7 +126,7 @@ onBeforeUnmount(() => {
 
 function handleLogout() {
   authStore.logout()
-  router.push('/login')
+  router.push(LOGIN_PATH)
 }
 </script>
 

@@ -21,13 +21,14 @@ import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { useRoute } from 'vue-router'
 import { useSiteStore } from '../../stores/site'
 import { useDarkMode } from '../../composables/useDarkMode'
+import { isAdminPath } from '../../router/adminPath'
 
 const route = useRoute()
 const siteStore = useSiteStore()
 const { isDark } = useDarkMode()
 
 const canvasRef = ref(null)
-const isAdminPage = computed(() => route.path.startsWith('/admin'))
+const isAdminPage = computed(() => isAdminPath(route.path))
 
 const bgType = computed(() => siteStore.bgType || 'gradient')
 const bgColors = computed(() => {

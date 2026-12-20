@@ -12,13 +12,14 @@ import Live2D from './components/Live2D.vue'
 import DynamicBackground from './components/blog/DynamicBackground.vue'
 import { prefetchNavData } from './api/content'
 import { preloadPublicRoutes } from './router/preload'
+import { isAdminPath } from './router/adminPath'
 
 const siteStore = useSiteStore()
 
 function scheduleWarmup() {
   const run = () => {
     // 预取前台导航页数据：点击菜单时首帧直接渲染完整内容，不出现空页/骨架闪烁
-    if (!router.currentRoute.value.path.startsWith('/admin')) {
+    if (!isAdminPath(router.currentRoute.value.path)) {
       prefetchNavData()
     }
     // 预加载前台页面代码，第一次切换菜单无需等待模块下载

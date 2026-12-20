@@ -3,6 +3,13 @@ import { useSiteStore } from '../stores/site'
 import { prefetchPathData } from '../api/content'
 import { prefetchAdminPathData } from '../api/adminData'
 import { preloadPathComponents } from './preload'
+import {
+  ADMIN_ROOT,
+  LOGIN_PATH,
+  adminSubPath,
+  isAdminLayoutPath,
+  isAdminPath
+} from './adminPath'
 
 const routes = [
   // Blog routes (wrapped in BlogLayout)
@@ -72,14 +79,15 @@ const routes = [
       }
     ]
   },
+  // 后台与登录页使用随机前缀（VITE_ADMIN_PATH），不再暴露 /admin、/login
   {
-    path: '/login',
+    path: LOGIN_PATH,
     name: 'Login',
     component: () => import('../views/Login.vue'),
     meta: { title: '登录' }
   },
   {
-    path: '/admin',
+    path: ADMIN_ROOT,
     component: () => import('../views/admin/Layout.vue'),
     meta: { title: '管理后台', requiresAuth: true },
     children: [
@@ -138,6 +146,11 @@ const routes = [
         meta: { title: '系统设置' }
       }
     ]
+  },
+  // 旧的 /admin、/login 以及其它未知路径统一回到首页，不暴露后台入口
+  {
+    path: '/:pathMatch(.*)*',
+    redirect: '/'
   }
 ]
 
@@ -176,8 +189,9 @@ router.beforeEach(async (to, from, next) => {
   if (to.fullPath !== from.fullPath) {
     // 页面代码 chunk 与数据并行预加载，避免守卫等待结束后才开始下载/编译页面模块
     preloadPathComponents(router, to.path)
-    const isAdmin = to.path === '/admin' || to.path.startsWith('/admin/')
-    const prefetch = isAdmin ? prefetchAdminPathData(to.path) : prefetchPathData(to.path)
+    const prefetch = isAdminPath(to.path)
+      ? prefetchAdminPathData(adminSubPath(to.path))
+      : prefetchPathData(to.path)
     await waitAtMost(prefetch, 1500)
   }
   next()
@@ -185,8 +199,7 @@ router.beforeEach(async (to, from, next) => {
 
 // 后台主题作用域：进入后台路由即挂上 html.admin-theme（首帧就是新样式），离开后台则移除，前台不受影响
 router.afterEach((to) => {
-  const isAdmin = to.path === '/admin' || to.path.startsWith('/admin/')
-  document.documentElement.classList.toggle('admin-theme', isAdmin)
+  document.documentElement.classList.toggle('admin-theme', isAdminLayoutPath(to.path))
 })
 
 export default router

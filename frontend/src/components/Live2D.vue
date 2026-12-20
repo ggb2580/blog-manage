@@ -13,6 +13,7 @@
 <script setup>
 import { ref, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useRoute } from 'vue-router'
+import { isAdminPath } from '../router/adminPath'
 
 const route = useRoute()
 const visible = ref(true)
@@ -95,7 +96,7 @@ function isNarrowScreen() {
 
 function shouldShow() {
   // 后台与登录页不显示看板娘，也不需要初始化/继续渲染
-  return visible.value && !route.path.startsWith('/admin') && route.path !== '/login' && !isNarrowScreen()
+  return visible.value && !isAdminPath(route.path) && !isNarrowScreen()
 }
 
 function syncVisibility() {

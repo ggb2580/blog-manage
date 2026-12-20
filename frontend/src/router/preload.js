@@ -3,6 +3,8 @@
  * 第一次点击菜单时无需再等待页面模块下载/编译，避免切换瞬间的空白或卡顿。
  * 只预热公开页面，不加载后台路由，避免普通访客下载无用的后台代码。
  */
+import { ADMIN_ROOT, isAdminPath, isAdminLayoutPath } from './adminPath'
+
 /**
  * 预加载某个路径对应的路由组件代码（chunk）。
  * 菜单悬停、路由守卫中调用：与数据预取并行，点击后无需再等页面模块下载/编译。
@@ -33,8 +35,8 @@ export function preloadAdminRoutes(router) {
   const loaders = []
   router.getRoutes().forEach((record) => {
     const path = record.path || ''
-    if (path !== '/admin' && !path.startsWith('/admin/')) return
-    if (path === '/admin') return
+    if (!isAdminLayoutPath(path)) return
+    if (path === ADMIN_ROOT) return
     Object.values(record.components || {}).forEach((comp) => {
       if (typeof comp === 'function') loaders.push(comp)
     })
@@ -62,7 +64,7 @@ export function preloadPublicRoutes(router) {
     router.getRoutes().forEach((record) => {
       if (record.meta?.requiresAuth) return
       const path = record.path || ''
-      if (path.startsWith('/admin')) return
+      if (isAdminPath(path)) return
       const components = record.components || {}
       Object.values(components).forEach((comp) => {
         if (typeof comp === 'function') {
