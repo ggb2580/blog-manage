@@ -48,9 +48,14 @@ a:hover {
   outline-offset: 2px;
 }
 
-/* 深色模式重置 body 渐变背景 */
+/* 深色模式：默认给出深空极光底色（与 DynamicBackground 的暗夜极光层一致），避免加载前闪纯黑 */
 [data-theme='dark'] body {
-  background: #000000;
+  background:
+    radial-gradient(1100px 620px at 12% -8%, rgba(76, 104, 255, 0.22), transparent 62%),
+    radial-gradient(900px 560px at 92% 4%, rgba(168, 85, 247, 0.18), transparent 62%),
+    radial-gradient(900px 620px at 50% 112%, rgba(20, 184, 166, 0.14), transparent 62%),
+    linear-gradient(180deg, #070a16 0%, #0a0f22 46%, #070a16 100%);
+  background-attachment: fixed;
 }
 
 /* 动态背景时 body 背景透明 */
@@ -74,12 +79,15 @@ html.has-dynamic-bg[data-theme='dark'] body {
   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.06);
 }
 
-/* Dark mode glass reset */
+/* Dark mode glass reset：暗夜深空底上的冷调玻璃，保证文字对比度 */
 [data-theme='dark'] .glass {
-  background: rgba(28, 28, 30, 0.75);
-  border-color: rgba(255, 255, 255, 0.08);
+  background: linear-gradient(180deg, rgba(22, 27, 48, 0.66), rgba(13, 17, 34, 0.58));
+  border-color: rgba(255, 255, 255, 0.09);
+  box-shadow: 0 24px 60px -30px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  backdrop-filter: blur(26px) saturate(150%);
+  -webkit-backdrop-filter: blur(26px) saturate(150%);
 }
 [data-theme='dark'] .glass:hover {
-  border-color: rgba(255, 255, 255, 0.15);
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3);
+  border-color: rgba(140, 165, 255, 0.24);
+  box-shadow: 0 26px 60px -28px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.1);
 }

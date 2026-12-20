@@ -1,11 +1,18 @@
 <template>
-  <div v-if="!isAdminPage && siteStore.bgReady" class="dynamic-bg" :style="bgStyle">
-    <!-- 渐变动画模式 -->
-    <div v-if="bgType === 'gradient'" class="gradient-bg" :style="gradientStyle" />
+  <div v-if="!isAdminPage && siteStore.bgReady" class="dynamic-bg" :class="{ 'is-dark': isDark }" :style="bgStyle">
+    <!-- 暗夜模式：深空极光底层（不依赖后台配色，避免纯黑底或浅色渐变在暗色下失衡） -->
+    <div v-if="isDark && !bgImage" class="dark-aurora" aria-hidden="true">
+      <span class="da-blob da-1"></span>
+      <span class="da-blob da-2"></span>
+      <span class="da-blob da-3"></span>
+      <span class="da-grid"></span>
+    </div>
+    <!-- 渐变动画模式（暗夜模式下由极光层接管，不再叠加用户配置的浅色渐变） -->
+    <div v-if="bgType === 'gradient' && !isDark" class="gradient-bg" :style="gradientStyle" />
     <!-- 粒子模式 -->
     <canvas v-else-if="bgType === 'particles'" ref="canvasRef" class="particles-canvas" />
-    <!-- 纯色模式 -->
-    <div v-else class="solid-bg" />
+    <!-- 纯色模式（暗夜模式下由极光层接管） -->
+    <div v-else-if="!isDark" class="solid-bg" />
   </div>
 </template>
 
@@ -13,9 +20,11 @@
 import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { useRoute } from 'vue-router'
 import { useSiteStore } from '../../stores/site'
+import { useDarkMode } from '../../composables/useDarkMode'
 
 const route = useRoute()
 const siteStore = useSiteStore()
+const { isDark } = useDarkMode()
 
 const canvasRef = ref(null)
 const isAdminPage = computed(() => route.path.startsWith('/admin'))
@@ -236,5 +245,77 @@ onBeforeUnmount(() => {
   position: absolute;
   inset: 0;
   background: radial-gradient(ellipse at 50% 0%, rgba(255,255,255,0.06) 0%, transparent 70%);
+}
+
+/* ===== 暗夜模式：深空极光 ===== */
+.dynamic-bg.is-dark {
+  background: #070a16;
+}
+.dark-aurora {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(1100px 620px at 12% -8%, rgba(76, 104, 255, 0.22), transparent 62%),
+    radial-gradient(900px 560px at 92% 4%, rgba(168, 85, 247, 0.18), transparent 62%),
+    radial-gradient(900px 620px at 50% 112%, rgba(20, 184, 166, 0.14), transparent 62%),
+    linear-gradient(180deg, #070a16 0%, #0a0f22 46%, #070a16 100%);
+}
+.da-blob {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(100px);
+  will-change: transform;
+  opacity: 0.55;
+}
+.da-1 {
+  width: 560px;
+  height: 560px;
+  left: -8%;
+  top: -18%;
+  background: radial-gradient(circle at 35% 35%, #3355ff, transparent 66%);
+  animation: daDrift1 26s ease-in-out infinite alternate;
+}
+.da-2 {
+  width: 520px;
+  height: 520px;
+  right: -8%;
+  top: -10%;
+  background: radial-gradient(circle, #8b5cf6, transparent 66%);
+  animation: daDrift2 32s ease-in-out infinite alternate;
+}
+.da-3 {
+  width: 620px;
+  height: 560px;
+  left: 24%;
+  bottom: -34%;
+  background: radial-gradient(circle, #0d9488, transparent 64%);
+  opacity: 0.38;
+  animation: daDrift3 38s ease-in-out infinite alternate;
+}
+@keyframes daDrift1 {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  100% { transform: translate3d(120px, 80px, 0) scale(1.15); }
+}
+@keyframes daDrift2 {
+  0% { transform: translate3d(0, 0, 0) scale(1.08); }
+  100% { transform: translate3d(-130px, 100px, 0) scale(0.94); }
+}
+@keyframes daDrift3 {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  100% { transform: translate3d(-100px, -120px, 0) scale(1.16); }
+}
+.da-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 72px 72px;
+  -webkit-mask-image: radial-gradient(ellipse 80% 50% at 50% 0%, #000 10%, transparent 75%);
+  mask-image: radial-gradient(ellipse 80% 50% at 50% 0%, #000 10%, transparent 75%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .da-blob { animation: none; }
 }
 </style>
