@@ -2,7 +2,7 @@
   <div class="detail-container" :class="{ 'with-toc': showToc }">
       <div v-if="loading" class="loading">加载中...</div>
       <template v-else-if="article">
-        <article class="article-detail">
+        <article class="article-detail glass">
           <h1 class="article-title">{{ article.title }}</h1>
           <div class="article-meta">
             <span><el-icon style="vertical-align: middle; margin-right: 4px;"><Calendar /></el-icon>{{ article.createdAt?.substring(0, 10) }}</span>
@@ -26,7 +26,7 @@
               v-for="item in relatedArticles"
               :key="item.id"
               :to="`/articles/${item.id}`"
-              class="related-card"
+              class="related-card glass"
             >
               <div v-if="item.coverImage" class="related-img">
                 <img :src="item.coverImage" :alt="item.title" loading="lazy" />
@@ -203,10 +203,8 @@ watch(() => route.params.id, (newId) => {
 }
 
 .article-detail {
-  background: var(--color-bg-card);
   border-radius: var(--radius-lg);
   padding: var(--spacing-2xl);
-  box-shadow: var(--shadow-sm);
 }
 
 .article-title {
@@ -359,7 +357,7 @@ watch(() => route.params.id, (newId) => {
 }
 
 [data-theme='dark'] .article-content :deep(pre) {
-  background: #1c1c1e;
+  background: rgba(255, 255, 255, 0.06);
 }
 
 .loading {
@@ -386,16 +384,13 @@ watch(() => route.params.id, (newId) => {
 .related-card {
   display: flex;
   flex-direction: column;
-  background: var(--color-bg-card);
   border-radius: var(--radius-md);
   overflow: hidden;
-  box-shadow: var(--shadow-sm);
   text-decoration: none;
-  transition: transform 0.2s, box-shadow 0.2s;
+  transition: transform 0.22s, border-color 0.3s, box-shadow 0.3s;
 }
 .related-card:hover {
   transform: translateY(-2px);
-  box-shadow: var(--shadow-md);
   text-decoration: none;
 }
 .related-img {

@@ -1,6 +1,6 @@
 <template>
   <div class="about-page">
-    <div class="about-card">
+    <div class="about-card glass">
       <div class="about-avatar">
         <img :src="avatarUrl" alt="avatar" @error="avatarError = true" v-if="!avatarError" />
         <span v-else class="avatar-fallback">{{ siteStore.siteTitle?.charAt(0) || 'B' }}</span>
@@ -60,9 +60,7 @@ onMounted(async () => {
 }
 
 .about-card {
-  background: var(--color-bg-card);
   border-radius: var(--radius-lg);
-  border: 1px solid var(--color-border-light);
   padding: var(--spacing-2xl);
   text-align: center;
 }

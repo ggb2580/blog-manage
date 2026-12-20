@@ -1,5 +1,5 @@
 <template>
-  <article class="article-card">
+  <article class="article-card glass">
     <!-- 封面图（可选） -->
     <div v-if="article.coverImage" class="card-image">
       <img :src="article.coverImage" :alt="article.title" loading="lazy" />
@@ -33,15 +33,12 @@ const readingTime = computed(() => {
 
 <style scoped>
 .article-card {
-  background: var(--color-bg-card);
   border-radius: var(--radius-lg);
   overflow: hidden;
-  box-shadow: var(--shadow-sm);
-  transition: box-shadow var(--transition-fast), transform var(--transition-fast);
+  transition: transform 0.28s cubic-bezier(0.2, 0.7, 0.2, 1), border-color 0.3s, box-shadow 0.3s;
 }
 .article-card:hover {
-  box-shadow: var(--shadow-lg);
-  transform: translateY(-2px);
+  transform: translateY(-3px);
 }
 
 .card-image {

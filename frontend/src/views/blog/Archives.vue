@@ -1,23 +1,27 @@
 <template>
-  <div class="container">
-      <h2 style="margin-bottom: 2rem;"><el-icon size="24" style="vertical-align: middle; margin-right: 8px;"><Clock /></el-icon>文章归档</h2>
+  <div class="archive-page">
+      <h2 class="page-title"><el-icon size="24"><Clock /></el-icon>文章归档</h2>
       <template v-if="loading">
-        <div v-if="showSkeleton" class="archive-skeleton" aria-hidden="true">
+        <div v-if="showSkeleton" class="archive-card glass archive-skeleton" aria-hidden="true">
           <div v-for="i in 6" :key="i" class="archive-skeleton-row">
             <span class="archive-skeleton-date skeleton-shimmer"></span>
             <span class="archive-skeleton-title skeleton-shimmer"></span>
           </div>
         </div>
       </template>
-      <div v-else-if="grouped.length === 0"><el-empty description="暂无文章" /></div>
+      <div v-else-if="grouped.length === 0" class="archive-card glass"><el-empty description="暂无文章" /></div>
       <div v-else class="archive-list">
-        <div v-for="group in grouped" :key="group.year" class="archive-year">
-          <h3 class="year-title">{{ group.year }}</h3>
+        <section v-for="group in grouped" :key="group.year" class="archive-card glass">
+          <header class="year-head">
+            <h3 class="year-title">{{ group.year }}</h3>
+            <span class="year-count">{{ group.articles.length }} 篇</span>
+          </header>
           <div v-for="item in group.articles" :key="item.id" class="archive-item">
             <span class="archive-date">{{ item.createdAt?.substring(5, 10) }}</span>
             <router-link :to="`/articles/${item.id}`" class="archive-title">{{ item.title }}</router-link>
+            <span class="archive-arrow" aria-hidden="true">→</span>
           </div>
-        </div>
+        </section>
       </div>
     </div>
 </template>
@@ -59,20 +63,107 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.container { padding: var(--spacing-xl) 0; }
+.archive-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+  padding: var(--spacing-xl) 0;
+}
 
-h2 { font-size: var(--font-size-2xl); letter-spacing: -0.02em; font-weight: 700; color: var(--color-text-primary); }
+.page-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--font-size-2xl);
+  letter-spacing: -0.02em;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
 
-.archive-year { margin-bottom: var(--spacing-2xl); }
-.year-title { font-size: var(--font-size-2xl); color: var(--color-primary); border-bottom: 2px solid var(--color-primary); padding-bottom: var(--spacing-sm); margin-bottom: var(--spacing-lg); letter-spacing: -0.02em; }
-.archive-item { display: flex; align-items: center; gap: 1.5rem; padding: var(--spacing-sm) 0; border-bottom: 1px solid var(--color-border-light); transition: background var(--transition-fast); }
-.archive-item:hover { background: var(--color-bg); border-radius: var(--radius-sm); }
-.archive-date { color: var(--color-text-tertiary); font-size: var(--font-size-sm); min-width: 3rem; }
-.archive-title { color: var(--color-text-primary); text-decoration: none; font-size: var(--font-size-base); }
-.archive-title:hover { color: var(--color-primary); }
-.loading { text-align: center; color: var(--color-text-tertiary); padding: var(--spacing-2xl); }
-.archive-skeleton { padding: var(--spacing-sm) 0; }
-.archive-skeleton-row { display: flex; align-items: center; gap: 1.5rem; padding: var(--spacing-sm) 0; border-bottom: 1px solid var(--color-border-light); }
+.archive-list {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.archive-card {
+  padding: 20px 26px 14px;
+}
+.year-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 10px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--color-border);
+}
+.year-title {
+  font-family: var(--font-mono);
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--color-primary);
+}
+.year-count {
+  font-size: 0.78rem;
+  color: var(--color-text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+.archive-item {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  padding: 9px 12px;
+  margin: 0 -12px;
+  border-radius: 10px;
+  transition: background 0.2s ease;
+}
+/* 悬停用与主题匹配的半透明高亮，不再使用整块纯色底 */
+.archive-item:hover {
+  background: rgba(0, 113, 227, 0.07);
+}
+[data-theme='dark'] .archive-item:hover {
+  background: rgba(255, 255, 255, 0.07);
+}
+.archive-date {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-tertiary);
+  font-size: 0.82rem;
+  min-width: 3rem;
+}
+.archive-title {
+  flex: 1;
+  min-width: 0;
+  color: var(--color-text-primary);
+  text-decoration: none;
+  font-size: var(--font-size-base);
+  transition: color 0.2s;
+}
+.archive-item:hover .archive-title {
+  color: var(--color-primary);
+  text-decoration: none;
+}
+.archive-arrow {
+  color: var(--color-primary);
+  font-size: 0.95rem;
+  opacity: 0;
+  transform: translateX(-6px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.archive-item:hover .archive-arrow {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.archive-skeleton { padding: 22px 26px; }
+.archive-skeleton-row {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  padding: 10px 0;
+}
 .archive-skeleton-date { width: 3rem; height: 14px; border-radius: 4px; flex-shrink: 0; }
 .archive-skeleton-title { height: 16px; border-radius: 4px; width: 45%; }
 .skeleton-shimmer {
@@ -86,5 +177,11 @@ h2 { font-size: var(--font-size-2xl); letter-spacing: -0.02em; font-weight: 700;
 }
 @media (prefers-reduced-motion: reduce) {
   .skeleton-shimmer { animation: none; }
+  .archive-item, .archive-arrow, .archive-title { transition: none; }
+}
+@media (max-width: 768px) {
+  .archive-card { padding: 16px 16px 10px; }
+  .archive-item { gap: 0.9rem; }
+  .archive-arrow { display: none; }
 }
 </style>
