@@ -565,9 +565,10 @@ onBeforeUnmount(() => {
   max-width: 1200px;
   justify-content: center;
 }
-/* 文章详情页：容器放宽到 1320px，内部再分「主栏 + 目录侧栏」（参考站同款） */
+/* 文章详情页：容器放宽到 1320px，内部再分「主栏 + 目录侧栏」（参考站同款：容器 1320 / 内边距 15 / 间距 15 / 侧栏 250） */
 .page-wrap--article {
   max-width: 1320px;
+  padding: 0 15px;
 }
 .main-content--wide {
   margin-right: 0;

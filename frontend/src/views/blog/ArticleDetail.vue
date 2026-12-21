@@ -206,19 +206,19 @@ watch(() => route.params.id, (newId) => {
 
 <style scoped>
 .detail-container {
-  /* 父级是纵向 flex：必须显式 width:100% 才能撑满容器，否则收缩到内容最窄宽度 */
+  /* 对齐参考站：容器 1320，左右padding由 .page-wrap--article 统一给 15px，此处不再额外内缩 */
   width: 100%;
   margin: 0 auto;
-  padding: 0 var(--spacing-xl);
-  padding-top: var(--spacing-2xl);
+  padding: 0;
+  padding-top: 24px;
   box-sizing: border-box;
 }
 
-/* 文章主栏 + 右侧目录侧栏（参考站同款两栏布局） */
+/* 文章主栏 + 右侧目录侧栏（参考站同款：间距 15px，侧栏 250px） */
 .detail-layout {
   display: flex;
   align-items: flex-start;
-  gap: 24px;
+  gap: 15px;
 }
 .detail-main {
   flex: 1;
@@ -236,7 +236,7 @@ watch(() => route.params.id, (newId) => {
 
 .article-detail {
   border-radius: var(--radius-lg);
-  padding: var(--spacing-2xl);
+  padding: 30px 34px;
 }
 
 .article-title {
