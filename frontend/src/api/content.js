@@ -108,8 +108,8 @@ export function prefetchPathData(path) {
   if (path === '/') return Promise.allSettled([getArticlesCached({ page: 1, size: 1 }), getStatsCached()])
   if (path === '/blog') return getArticlesCached({ page: 1, size: 10 })
   if (path === '/archives') return getArticlesCached({ page: 1, size: 999 })
-  if (path === '/categories') return getCategoriesCached()
-  if (path === '/tags') return getTagsCached()
+  if (path === '/categories') return Promise.allSettled([getCategoriesCached(), getArticlesCached({ page: 1, size: 999 })])
+  if (path === '/tags') return Promise.allSettled([getTagsCached(), getArticlesCached({ page: 1, size: 999 })])
   const m = /^\/articles\/([^/]+)$/.exec(path || '')
   if (m) {
     const id = m[1]
