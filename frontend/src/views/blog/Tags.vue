@@ -90,6 +90,13 @@ onMounted(async () => {
   transform: translateY(-3px);
   text-decoration: none;
 }
+/* 全站彩带模式下 global 的 html.ribbons-global .glass:hover 会把 hover 背景强制成白色，
+   这里提高特异性，确保标签 hover 仍是主色底 + 白字，避免白底白字看不见 */
+html.ribbons-global .tag-item:hover,
+html.ribbons-global[data-theme='dark'] .tag-item:hover {
+  background: var(--color-primary);
+  color: #fff;
+}
 .tag-count {
   min-width: 24px;
   height: 22px;
