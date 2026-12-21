@@ -105,10 +105,6 @@
     <!-- Footer -->
     <footer class="footer-bar">
       <span class="footer-clock">{{ clockStr }}</span>
-      <div class="footer-info">
-        <span>❤️ 已运行 {{ runDays }} 天</span>
-        <span>🐱 MIT License</span>
-      </div>
     </footer>
   </div>
 </template>
@@ -596,13 +592,6 @@ onBeforeUnmount(() => {
   letter-spacing: 1px;
   font-variant-numeric: tabular-nums;
 }
-.footer-info {
-  display: flex;
-  gap: 20px;
-}
-.footer-info span {
-  opacity: 0.7;
-}
 
 /* Dark mode overrides */
 [data-theme='dark'] .sidebar-name { color: #f5f5f7; }
@@ -662,6 +651,5 @@ onBeforeUnmount(() => {
     padding: 8px 16px;
     gap: 4px;
   }
-  .footer-info { gap: 10px; flex-wrap: wrap; }
 }
 </style>
