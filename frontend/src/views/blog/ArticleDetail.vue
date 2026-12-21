@@ -2,53 +2,58 @@
   <div class="detail-container" :class="{ 'with-toc': showToc }">
       <div v-if="loading" class="loading">加载中...</div>
       <template v-else-if="article">
-        <article class="article-detail glass">
-          <h1 class="article-title">{{ article.title }}</h1>
-          <div class="article-meta">
-            <span><el-icon style="vertical-align: middle; margin-right: 4px;"><Calendar /></el-icon>{{ article.createdAt?.substring(0, 10) }}</span>
-            <span v-if="article.categoryName" class="category-tag">{{ article.categoryName }}</span>
-            <span><el-icon style="vertical-align: middle; margin-right: 4px;"><View /></el-icon>{{ article.viewCount }} 阅读</span>
-            <span>{{ readingTime }} 分钟阅读</span>
-          </div>
-          <div v-if="renderedContent" class="article-content" v-html="renderedContent"></div>
-          <div v-else class="article-empty">
-            <el-icon :size="40"><Document /></el-icon>
-            <p>这篇文章暂时没有正文内容</p>
-            <span>作者可能还在整理中，先看看其他文章吧</span>
-          </div>
-        </article>
-
-        <!-- 相关文章 -->
-        <section v-if="relatedArticles.length > 0" class="related-section">
-          <h3 class="related-title">相关文章</h3>
-          <div class="related-list">
-            <router-link
-              v-for="item in relatedArticles"
-              :key="item.id"
-              :to="`/articles/${item.id}`"
-              class="related-card glass"
-            >
-              <div v-if="item.coverImage" class="related-img">
-                <img :src="item.coverImage" :alt="item.title" loading="lazy" />
+        <div class="detail-layout">
+          <div class="detail-main">
+            <article class="article-detail glass">
+              <h1 class="article-title">{{ article.title }}</h1>
+              <div class="article-meta">
+                <span><el-icon style="vertical-align: middle; margin-right: 4px;"><Calendar /></el-icon>{{ article.createdAt?.substring(0, 10) }}</span>
+                <span v-if="article.categoryName" class="category-tag">{{ article.categoryName }}</span>
+                <span><el-icon style="vertical-align: middle; margin-right: 4px;"><View /></el-icon>{{ article.viewCount }} 阅读</span>
+                <span>{{ readingTime }} 分钟阅读</span>
               </div>
-              <div class="related-body">
-                <h4 class="related-name">{{ item.title }}</h4>
-                <span class="related-date">{{ item.createdAt?.substring(0, 10) }}</span>
+              <div v-if="renderedContent" class="article-content" v-html="renderedContent"></div>
+              <div v-else class="article-empty">
+                <el-icon :size="40"><Document /></el-icon>
+                <p>这篇文章暂时没有正文内容</p>
+                <span>作者可能还在整理中，先看看其他文章吧</span>
               </div>
-            </router-link>
+            </article>
+
+            <!-- 相关文章 -->
+            <section v-if="relatedArticles.length > 0" class="related-section">
+              <h3 class="related-title">相关文章</h3>
+              <div class="related-list">
+                <router-link
+                  v-for="item in relatedArticles"
+                  :key="item.id"
+                  :to="`/articles/${item.id}`"
+                  class="related-card glass"
+                >
+                  <div v-if="item.coverImage" class="related-img">
+                    <img :src="item.coverImage" :alt="item.title" loading="lazy" />
+                  </div>
+                  <div class="related-body">
+                    <h4 class="related-name">{{ item.title }}</h4>
+                    <span class="related-date">{{ item.createdAt?.substring(0, 10) }}</span>
+                  </div>
+                </router-link>
+              </div>
+            </section>
+
+            <CommentSection :article-id="article.id" />
           </div>
-        </section>
 
-        <ArticleToc :headings="headings" />
-
-        <CommentSection :article-id="article.id" />
+          <!-- 右侧目录侧栏：与参考站一致，文档流内 sticky -->
+          <ArticleToc v-if="showToc" class="detail-side" :headings="headings" />
+        </div>
       </template>
       <el-empty v-else description="文章不存在" />
     </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { getArticleCached, getRelatedCached, peekArticle, peekRelated } from '../../api/content'
 import { marked } from 'marked'
@@ -158,9 +163,12 @@ const headings = computed(() => {
   return result
 })
 
-const showToc = computed(() => {
-  return headings.value.length > 0 && window.innerWidth > 1360
-})
+// 目录侧栏：视口足够宽且有标题时显示；用 ref 响应式跟随窗口缩放
+const tocAllowed = ref(typeof window !== 'undefined' && window.innerWidth > 1200)
+const showToc = computed(() => headings.value.length > 0 && tocAllowed.value)
+function handleResize() {
+  tocAllowed.value = window.innerWidth > 1200
+}
 
 const relatedArticles = ref(peekRelated(route.params.id) || [])
 
@@ -183,7 +191,13 @@ async function loadArticle() {
   }
 }
 
-onMounted(loadArticle)
+onMounted(() => {
+  loadArticle()
+  window.addEventListener('resize', handleResize)
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', handleResize)
+})
 
 watch(() => route.params.id, (newId) => {
   if (newId) loadArticle()
@@ -192,16 +206,32 @@ watch(() => route.params.id, (newId) => {
 
 <style scoped>
 .detail-container {
-  /* 父级是纵向 flex：仅靠 max-width + auto margin 会收缩到内容最窄宽度（约 450px），
-     必须显式给 width:100% 才能撑到设定宽度，与参考站约 800px 的文章主栏一致 */
+  /* 父级是纵向 flex：必须显式 width:100% 才能撑满容器，否则收缩到内容最窄宽度 */
   width: 100%;
-  max-width: var(--content-width-narrow);
   margin: 0 auto;
   padding: 0 var(--spacing-xl);
   padding-top: var(--spacing-2xl);
+  box-sizing: border-box;
 }
-.detail-container.with-toc {
-  max-width: var(--content-width-narrow);
+
+/* 文章主栏 + 右侧目录侧栏（参考站同款两栏布局） */
+.detail-layout {
+  display: flex;
+  align-items: flex-start;
+  gap: 24px;
+}
+.detail-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2xl);
+}
+.detail-side {
+  flex: 0 0 250px;
+  width: 250px;
+  position: sticky;
+  top: 92px;
 }
 
 .article-detail {

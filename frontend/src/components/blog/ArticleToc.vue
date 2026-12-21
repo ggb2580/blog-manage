@@ -1,12 +1,19 @@
 <template>
-  <aside v-if="headings.length > 0" class="article-toc">
-    <div class="toc-title">目录</div>
+  <aside v-if="headings.length > 0" class="article-toc glass">
+    <div class="toc-title">
+      <svg class="toc-icon" viewBox="0 0 1024 1024" width="16" height="16" aria-hidden="true">
+        <path fill="currentColor" d="M640 192H224c-17.7 0-32-14.3-32-32s14.3-32 32-32h416c17.7 0 32 14.3 32 32s-14.3 32-32 32zM960 544H224c-17.7 0-32-14.3-32-32s14.3-32 32-32h736c0 17.7-14.3 32-32 32zM640 896H224c-17.7 0-32-14.3-32-32s14.3-32 32-32h416c17.7 0 32 14.3 32 32s-14.3 32-32 32zM96 192H64c-17.7 0-32-14.3-32-32s14.3-32 32-32h32c17.7 0 32 14.3 32 32s-14.3 32-32 32zM96 544H64c-17.7 0-32-14.3-32-32s14.3-32 32-32h32c17.7 0 32 14.3 32 32s-14.3 32-32 32zM96 896H64c-17.7 0-32-14.3-32-32s14.3-32 32-32h32c17.7 0 32 14.3 32 32s-14.3 32-32 32z"/>
+      </svg>
+      <span>导航目录</span>
+      <i class="toc-line"></i>
+    </div>
     <nav class="toc-nav">
       <a
         v-for="(h, i) in headings"
         :key="i"
         :href="`#${h.id}`"
         :class="['toc-item', `toc-h${h.level}`, { active: activeId === h.id }]"
+        :title="h.text"
         @click.prevent="scrollTo(h.id)"
       >{{ h.text }}</a>
     </nav>
@@ -26,7 +33,8 @@ let observer = null
 function scrollTo(id) {
   const el = document.getElementById(id)
   if (el) {
-    el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    const top = el.getBoundingClientRect().top + window.scrollY - 80
+    window.scrollTo({ top, behavior: 'smooth' })
     activeId.value = id
   }
 }
@@ -62,34 +70,47 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
+/* 文档流内的目录卡片，sticky 定位由父级 .detail-side 提供（对齐参考站） */
 .article-toc {
-  position: fixed;
-  top: 100px;
-  right: max(calc((100vw - 1080px) / 2 - 260px), 16px);
-  width: 200px;
-  max-height: calc(100vh - 140px);
+  width: 100%;
+  max-height: calc(100vh - 120px);
   overflow-y: auto;
-  z-index: 50;
+  border-radius: var(--radius-lg);
+  padding: 18px 16px 14px;
+  box-sizing: border-box;
 }
+
 .toc-title {
-  font-size: var(--font-size-xs);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
   font-weight: 600;
-  color: var(--color-text-tertiary);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  margin-bottom: var(--spacing-sm);
+  color: var(--color-text-primary);
+  margin-bottom: 14px;
 }
+.toc-icon {
+  color: var(--color-primary);
+  flex-shrink: 0;
+}
+.toc-line {
+  flex: 1;
+  height: 1px;
+  background: var(--color-border-light);
+  margin-left: 4px;
+}
+
 .toc-nav {
   border-left: 1px solid var(--color-border);
 }
 .toc-item {
   display: block;
-  font-size: var(--font-size-sm);
-  line-height: 1.4;
-  padding: 5px 0 5px var(--spacing-md);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  padding: 6px 0 6px var(--spacing-md);
   color: var(--color-text-tertiary);
   text-decoration: none;
-  border-left: 1px solid transparent;
+  border-left: 2px solid transparent;
   margin-left: -1px;
   transition: color 0.15s, border-color 0.15s;
   overflow: hidden;
@@ -97,18 +118,18 @@ onBeforeUnmount(() => {
   white-space: nowrap;
 }
 .toc-item:hover {
-  color: var(--color-text-secondary);
+  color: var(--color-primary);
   text-decoration: none;
 }
 .toc-item.active {
   color: var(--color-primary);
   border-left-color: var(--color-primary);
-  font-weight: 500;
+  font-weight: 600;
 }
 .toc-h2 { padding-left: var(--spacing-md); }
 .toc-h3 { padding-left: calc(var(--spacing-md) * 2); }
 
-@media (max-width: 1360px) {
-  .article-toc { display: none; }
-}
+/* 滚动条细化 */
+.article-toc::-webkit-scrollbar { width: 4px; }
+.article-toc::-webkit-scrollbar-thumb { background: var(--color-border); border-radius: 4px; }
 </style>
