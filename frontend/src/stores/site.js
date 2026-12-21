@@ -132,8 +132,8 @@ export const useSiteStore = defineStore('site', {
       ribbonAlpha: 0.65,
       ribbonPalette: 'rainbow',
       ribbonRhythm: 0.5,
-      // 彩带显示范围：home=仅首页（默认，避免遮挡正文），all=全站前台
-      ribbonScope: 'home',
+      // 彩带显示范围：all=全站前台（默认，其它页面也像首页那样透出彩带），home=仅首页
+      ribbonScope: 'all',
       aboutContent: '',
       aboutSocial: '',
       // 首页展示配置

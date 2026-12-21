@@ -239,6 +239,19 @@ watch(() => siteStore.bgReady, (ready) => {
   document.documentElement.classList.toggle('has-dynamic-bg', ready)
 }, { immediate: true })
 
+// 「全站前台彩带」模式标记：让文章/关于等页面的卡片适度透出底层彩带（首页本身已是毛玻璃，无需额外处理）。
+// 仅当彩带模式 + 显示范围为全站 + 当前为前台页面时挂上，切到后台/其它背景类型自动移除。
+watch(
+  [bgType, ribbonScope, isAdminPage],
+  ([type, scope, admin]) => {
+    document.documentElement.classList.toggle(
+      'ribbons-global',
+      type === 'ribbons' && scope === 'all' && !admin
+    )
+  },
+  { immediate: true }
+)
+
 watch(isAdminPage, syncBackground)
 
 onMounted(() => {
@@ -249,6 +262,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   document.documentElement.classList.remove('has-dynamic-bg')
+  document.documentElement.classList.remove('ribbons-global')
   stopParticles()
   stopRibbons()
   window.removeEventListener('resize', handleResize)

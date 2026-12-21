@@ -269,7 +269,7 @@
             <el-radio-button value="home">仅首页</el-radio-button>
             <el-radio-button value="all">全站前台</el-radio-button>
           </el-radio-group>
-          <div class="form-tip">仅首页：文章/分类等页面不显示彩带，避免遮挡正文（默认）；全站：所有前台页面都显示</div>
+          <div class="form-tip">全站：文章/分类/关于等页面也像首页那样透出彩带（默认）；仅首页：其它页面不显示彩带</div>
         </el-form-item>
 
         <el-form-item label="颜色一">
@@ -393,7 +393,7 @@ const ribbonSpeed = ref(200)
 const ribbonRhythm = ref(0.5)
 const ribbonAlpha = ref(0.65)
 const ribbonPalette = ref('rainbow')
-const ribbonScope = ref('home')
+const ribbonScope = ref('all')
 
 function addSocial() {
   form.socialLinks.push({ label: '', url: '' })

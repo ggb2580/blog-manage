@@ -92,6 +92,24 @@ html.has-dynamic-bg[data-theme='dark'] body {
   box-shadow: 0 26px 60px -28px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 
+/* ===== 全站前台彩带模式：让文章/关于等页面的毛玻璃卡片透出底层彩带 =====
+   默认卡片白底较实（0.74）+ 强模糊（28px），彩带几乎透不出来；
+   此模式下适度调淡白底、减弱模糊，使彩带像首页一样可见，同时保留正文可读性。 */
+html.ribbons-global .glass {
+  background: rgba(255, 255, 255, 0.62);
+  backdrop-filter: blur(12px) saturate(150%);
+  -webkit-backdrop-filter: blur(12px) saturate(150%);
+  border-color: rgba(255, 255, 255, 0.9);
+}
+html.ribbons-global .glass:hover {
+  background: rgba(255, 255, 255, 0.68);
+}
+html.ribbons-global[data-theme='dark'] .glass {
+  background: linear-gradient(180deg, rgba(28, 30, 42, 0.58), rgba(20, 21, 30, 0.58));
+  backdrop-filter: blur(12px) saturate(150%);
+  -webkit-backdrop-filter: blur(12px) saturate(150%);
+}
+
 /* 桌面端看板娘左移，为右下角悬浮按钮（回顶 / 主题切换）让出位置，避免遮挡 */
 @media (min-width: 769px) {
   #live2d-widget {

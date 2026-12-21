@@ -57,7 +57,10 @@ export class RibbonBackground {
       if (document.hidden) this.pause()
       else this.resume()
     }
-    this.tick = this.tick.bind(this)
+    // 用箭头函数包装而非 Function.prototype.bind：bind 后的函数名是 "bound tick"，
+    // 会被 Live2D 组件的 requestAnimationFrame 拦截逻辑误判为看板娘的 tick 而吞掉，
+    // 导致访问过首页后其它页面的彩带停止绘制。箭头函数赋给 this.tick 后名称为 "tick"，可避开误判。
+    this.tick = (...args) => this._tick(...args)
 
     this.resize()
   }
@@ -184,7 +187,7 @@ export class RibbonBackground {
     return false
   }
 
-  tick() {
+  _tick() {
     if (!this.running) return
     this.raf = requestAnimationFrame(this.tick)
     const { ctx } = this
