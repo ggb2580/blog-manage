@@ -457,7 +457,8 @@ onBeforeUnmount(() => {
   gap: 24px;
   max-width: 1200px;
   margin: 92px auto 0;
-  padding: 0 24px;
+  /* 底部留出空间，避免固定底栏（44px）遮挡评论区提交按钮 */
+  padding: 0 24px 60px;
   min-height: calc(100vh - 124px);
 }
 
@@ -568,7 +569,7 @@ onBeforeUnmount(() => {
 /* 文章详情页：容器放宽到 1320px，内部再分「主栏 + 目录侧栏」（参考站同款：容器 1320 / 内边距 15 / 间距 15 / 侧栏 250） */
 .page-wrap--article {
   max-width: 1320px;
-  padding: 0 15px;
+  padding: 0 15px 60px;
 }
 .main-content--wide {
   margin-right: 0;
