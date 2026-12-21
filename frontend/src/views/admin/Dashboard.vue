@@ -37,7 +37,7 @@
           <div class="stat-value purple">{{ data.totalComments }}</div>
           <div class="stat-label">总评论</div>
         </el-card>
-        <el-card class="stat-card" v-if="data.pendingComments > 0" style="border-color: #e6a23c;">
+        <el-card class="stat-card" :style="data.pendingComments > 0 ? 'border-color: #e6a23c;' : ''">
           <div class="stat-icon warning"><el-icon size="24"><Warning /></el-icon></div>
           <div class="stat-value warning">{{ data.pendingComments }}</div>
           <div class="stat-label">待审核</div>
@@ -96,8 +96,8 @@
               </template>
             </el-table-column>
             <el-table-column prop="viewCount" label="阅读" width="60" align="center" />
-            <el-table-column prop="createdAt" label="时间" width="100">
-              <template #default="{ row }">{{ row.createdAt?.substring(0, 10) }}</template>
+            <el-table-column prop="createdAt" label="时间" width="128">
+              <template #default="{ row }"><span class="col-nowrap">{{ formatDateTime(row.createdAt, { seconds: false }) }}</span></template>
             </el-table-column>
           </el-table>
           <el-empty v-else description="暂无文章" />
@@ -111,6 +111,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { peekAdminDashboard, getAdminDashboardCached } from '../../api/adminData'
 import { useDelayedShow } from '../../composables/useDelayedShow'
+import { formatDateTime } from '../../utils/datetime'
 import { Document, CircleCheck, Edit, View, FolderOpened, PriceTag, ChatLineSquare, Warning } from '@element-plus/icons-vue'
 
 // 路由守卫已预取好数据时，首帧直接用缓存渲染完整页面；未命中才走加载态

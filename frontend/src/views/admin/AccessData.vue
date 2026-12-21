@@ -50,11 +50,13 @@
             <span v-else style="color: var(--color-text-tertiary);">-</span>
           </el-table-column>
           <el-table-column prop="userAgent" label="User-Agent" min-width="200" show-overflow-tooltip />
-          <el-table-column prop="createdAt" label="时间" width="170" />
+          <el-table-column prop="createdAt" label="时间" width="170">
+            <template #default="{ row }"><span class="col-nowrap">{{ formatDateTime(row.createdAt) }}</span></template>
+          </el-table-column>
         </el-table>
         <el-empty v-else description="暂无数据" />
         <div class="pagination-wrap" v-if="loginTotal > loginSize">
-          <el-pagination v-model:current-page="loginPage" :page-size="loginSize" :total="loginTotal" layout="prev, pager, next" @current-change="loadLoginLogs" small />
+          <el-pagination v-model:current-page="loginPage" :page-size="loginSize" :total="loginTotal" layout="prev, pager, next" @current-change="loadLoginLogs" size="small" />
         </div>
       </el-card>
 
@@ -71,11 +73,13 @@
           </el-table-column>
           <el-table-column prop="ipAddress" label="IP 地址" width="140" />
           <el-table-column prop="referer" label="来源" width="150" show-overflow-tooltip />
-          <el-table-column prop="createdAt" label="时间" width="170" />
+          <el-table-column prop="createdAt" label="时间" width="170">
+            <template #default="{ row }"><span class="col-nowrap">{{ formatDateTime(row.createdAt) }}</span></template>
+          </el-table-column>
         </el-table>
         <el-empty v-else description="暂无数据" />
         <div class="pagination-wrap" v-if="visitTotal > visitSize">
-          <el-pagination v-model:current-page="visitPage" :page-size="visitSize" :total="visitTotal" layout="prev, pager, next" @current-change="loadVisitLogs" small />
+          <el-pagination v-model:current-page="visitPage" :page-size="visitSize" :total="visitTotal" layout="prev, pager, next" @current-change="loadVisitLogs" size="small" />
         </div>
       </el-card>
     </template>
@@ -87,6 +91,7 @@ import { ref, computed, onMounted } from 'vue'
 import { peekAdminAccess, getAdminAccessCached } from '../../api/adminData'
 import { useDelayedShow } from '../../composables/useDelayedShow'
 import { View, TopRight, UserFilled, Warning } from '@element-plus/icons-vue'
+import { formatDateTime } from '../../utils/datetime'
 
 // 路由守卫/菜单悬停已预取访问数据时用缓存首帧直接渲染
 const cachedStats = peekAdminAccess('stats')

@@ -25,7 +25,9 @@
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column prop="createdAt" label="创建时间" width="180" />
+      <el-table-column prop="createdAt" label="创建时间" width="170">
+        <template #default="{ row }"><span class="col-nowrap">{{ formatDateTime(row.createdAt, { seconds: false }) }}</span></template>
+      </el-table-column>
       <el-table-column label="操作" width="200" fixed="right">
         <template #default="{ row }">
           <el-button size="small" @click="$router.push({ name: 'ArticleEdit', params: { id: row.id } })">编辑</el-button>
@@ -52,6 +54,7 @@ import { deleteArticle } from '../../api/article'
 import { peekAdminArticles, getAdminArticlesCached } from '../../api/adminData'
 import { useDelayedShow } from '../../composables/useDelayedShow'
 import MarkdownImport from '../../components/admin/MarkdownImport.vue'
+import { formatDateTime } from '../../utils/datetime'
 import { Upload, Plus, Download } from '@element-plus/icons-vue'
 
 // 路由守卫/菜单悬停已预取首屏数据时用缓存首帧直接渲染

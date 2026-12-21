@@ -46,7 +46,7 @@
                 :http-request="uploadImage"
                 accept="image/png,image/jpg,image/jpeg,image/gif,image/webp"
               >
-                <el-button size="small" type="text">
+                <el-button size="small" link>
                   <el-icon style="margin-right:4px"><PictureFilled /></el-icon>
                   插入图片
                 </el-button>

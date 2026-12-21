@@ -980,3 +980,9 @@ html.admin-theme[data-theme='dark'] ::-webkit-scrollbar-thumb {
   border: 3px solid transparent;
   background-clip: content-box;
 }
+
+/* 表格里的时间等短内容不换行 */
+html.admin-theme .col-nowrap {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
