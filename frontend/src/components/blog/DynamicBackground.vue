@@ -16,8 +16,8 @@
     <div v-if="bgType === 'gradient' && !isDark" class="gradient-bg" :style="gradientStyle" />
     <!-- 粒子模式 -->
     <canvas v-else-if="bgType === 'particles'" ref="canvasRef" class="particles-canvas" />
-    <!-- 流动彩带模式：参考 blog.pee.ee 的 Ribbons 背景 -->
-    <canvas v-else-if="bgType === 'ribbons' && !bgImage" ref="ribbonsCanvasRef" class="ribbons-canvas" />
+    <!-- 流动彩带模式：参考 blog.pee.ee 的 Ribbons 背景；受"显示范围"配置限制 -->
+    <canvas v-else-if="bgType === 'ribbons' && !bgImage && showRibbons" ref="ribbonsCanvasRef" class="ribbons-canvas" />
     <!-- 纯色模式（暗夜模式下由极光层接管） -->
     <div v-else-if="!isDark" class="solid-bg" />
   </div>
@@ -71,6 +71,10 @@ const ribbonAlpha = computed(() => siteStore.ribbonAlpha || 0.65)
 const ribbonPalette = computed(() => siteStore.ribbonPalette || 'rainbow')
 // 变化节奏：越小越慢越柔和；默认 0.5（约为原速的一半，避免晃眼）
 const ribbonRhythm = computed(() => siteStore.ribbonRhythm || 0.5)
+// 显示范围：home=仅首页（默认，避免彩带在文章/关于等页面被不透明卡片盖住还空耗性能），all=全站前台
+const ribbonScope = computed(() => siteStore.ribbonScope || 'home')
+const isHomePage = computed(() => route.path === '/')
+const showRibbons = computed(() => ribbonScope.value === 'all' || isHomePage.value)
 let ribbonBg = null
 
 function initRibbons() {
@@ -207,6 +211,8 @@ async function syncBackground() {
   stopParticles()
   stopRibbons()
   if (!siteStore.bgReady || isAdminPage.value || bgImage.value || prefersReducedMotion()) return
+  // 彩带模式下，若显示范围不包含当前页面（如仅首页但正在看文章），则不渲染画布
+  if (bgType.value === 'ribbons' && !showRibbons.value) return
   if (bgType.value !== 'particles' && bgType.value !== 'ribbons') return
   await nextTick()
   if (bgType.value === 'particles') initParticles()
@@ -221,6 +227,8 @@ watch([
   ribbonAlpha,
   ribbonPalette,
   ribbonRhythm,
+  ribbonScope,
+  showRibbons,
   () => siteStore.particleCount,
   () => siteStore.bgColors,
   () => siteStore.bgReady

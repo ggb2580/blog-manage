@@ -264,6 +264,13 @@
             <el-radio-button value="site">站点配色</el-radio-button>
           </el-radio-group>
         </el-form-item>
+        <el-form-item v-if="form.bgType === 'ribbons'" label="显示范围">
+          <el-radio-group v-model="ribbonScope">
+            <el-radio-button value="home">仅首页</el-radio-button>
+            <el-radio-button value="all">全站前台</el-radio-button>
+          </el-radio-group>
+          <div class="form-tip">仅首页：文章/分类等页面不显示彩带，避免遮挡正文（默认）；全站：所有前台页面都显示</div>
+        </el-form-item>
 
         <el-form-item label="颜色一">
           <el-color-picker v-model="form.color1" show-alpha :predefine="PRESET_COLORS" />
@@ -386,6 +393,7 @@ const ribbonSpeed = ref(200)
 const ribbonRhythm = ref(0.5)
 const ribbonAlpha = ref(0.65)
 const ribbonPalette = ref('rainbow')
+const ribbonScope = ref('home')
 
 function addSocial() {
   form.socialLinks.push({ label: '', url: '' })
@@ -611,6 +619,7 @@ async function handleSave() {
       settings.bg_ribbons_rhythm = String(ribbonRhythm.value)
       settings.bg_ribbons_alpha = String(ribbonAlpha.value)
       settings.bg_ribbons_palette = ribbonPalette.value
+      settings.bg_ribbons_scope = ribbonScope.value
     }
     const res = await updateSiteSettings(settings)
     if (res.code === 200) {
@@ -659,6 +668,7 @@ function fillForm() {
   ribbonRhythm.value = Math.min(2, Math.max(0.2, Number(siteStore.ribbonRhythm) || 0.5))
   ribbonAlpha.value = Math.min(1, Math.max(0.1, Number(siteStore.ribbonAlpha) || 0.65))
   ribbonPalette.value = siteStore.ribbonPalette === 'site' ? 'site' : 'rainbow'
+  ribbonScope.value = siteStore.ribbonScope === 'all' ? 'all' : 'home'
   form.aboutContent = siteStore.aboutContent || ''
   const rawSocial = siteStore.aboutSocial
   if (rawSocial) {

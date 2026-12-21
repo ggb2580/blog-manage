@@ -93,6 +93,10 @@ function applySettings(target, d) {
   if (d.bg_ribbons_rhythm !== undefined && d.bg_ribbons_rhythm !== '') {
     target.ribbonRhythm = clampSetting(d.bg_ribbons_rhythm, 0.2, 2, 0.5)
   }
+  // 彩带显示范围：home=仅首页（默认），all=全站前台
+  if (d.bg_ribbons_scope !== undefined && d.bg_ribbons_scope !== '') {
+    target.ribbonScope = d.bg_ribbons_scope === 'all' ? 'all' : 'home'
+  }
   if (d.about_content) target.aboutContent = d.about_content
   if (d.about_social) target.aboutSocial = d.about_social
 
@@ -128,6 +132,8 @@ export const useSiteStore = defineStore('site', {
       ribbonAlpha: 0.65,
       ribbonPalette: 'rainbow',
       ribbonRhythm: 0.5,
+      // 彩带显示范围：home=仅首页（默认，避免遮挡正文），all=全站前台
+      ribbonScope: 'home',
       aboutContent: '',
       aboutSocial: '',
       // 首页展示配置
