@@ -35,6 +35,32 @@ let initialized = false
 let initializing = false
 let idleId = null
 let loadHandler = null
+// 滚动时暂停看板娘的 WebGL 渲染：实测看板娘常驻渲染会让滚动帧率从 ~55fps 掉到 ~28fps。
+// 与“页面隐藏/手动隐藏”的暂停相互独立，任一原因暂停都应停止渲染。
+let scrollPaused = false
+let visibilityPaused = false
+let scrollStopTimer = null
+function applyPauseState() {
+  setLive2dPaused(scrollPaused || visibilityPaused)
+}
+function handleScrollPause() {
+  if (!initialized) return
+  const canvas = document.getElementById('live2dcanvas')
+  if (!scrollPaused) {
+    scrollPaused = true
+    applyPauseState()
+    // 仅暂停 tick 不够：WebGL canvas 自身仍参与每帧合成，滚动时会抢占主线程。
+    // 滚动期间用 display:none 移除合成层（visibility:hidden 仍保留合成，无效），停下后再恢复。
+    if (canvas) canvas.style.display = 'none'
+  }
+  if (scrollStopTimer) clearTimeout(scrollStopTimer)
+  scrollStopTimer = setTimeout(() => {
+    scrollStopTimer = null
+    scrollPaused = false
+    applyPauseState()
+    if (canvas) canvas.style.display = ''
+  }, 180)
+}
 
 // live2d-widget 的渲染循环是一个不断自我调度的 requestAnimationFrame，内部没有显隐判断：
 // 即使容器 display:none（进入后台/点击隐藏），模型仍按帧更新 + WebGL 重绘，实测后台空闲时每 3 秒
@@ -49,9 +75,10 @@ function patchLive2dRaf() {
   if (rafPatched || !nativeRaf) return
   rafPatched = true
   window.requestAnimationFrame = function (cb, ...args) {
-    const target = args[0]
-    // 仅拦截看板娘的 tick（它会把 canvas 作为第二个参数传入），其它代码不受影响
-    if (target && target.id === 'live2dcanvas') {
+    // 看板娘的渲染循环是 live2d-widget 内部绑定的 `bound tick`（无额外参数），
+    // 其它页面代码（滚动、动画等）不受影响。实测其 rAF 调用形如 requestAnimationFrame(bound tick)。
+    const isLive2dTick = cb && cb.name === 'bound tick'
+    if (isLive2dTick) {
       if (rafPaused) {
         pendingTick = cb
         return 0
@@ -64,7 +91,7 @@ function patchLive2dRaf() {
         cb(ts)
       })
     }
-    return nativeRaf(cb)
+    return nativeRaf(cb, ...args)
   }
 }
 
@@ -110,7 +137,8 @@ function syncVisibility() {
     el.style.display = show ? '' : 'none'
   }
   if (initialized) {
-    setLive2dPaused(!show)
+    visibilityPaused = !show
+    applyPauseState()
   }
 }
 
@@ -160,7 +188,8 @@ async function initLive2D() {
     })
     initialized = true
     // 隐藏期间（如后台）暂停渲染循环，避免空转占用主线程
-    setLive2dPaused(!shouldShow())
+    visibilityPaused = !shouldShow()
+    applyPauseState()
     // 等模型初始化完成再同步可见性
     setTimeout(syncVisibility, 1500)
   } catch (e) {
@@ -192,6 +221,8 @@ onMounted(() => {
     window.addEventListener('load', loadHandler, { once: true })
   }
   window.addEventListener('resize', handleResize)
+  // 滚动时暂停看板娘渲染，减少对主线程/合成器的抢占，保持页面滚动流畅
+  window.addEventListener('scroll', handleScrollPause, { passive: true })
 })
 
 watch(() => route.path, () => {
@@ -204,6 +235,8 @@ onBeforeUnmount(() => {
   restoreLive2dRaf()
   if (loadHandler) window.removeEventListener('load', loadHandler)
   window.removeEventListener('resize', handleResize)
+  window.removeEventListener('scroll', handleScrollPause)
+  if (scrollStopTimer) clearTimeout(scrollStopTimer)
   if (window.L2Dwidget?.destroy) {
     window.L2Dwidget.destroy()
   }

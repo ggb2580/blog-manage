@@ -58,7 +58,7 @@
       </div>
     </nav>
 
-    <div class="page-wrap" :class="{ 'page-wrap--simple': !isHome, 'page-wrap--article': isArticle }">
+    <div class="page-wrap" :class="{ 'page-wrap--simple': !isHome, 'page-wrap--article': isArticle || isAbout }">
       <!-- Left Sidebar (home only)：用 v-show 保留 DOM，回首页时头像/数字无需重建，避免闪动 -->
       <aside v-show="isHome" class="sidebar">
         <div class="sidebar-card glass">
@@ -136,6 +136,8 @@ const siteStore = useSiteStore()
 const isHome = computed(() => route.name === 'Home')
 // 文章详情页使用更宽的容器（对齐参考站：主栏约 1025px + 右侧 250px 目录侧栏）
 const isArticle = computed(() => route.name === 'ArticleDetail')
+// 关于页与文章页同宽（对齐参考站内容宽度）
+const isAbout = computed(() => route.name === 'About')
 
 const { clockStr, runDays } = useClock()
 

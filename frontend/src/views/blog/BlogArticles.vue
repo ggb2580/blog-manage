@@ -1,7 +1,14 @@
 <template>
   <div class="blog-articles">
     <div class="articles-header">
-      <h2>📚 全部文章</h2>
+      <span class="articles-title-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" focusable="false">
+          <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H6.5A2.5 2.5 0 0 0 4 21.5V5.5Z" />
+          <path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H20" />
+          <path d="M8 7h8M8 10h6" />
+        </svg>
+      </span>
+      <h2>全部文章</h2>
       <span class="articles-count" v-if="!loading">共 {{ total }} 篇</span>
     </div>
 
@@ -77,9 +84,29 @@ onMounted(loadArticles)
 
 .articles-header {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 12px;
   margin-bottom: 4px;
+}
+.articles-title-icon {
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 11px;
+  color: #fff;
+  background: linear-gradient(135deg, #4f8dff, #7c5cff);
+  box-shadow: 0 6px 16px -6px rgba(80, 110, 255, 0.6);
+}
+.articles-title-icon svg {
+  width: 22px;
+  height: 22px;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 .articles-header h2 {
   font-size: 1.5rem;

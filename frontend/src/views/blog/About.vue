@@ -54,7 +54,8 @@ onMounted(async () => {
 
 <style scoped>
 .about-page {
-  max-width: 800px;
+  width: 100%;
+  max-width: 100%;
   margin: 0 auto;
   padding: var(--spacing-2xl) 0;
 }
