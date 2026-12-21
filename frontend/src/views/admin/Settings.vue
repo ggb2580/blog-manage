@@ -249,6 +249,11 @@
         </el-form-item>
         <el-form-item v-if="form.bgType === 'ribbons'" label="流动速度">
           <el-slider v-model="ribbonSpeed" :min="80" :max="400" :step="20" show-input style="width: 240px" />
+          <div class="form-tip">彩带横向流动的快慢，值越大流得越快</div>
+        </el-form-item>
+        <el-form-item v-if="form.bgType === 'ribbons'" label="变化节奏">
+          <el-slider v-model="ribbonRhythm" :min="0.2" :max="2" :step="0.1" show-input style="width: 240px" />
+          <div class="form-tip">彩带出现、淡入淡出的节奏；调小更慢更柔和（默认 0.5，不晃眼）</div>
         </el-form-item>
         <el-form-item v-if="form.bgType === 'ribbons'" label="透明度">
           <el-slider v-model="ribbonAlpha" :min="0.1" :max="1" :step="0.05" show-input style="width: 240px" />
@@ -378,6 +383,7 @@ const form = reactive({
 const particleCount = ref(60)
 const ribbonCount = ref(3)
 const ribbonSpeed = ref(200)
+const ribbonRhythm = ref(0.5)
 const ribbonAlpha = ref(0.65)
 const ribbonPalette = ref('rainbow')
 
@@ -602,6 +608,7 @@ async function handleSave() {
     if (form.bgType === 'ribbons') {
       settings.bg_ribbons_count = String(ribbonCount.value)
       settings.bg_ribbons_speed = String(ribbonSpeed.value)
+      settings.bg_ribbons_rhythm = String(ribbonRhythm.value)
       settings.bg_ribbons_alpha = String(ribbonAlpha.value)
       settings.bg_ribbons_palette = ribbonPalette.value
     }
@@ -649,6 +656,7 @@ function fillForm() {
   particleCount.value = Math.min(120, Math.max(20, Number(siteStore.particleCount) || 60))
   ribbonCount.value = Math.min(8, Math.max(1, Number(siteStore.ribbonCount) || 3))
   ribbonSpeed.value = Math.min(400, Math.max(80, Number(siteStore.ribbonSpeed) || 200))
+  ribbonRhythm.value = Math.min(2, Math.max(0.2, Number(siteStore.ribbonRhythm) || 0.5))
   ribbonAlpha.value = Math.min(1, Math.max(0.1, Number(siteStore.ribbonAlpha) || 0.65))
   ribbonPalette.value = siteStore.ribbonPalette === 'site' ? 'site' : 'rainbow'
   form.aboutContent = siteStore.aboutContent || ''

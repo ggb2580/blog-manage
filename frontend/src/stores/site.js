@@ -90,6 +90,9 @@ function applySettings(target, d) {
   if (d.bg_ribbons_palette !== undefined && d.bg_ribbons_palette !== '') {
     target.ribbonPalette = d.bg_ribbons_palette === 'site' ? 'site' : 'rainbow'
   }
+  if (d.bg_ribbons_rhythm !== undefined && d.bg_ribbons_rhythm !== '') {
+    target.ribbonRhythm = clampSetting(d.bg_ribbons_rhythm, 0.2, 2, 0.5)
+  }
   if (d.about_content) target.aboutContent = d.about_content
   if (d.about_social) target.aboutSocial = d.about_social
 
@@ -124,6 +127,7 @@ export const useSiteStore = defineStore('site', {
       ribbonSpeed: 200,
       ribbonAlpha: 0.65,
       ribbonPalette: 'rainbow',
+      ribbonRhythm: 0.5,
       aboutContent: '',
       aboutSocial: '',
       // 首页展示配置

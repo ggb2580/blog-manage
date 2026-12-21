@@ -69,6 +69,8 @@ const ribbonCount = computed(() => siteStore.ribbonCount || 3)
 const ribbonSpeed = computed(() => siteStore.ribbonSpeed || 200)
 const ribbonAlpha = computed(() => siteStore.ribbonAlpha || 0.65)
 const ribbonPalette = computed(() => siteStore.ribbonPalette || 'rainbow')
+// 变化节奏：越小越慢越柔和；默认 0.5（约为原速的一半，避免晃眼）
+const ribbonRhythm = computed(() => siteStore.ribbonRhythm || 0.5)
 let ribbonBg = null
 
 function initRibbons() {
@@ -80,6 +82,7 @@ function initRibbons() {
     speed: ribbonSpeed.value,
     alpha: ribbonAlpha.value,
     palette: ribbonPalette.value,
+    rhythm: ribbonRhythm.value,
     colors: bgColors.value
   })
   ribbonBg.start()
@@ -217,6 +220,7 @@ watch([
   ribbonSpeed,
   ribbonAlpha,
   ribbonPalette,
+  ribbonRhythm,
   () => siteStore.particleCount,
   () => siteStore.bgColors,
   () => siteStore.bgReady

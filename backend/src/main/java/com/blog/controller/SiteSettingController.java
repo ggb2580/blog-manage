@@ -23,8 +23,8 @@ public class SiteSettingController {
         Map<String, String> filtered = new HashMap<>();
         String[] keys = {
                 "site_title", "site_description", "bg_type", "bg_colors", "bg_image",
-                // 背景效果参数：粒子数量、彩带（参考站同款流动彩带）数量/速度/透明度/配色
-                "particle_count", "bg_ribbons_count", "bg_ribbons_speed", "bg_ribbons_alpha", "bg_ribbons_palette",
+                // 背景效果参数：粒子数量、彩带（参考站同款流动彩带）数量/速度/变化节奏/透明度/配色
+                "particle_count", "bg_ribbons_count", "bg_ribbons_speed", "bg_ribbons_rhythm", "bg_ribbons_alpha", "bg_ribbons_palette",
                 "about_content", "about_social",
                 // 首页展示配置
                 "site_avatar", "home_bio", "site_start_date", "home_announcements", "home_links",

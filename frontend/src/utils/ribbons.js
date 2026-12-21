@@ -41,6 +41,8 @@ export class RibbonBackground {
       speed: 200,
       alpha: 0.65,
       palette: 'rainbow',
+      // 变化节奏：作用于片段淡入淡出、依次出现与飘动速度；数值越小越慢越柔和
+      rhythm: 0.5,
       colors: ['#667eea', '#764ba2'],
       ...options
     }
@@ -147,16 +149,17 @@ export class RibbonBackground {
   drawSection(section) {
     if (section.phase >= 1 && section.alpha <= 0) return true
 
+    const rhythm = this.options.rhythm ?? 0.5
     if (section.delay <= 0) {
-      section.phase += 0.02
+      section.phase += 0.02 * rhythm
       section.alpha = Math.max(0, Math.min(1, Math.sin(section.phase)))
-      const drift = 0.1 * Math.sin(1 + section.phase * Math.PI / 2)
+      const drift = 0.1 * Math.sin(1 + section.phase * Math.PI / 2) * rhythm
       for (const p of [section.p1, section.p2, section.p3]) {
         p.x += section.dir === 'right' ? drift : -drift
         p.y += drift
       }
     } else {
-      section.delay -= 0.5
+      section.delay -= 0.5 * rhythm
     }
 
     const { ctx, options } = this
