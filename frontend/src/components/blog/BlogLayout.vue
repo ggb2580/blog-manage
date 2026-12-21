@@ -1,7 +1,7 @@
 <template>
   <div class="blog-shell">
     <!-- Navbar：悬浮胶囊，默认透明，鼠标移入/键盘聚焦/展开菜单时才浮出苹果式毛玻璃背景 -->
-    <nav class="navbar" :class="{ 'is-open': menuOpen }">
+    <nav class="navbar" :class="{ 'is-open': menuOpen, 'is-hidden': navHidden }">
       <router-link to="/" class="nav-brand" aria-label="返回首页">
         <span class="nav-mark" aria-hidden="true">
           <svg viewBox="0 0 40 40" focusable="false">
@@ -174,6 +174,36 @@ function warm(path) {
 const menuOpen = ref(false)
 watch(() => route.fullPath, () => { menuOpen.value = false })
 
+// 顶部栏滚动隐藏/显示（对齐参考站 Joe 主题）：向下滚动超过阈值时收起，向上滚动或回到顶部时显示。
+const navHidden = ref(false)
+let lastScrollY = 0
+let scrollTicking = false
+function handleNavScroll() {
+  if (scrollTicking) return
+  scrollTicking = true
+  requestAnimationFrame(() => {
+    const y = window.scrollY || document.documentElement.scrollTop || 0
+    const delta = y - lastScrollY
+    // 参考站阈值约为头部高度；本站胶囊约 60px，用 100px 留出缓冲，避免轻微滚动就收起
+    if (y > 100 && delta > 6) {
+      navHidden.value = true
+    } else if (delta < -6 || y <= 100) {
+      navHidden.value = false
+    }
+    // 菜单展开时强制显示，不干扰操作
+    if (menuOpen.value) navHidden.value = false
+    lastScrollY = y
+    scrollTicking = false
+  })
+}
+onMounted(() => {
+  lastScrollY = window.scrollY || document.documentElement.scrollTop || 0
+  window.addEventListener('scroll', handleNavScroll, { passive: true })
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('scroll', handleNavScroll)
+})
+
 async function fetchStats() {
   await Promise.all([
     getArticlesCached({ page: 1, size: 1 }).then(res => {
@@ -237,7 +267,13 @@ onBeforeUnmount(() => {
   background: transparent;
   border: 1px solid transparent;
   box-shadow: none;
-  transition: border-color 0.3s, box-shadow 0.3s;
+  transition: border-color 0.3s, box-shadow 0.3s, transform 0.4s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.4s ease;
+}
+/* 向下滚动时收起：向上滑出屏幕并淡出（对齐参考站 header.active） */
+.navbar.is-hidden {
+  transform: translate(-50%, calc(-100% - 24px));
+  opacity: 0;
+  pointer-events: none;
 }
 /* 毛玻璃背景单独放在伪元素上，通过 opacity 淡入淡出（不逐帧重算 blur，避免悬停时掉帧） */
 .navbar::before {
