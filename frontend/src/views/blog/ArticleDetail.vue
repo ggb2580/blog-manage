@@ -4,7 +4,23 @@
       <template v-else-if="article">
         <div class="detail-layout">
           <div class="detail-main">
+            <!-- 面包屑导航（对齐参考站 joe_bread） -->
+            <nav class="article-breadcrumb" aria-label="面包屑导航">
+              <router-link to="/" class="crumb-home">
+                <el-icon><HomeFilled /></el-icon>
+              </router-link>
+              <span class="crumb-sep">/</span>
+              <router-link v-if="article.categoryName" to="/categories" class="crumb-link">{{ article.categoryName }}</router-link>
+              <span v-else class="crumb-plain">博客</span>
+              <span class="crumb-sep">/</span>
+              <span class="crumb-current">正文</span>
+            </nav>
+
             <article class="article-detail glass">
+              <!-- 分类标签（对齐参考站 joe_detail__category，蓝色胶囊） -->
+              <div v-if="article.categoryName" class="article-category">
+                <router-link to="/categories" class="article-category-tag">{{ article.categoryName }}</router-link>
+              </div>
               <h1 class="article-title">{{ article.title }}</h1>
               <div class="article-meta">
                 <span><el-icon style="vertical-align: middle; margin-right: 4px;"><Calendar /></el-icon>{{ article.createdAt?.substring(0, 10) }}</span>
@@ -100,7 +116,7 @@ hljs.registerLanguage('diff', diff)
 hljs.registerLanguage('plaintext', plaintext)
 import ArticleToc from '../../components/blog/ArticleToc.vue'
 import CommentSection from '../../components/blog/CommentSection.vue'
-import { Calendar, View, Document } from '@element-plus/icons-vue'
+import { Calendar, View, Document, HomeFilled } from '@element-plus/icons-vue'
 import { estimateReadingTime, stripMarkdown } from '../../utils/readingTime'
 
 const route = useRoute()
@@ -234,9 +250,54 @@ watch(() => route.params.id, (newId) => {
   top: 92px;
 }
 
+/* 面包屑导航（对齐参考站 joe_bread） */
+.article-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+  color: var(--color-text-tertiary);
+  margin-bottom: 14px;
+}
+.article-breadcrumb .crumb-home {
+  display: inline-flex;
+  align-items: center;
+  color: var(--color-text-tertiary);
+  transition: color 0.2s;
+}
+.article-breadcrumb .crumb-home:hover { color: var(--color-primary); }
+.article-breadcrumb .crumb-sep { opacity: 0.5; }
+.article-breadcrumb .crumb-link {
+  color: var(--color-text-tertiary);
+  transition: color 0.2s;
+}
+.article-breadcrumb .crumb-link:hover { color: var(--color-primary); }
+.article-breadcrumb .crumb-current { color: var(--color-text-secondary); }
+
 .article-detail {
   border-radius: var(--radius-lg);
   padding: 30px 34px;
+}
+
+/* 分类标签（对齐参考站 joe_detail__category 蓝色胶囊） */
+.article-category {
+  display: flex;
+  align-items: center;
+  margin-bottom: 14px;
+}
+.article-category-tag {
+  display: inline-block;
+  color: #fff;
+  background: #0396ff;
+  font-size: 12px;
+  padding: 3px 10px;
+  border-radius: 4px;
+  white-space: nowrap;
+  transition: opacity 0.25s, transform 0.25s;
+}
+.article-category-tag:hover {
+  opacity: 0.88;
+  transform: translateY(-2px);
 }
 
 .article-title {

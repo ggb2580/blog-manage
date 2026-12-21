@@ -1,7 +1,7 @@
 <template>
   <div class="blog-shell">
     <!-- Navbar：悬浮胶囊，默认透明，鼠标移入/键盘聚焦/展开菜单时才浮出苹果式毛玻璃背景 -->
-    <nav class="navbar" :class="{ 'is-open': menuOpen, 'is-hidden': navHidden }">
+    <nav class="navbar" :class="{ 'is-open': menuOpen, 'is-hidden': navHidden, 'is-scrolled': navScrolled }">
       <router-link to="/" class="nav-brand" aria-label="返回首页">
         <span class="nav-mark" aria-hidden="true">
           <svg viewBox="0 0 40 40" focusable="false">
@@ -176,6 +176,8 @@ watch(() => route.fullPath, () => { menuOpen.value = false })
 
 // 顶部栏滚动隐藏/显示（对齐参考站 Joe 主题）：向下滚动超过阈值时收起，向上滚动或回到顶部时显示。
 const navHidden = ref(false)
+// 离开页面顶部后显示毛玻璃背景，避免导航栏压在正文上时菜单文字看不清（回到顶部仍保持透明）
+const navScrolled = ref(false)
 let lastScrollY = 0
 let scrollTicking = false
 function handleNavScroll() {
@@ -192,6 +194,8 @@ function handleNavScroll() {
     }
     // 菜单展开时强制显示，不干扰操作
     if (menuOpen.value) navHidden.value = false
+    // 离开顶部一定距离后浮出背景，保证压在正文上时菜单清晰可读
+    navScrolled.value = y > 60
     lastScrollY = y
     scrollTicking = false
   })
@@ -292,12 +296,14 @@ onBeforeUnmount(() => {
 }
 .navbar:hover::before,
 .navbar:focus-within::before,
-.navbar.is-open::before {
+.navbar.is-open::before,
+.navbar.is-scrolled::before {
   opacity: 1;
 }
 .navbar:hover,
 .navbar:focus-within,
-.navbar.is-open {
+.navbar.is-open,
+.navbar.is-scrolled {
   border-color: rgba(255, 255, 255, 0.65);
   box-shadow: 0 12px 40px -18px rgba(31, 38, 135, 0.22);
 }
@@ -411,7 +417,8 @@ onBeforeUnmount(() => {
 }
 .navbar:hover .nav-links a.active,
 .navbar:focus-within .nav-links a.active,
-.navbar.is-open .nav-links a.active {
+.navbar.is-open .nav-links a.active,
+.navbar.is-scrolled .nav-links a.active {
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(255, 255, 255, 0.72));
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.9), 0 6px 16px -8px rgba(80, 110, 255, 0.5);
 }
@@ -463,7 +470,8 @@ onBeforeUnmount(() => {
 }
 [data-theme='dark'] .navbar:hover,
 [data-theme='dark'] .navbar:focus-within,
-[data-theme='dark'] .navbar.is-open {
+[data-theme='dark'] .navbar.is-open,
+[data-theme='dark'] .navbar.is-scrolled {
   border-color: rgba(255, 255, 255, 0.12);
   box-shadow: 0 16px 44px -18px rgba(0, 0, 0, 0.75);
 }
@@ -478,7 +486,8 @@ onBeforeUnmount(() => {
 [data-theme='dark'] .nav-links a.active { color: #fff; }
 [data-theme='dark'] .navbar:hover .nav-links a.active,
 [data-theme='dark'] .navbar:focus-within .nav-links a.active,
-[data-theme='dark'] .navbar.is-open .nav-links a.active {
+[data-theme='dark'] .navbar.is-open .nav-links a.active,
+[data-theme='dark'] .navbar.is-scrolled .nav-links a.active {
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.06));
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14), 0 6px 18px -8px rgba(110, 168, 255, 0.65);
 }
