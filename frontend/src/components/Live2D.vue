@@ -40,8 +40,20 @@ let loadHandler = null
 let scrollPaused = false
 let visibilityPaused = false
 let scrollStopTimer = null
+let scrollFadeTimer = null
+// 滚动停止后要等 2 秒再让看板娘重新出现，避免鼠标一停下就立刻弹出
+const SCROLL_IDLE_DELAY = 2000
+// 淡入/淡出时长，让显隐过渡更柔和，不再瞬间闪现/消失
+const SCROLL_FADE_MS = 600
 function applyPauseState() {
   setLive2dPaused(scrollPaused || visibilityPaused)
+}
+// 在看板娘外层容器上做透明度过渡，不干扰 widget 自身对 canvas 透明度的控制
+function setLive2dFade(hidden) {
+  const el = getContainer()
+  if (!el) return
+  el.style.transition = `opacity ${SCROLL_FADE_MS}ms ease`
+  el.style.opacity = hidden ? '0' : ''
 }
 function handleScrollPause() {
   if (!initialized) return
@@ -49,17 +61,26 @@ function handleScrollPause() {
   if (!scrollPaused) {
     scrollPaused = true
     applyPauseState()
-    // 仅暂停 tick 不够：WebGL canvas 自身仍参与每帧合成，滚动时会抢占主线程。
-    // 滚动期间用 display:none 移除合成层（visibility:hidden 仍保留合成，无效），停下后再恢复。
-    if (canvas) canvas.style.display = 'none'
+    // 先平滑淡出；淡出完成后再用 display:none 移除合成层，兼顾观感与滚动性能
+    setLive2dFade(true)
+    if (scrollFadeTimer) clearTimeout(scrollFadeTimer)
+    scrollFadeTimer = setTimeout(() => {
+      scrollFadeTimer = null
+      if (scrollPaused && canvas) canvas.style.display = 'none'
+    }, SCROLL_FADE_MS)
   }
+  // 每次滚动都把“恢复显示”往后推，只有真正停下 SCROLL_IDLE_DELAY 后才执行
   if (scrollStopTimer) clearTimeout(scrollStopTimer)
   scrollStopTimer = setTimeout(() => {
     scrollStopTimer = null
+    if (scrollFadeTimer) { clearTimeout(scrollFadeTimer); scrollFadeTimer = null }
     scrollPaused = false
     applyPauseState()
     if (canvas) canvas.style.display = ''
-  }, 180)
+    const el = getContainer()
+    if (el) void el.offsetWidth // 强制重排，保证从 display:none 恢复后过渡生效
+    setLive2dFade(false)
+  }, SCROLL_IDLE_DELAY)
 }
 
 // live2d-widget 的渲染循环是一个不断自我调度的 requestAnimationFrame，内部没有显隐判断：
@@ -135,6 +156,8 @@ function syncVisibility() {
   if (el) {
     // 窄屏（含横屏手机/小平板）、后台页面或手动隐藏时不显示看板娘
     el.style.display = show ? '' : 'none'
+    // 手动重新显示时清掉滚动淡出残留的透明度，避免看板娘处于隐形状态
+    if (show) el.style.opacity = ''
   }
   if (initialized) {
     visibilityPaused = !show
@@ -237,6 +260,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('resize', handleResize)
   window.removeEventListener('scroll', handleScrollPause)
   if (scrollStopTimer) clearTimeout(scrollStopTimer)
+  if (scrollFadeTimer) clearTimeout(scrollFadeTimer)
   if (window.L2Dwidget?.destroy) {
     window.L2Dwidget.destroy()
   }
