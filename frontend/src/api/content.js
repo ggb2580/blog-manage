@@ -2,6 +2,7 @@ import { getArticles, getArticle, getRelatedArticles } from './article'
 import { getCategories } from './category'
 import { getTags } from './tag'
 import { getStats } from './stats'
+import request from './request'
 import { peekCache, cachedLoad } from './contentCache'
 
 /**
@@ -124,6 +125,17 @@ export function prefetchPathData(path) {
 
 function safeDecode(s) {
   try { return decodeURIComponent(s) } catch (_) { return s }
+}
+
+/** 搜索结果缓存：按关键词缓存，热门标签来回切换时命中缓存即时渲染，避免每次都空一帧 */
+export function searchKey(keyword) {
+  return 'search:' + String(keyword || '').trim().toLowerCase()
+}
+export function peekSearch(keyword) {
+  return peekCache(searchKey(keyword))
+}
+export function getSearchCached(keyword) {
+  return cachedLoad(searchKey(keyword), () => request.get('/api/search', { params: { keyword } }))
 }
 
 /** 预取导航菜单页面所需数据：首页统计、博客第 1 页、归档全量、分类、标签 */

@@ -38,11 +38,13 @@
       ># {{ t.name }}</button>
     </div>
 
-    <div v-if="searchPerformed && !loading" class="results">
-      <p v-if="results.length === 0" class="no-result">
+    <!-- 结果区加载时保留 DOM 不移除：切换标签时旧结果平滑淡出、新结果淡入，不再露出灰色底闪一下 -->
+    <div v-if="searchPerformed" class="results" :class="{ 'is-searching': loading }">
+      <div v-if="loading" class="search-progress" aria-hidden="true"></div>
+      <p v-if="results.length === 0 && !loading" class="no-result">
         未找到与「<b>{{ lastKeyword }}</b>」相关的文章，换个关键词试试
       </p>
-      <template v-else>
+      <template v-else-if="results.length > 0">
         <p class="result-count">找到 <b>{{ results.length }}</b> 篇相关文章</p>
         <article v-for="item in results" :key="item.id" class="result-card glass">
           <h3><router-link :to="`/articles/${item.id}`">{{ item.title }}</router-link></h3>
@@ -53,6 +55,13 @@
           </div>
         </article>
       </template>
+      <!-- 首次搜索且无旧结果、搜索较慢时，才显示轻量骨架占位 -->
+      <div v-if="showSkeleton && results.length === 0" class="search-skeleton" aria-hidden="true">
+        <div v-for="i in 3" :key="i" class="skeleton-card glass">
+          <span class="skeleton-line skeleton-shimmer"></span>
+          <span class="skeleton-line short skeleton-shimmer"></span>
+        </div>
+      </div>
     </div>
   </div>
 </template>
@@ -60,8 +69,8 @@
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import request from '../../api/request'
-import { getTagsCached, peekTags, getArticlesCached, peekArticles } from '../../api/content'
+import { getTagsCached, peekTags, getArticlesCached, peekArticles, getSearchCached, peekSearch } from '../../api/content'
+import { useDelayedShow } from '../../composables/useDelayedShow'
 import { Search } from '@element-plus/icons-vue'
 
 const route = useRoute()
@@ -71,6 +80,8 @@ const lastKeyword = ref('')
 const results = ref([])
 const loading = ref(false)
 const searchPerformed = ref(false)
+// 只有搜索较慢（>250ms）才显示骨架，避免快速搜索时骨架一闪而过
+const showSkeleton = useDelayedShow(loading)
 
 // 热门标签：按文章数取前 10 个
 const ALL_ARTICLES = { page: 1, size: 999 }
@@ -95,14 +106,22 @@ const hotTags = computed(() => {
 async function doSearch(syncQuery = true) {
   const kw = keyword.value.trim()
   if (!kw) return
-  loading.value = true
-  searchPerformed.value = true
   lastKeyword.value = kw
   if (syncQuery && route.query.q !== kw) {
     router.replace({ query: { ...route.query, q: kw } }).catch(() => {})
   }
+  // 命中缓存时同步写入结果，不进入 loading 态：热门标签来回切换时结果即时更新、零闪烁
+  const cached = peekSearch(kw)
+  if (cached !== undefined) {
+    results.value = cached || []
+    searchPerformed.value = true
+    loading.value = false
+    return
+  }
+  loading.value = true
+  searchPerformed.value = true
   try {
-    const res = await request.get('/api/search', { params: { keyword: kw } })
+    const res = await getSearchCached(kw)
     if (res.code === 200) results.value = res.data || []
   } catch (_) {
     results.value = []
@@ -247,7 +266,44 @@ watch(() => route.query.q, (q) => {
   transform: translateY(-1px);
 }
 
-.results { margin-top: 1.5rem; }
+.results { margin-top: 1.5rem; position: relative; transition: opacity 0.22s ease; }
+/* 搜索中：保留结果 DOM，仅整体淡出一点 + 顶部细进度条，避免内容消失闪灰色底 */
+.results.is-searching { opacity: 0.55; }
+.search-progress {
+  position: absolute;
+  top: -6px;
+  left: 0;
+  height: 2px;
+  width: 40%;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--color-primary), transparent);
+  animation: searchProgress 1s ease-in-out infinite;
+}
+@keyframes searchProgress {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(350%); }
+}
+/* 首次搜索且较慢时的轻量骨架 */
+.search-skeleton { margin-top: var(--spacing-md); }
+.skeleton-card { border-radius: var(--radius-lg); padding: var(--spacing-xl); margin-top: var(--spacing-md); }
+.skeleton-line { display: block; height: 15px; width: 70%; border-radius: 5px; }
+.skeleton-line.short { width: 40%; height: 12px; margin-top: 12px; }
+.skeleton-shimmer {
+  background: linear-gradient(90deg, rgba(0,0,0,0.06) 25%, rgba(0,0,0,0.12) 50%, rgba(0,0,0,0.06) 75%);
+  background-size: 200% 100%;
+  animation: skeletonShimmer 1.4s linear infinite;
+}
+@keyframes skeletonShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+[data-theme='dark'] .skeleton-shimmer {
+  background: linear-gradient(90deg, rgba(255,255,255,0.08) 25%, rgba(255,255,255,0.16) 50%, rgba(255,255,255,0.08) 75%);
+  background-size: 200% 100%;
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-shimmer, .search-progress { animation: none; }
+}
 .result-count {
   font-size: 0.82rem;
   color: var(--color-text-tertiary);
