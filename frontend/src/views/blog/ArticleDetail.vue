@@ -192,14 +192,16 @@ watch(() => route.params.id, (newId) => {
 
 <style scoped>
 .detail-container {
+  /* 父级是纵向 flex：仅靠 max-width + auto margin 会收缩到内容最窄宽度（约 450px），
+     必须显式给 width:100% 才能撑到设定宽度，与参考站约 800px 的文章主栏一致 */
+  width: 100%;
   max-width: var(--content-width-narrow);
   margin: 0 auto;
   padding: 0 var(--spacing-xl);
   padding-top: var(--spacing-2xl);
-  transition: max-width 0.3s;
 }
 .detail-container.with-toc {
-  max-width: var(--content-width-wide);
+  max-width: var(--content-width-narrow);
 }
 
 .article-detail {
