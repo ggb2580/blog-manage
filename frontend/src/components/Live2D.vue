@@ -1,5 +1,5 @@
 <template>
-  <div class="live2d-switch" @click="toggleVisible">
+  <div class="live2d-switch" v-show="showSwitch" @click="toggleVisible">
     <svg v-if="visible" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/>
     </svg>
@@ -11,12 +11,15 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onBeforeUnmount, watch } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { isAdminPath } from '../router/adminPath'
 
 const route = useRoute()
 const visible = ref(true)
+// 窄屏或后台/登录页不显示看板娘时，右下角的显隐开关也一并隐藏
+const narrow = ref(isNarrowScreen())
+const showSwitch = computed(() => !isAdminPath(route.path) && !narrow.value)
 
 // 模型路径 —— 本地化，无需 CDN
 const MODEL_PATH = '/live2d/shizuku/shizuku.model.json'
@@ -168,6 +171,7 @@ async function initLive2D() {
 }
 
 function handleResize() {
+  narrow.value = isNarrowScreen()
   syncVisibility()
   if (shouldShow()) scheduleInit()
 }
@@ -179,6 +183,7 @@ function toggleVisible() {
 }
 
 onMounted(() => {
+  narrow.value = isNarrowScreen()
   // 首次进入先等页面加载完成，空闲时再初始化
   if (document.readyState === 'complete') {
     scheduleInit()
@@ -208,28 +213,26 @@ onBeforeUnmount(() => {
 <style scoped>
 .live2d-switch {
   position: fixed;
-  bottom: 20px;
-  right: 12px;
+  /* 与右下角悬浮按钮（明暗切换 / 回到顶部）排成同一列，位于最下方，避免压到页脚文字 */
+  bottom: 90px;
+  right: 30px;
   z-index: 10000;
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: var(--color-bg-secondary, #f0f0f0);
-  border: 1px solid var(--color-border, #e0e0e0);
+  background: #ffffff;
+  border: none;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  color: var(--color-text-secondary, #666);
-  transition: all 0.25s ease;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  color: #2f8cff;
+  transition: background-color 0.3s, color 0.3s, box-shadow 0.3s;
+  box-shadow: 0 0 10px rgba(0, 0, 0, 0.1), 0 5px 20px rgba(0, 0, 0, 0.2);
 }
 .live2d-switch:hover {
-  background: var(--color-primary, #409eff);
-  color: #fff;
-  border-color: var(--color-primary, #409eff);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
-  transform: scale(1.08);
+  color: #0a74ff;
+  box-shadow: 0 0 12px rgba(47, 140, 255, 0.25), 0 8px 24px rgba(0, 0, 0, 0.24);
 }
 .live2d-switch-tip {
   position: absolute;
@@ -248,7 +251,12 @@ onBeforeUnmount(() => {
   opacity: 1;
 }
 [data-theme='dark'] .live2d-switch {
-  background: var(--color-bg-secondary, #2a2a2a);
-  border-color: var(--color-border, #404040);
+  background: #1c1e2a;
+  color: #6cb0ff;
+  box-shadow: 0 0 10px rgba(0, 0, 0, 0.35), 0 5px 20px rgba(0, 0, 0, 0.55);
+}
+[data-theme='dark'] .live2d-switch:hover {
+  background: #242738;
+  color: #8cc4ff;
 }
 </style>

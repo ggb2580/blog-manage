@@ -99,6 +99,9 @@
          用 v-show 而不是 v-if：离开首页不销毁播放器，回首页时封面图等已解码好的元素直接显示，不再“空白一秒再出图” -->
     <MusicPlayer v-if="musicVisible" v-show="isHome" :active="isHome" />
 
+    <!-- 右下角悬浮按钮：回到顶部 + 明暗切换（参考 blog.pee.ee） -->
+    <FloatingActions />
+
     <!-- Footer -->
     <footer class="footer-bar">
       <span class="footer-clock">{{ clockStr }}</span>
@@ -111,15 +114,24 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useSiteStore } from '../../stores/site'
-import { getArticlesCached, getStatsCached, peekArticles, peekStats, prefetchPathData } from '../../api/content'
+import {
+  getArticlesCached,
+  getStatsCached,
+  getArticleCached,
+  getRelatedCached,
+  peekArticles,
+  peekStats,
+  prefetchPathData
+} from '../../api/content'
 import { useClock } from '../../composables/useClock'
 import { useDelayedShow } from '../../composables/useDelayedShow'
 import { useCountUp } from '../../composables/useCountUp'
 import { preloadPathComponents } from '../../router/preload'
 import MusicPlayer from './MusicPlayer.vue'
+import FloatingActions from './FloatingActions.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -177,6 +189,35 @@ async function fetchStats() {
 }
 
 onMounted(fetchStats)
+
+// 文章链接预热：鼠标悬停/键盘聚焦/触摸按下时，提前加载文章页代码与正文数据。
+// 点击后路由守卫直接命中缓存，页面第一帧就是完整文章（效果对齐参考站“点开即完整呈现”）。
+const warmedArticles = new Map()
+const WARM_TTL = 45 * 1000
+function warmArticleFromEvent(e) {
+  const target = e.target
+  const anchor = target && target.closest ? target.closest('a[href]') : null
+  if (!anchor) return
+  const href = anchor.getAttribute('href') || ''
+  const m = /^\/articles\/([^/?#]+)$/.exec(href)
+  if (!m) return
+  const id = m[1]
+  const last = warmedArticles.get(id)
+  if (last && Date.now() - last < WARM_TTL) return
+  warmedArticles.set(id, Date.now())
+  preloadPathComponents(router, `/articles/${id}`)
+  Promise.allSettled([getArticleCached(id), getRelatedCached(id)])
+}
+onMounted(() => {
+  document.addEventListener('mouseover', warmArticleFromEvent, { passive: true })
+  document.addEventListener('focusin', warmArticleFromEvent)
+  document.addEventListener('touchstart', warmArticleFromEvent, { passive: true })
+})
+onBeforeUnmount(() => {
+  document.removeEventListener('mouseover', warmArticleFromEvent)
+  document.removeEventListener('focusin', warmArticleFromEvent)
+  document.removeEventListener('touchstart', warmArticleFromEvent)
+})
 </script>
 
 <style scoped>

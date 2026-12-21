@@ -64,19 +64,19 @@ html.has-dynamic-bg[data-theme='dark'] body {
   background: transparent;
 }
 
-/* Glass card mixin */
+/* Glass card mixin：浅色下页面接近白底，卡片需要用更实的白 + 冷调投影把层次撑出来 */
 .glass {
-  background: rgba(255, 255, 255, 0.6);
-  backdrop-filter: blur(30px);
-  -webkit-backdrop-filter: blur(30px);
-  border: 1px solid rgba(255, 255, 255, 0.6);
+  background: rgba(255, 255, 255, 0.74);
+  backdrop-filter: blur(28px) saturate(150%);
+  -webkit-backdrop-filter: blur(28px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.9);
   border-radius: var(--radius-lg);
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
+  box-shadow: 0 14px 34px -18px rgba(38, 52, 90, 0.22), 0 2px 6px rgba(38, 52, 90, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.85);
   transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .glass:hover {
-  border-color: rgba(255, 255, 255, 0.8);
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.06);
+  border-color: rgba(255, 255, 255, 0.98);
+  box-shadow: 0 18px 40px -18px rgba(38, 52, 90, 0.28), 0 3px 8px rgba(38, 52, 90, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
 /* Dark mode glass reset：墨黑夜色上的中性半透玻璃（轻微提亮 + 顶部高光），不抢背景极光的颜色 */
@@ -90,4 +90,11 @@ html.has-dynamic-bg[data-theme='dark'] body {
 [data-theme='dark'] .glass:hover {
   border-color: rgba(255, 255, 255, 0.18);
   box-shadow: 0 26px 60px -28px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+/* 桌面端看板娘左移，为右下角悬浮按钮（回顶 / 主题切换）让出位置，避免遮挡 */
+@media (min-width: 769px) {
+  #live2d-widget {
+    right: 72px !important;
+  }
 }
