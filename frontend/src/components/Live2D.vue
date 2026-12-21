@@ -13,13 +13,12 @@
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { isAdminPath } from '../router/adminPath'
 
 const route = useRoute()
 const visible = ref(true)
-// 窄屏或后台/登录页不显示看板娘时，右下角的显隐开关也一并隐藏
+// 看板娘只在首页显示：其它页面正文会被它遮挡，右下角的显隐开关也只在首页出现
 const narrow = ref(isNarrowScreen())
-const showSwitch = computed(() => !isAdminPath(route.path) && !narrow.value)
+const showSwitch = computed(() => isHomePath(route.path) && !narrow.value)
 
 // 模型路径 —— 本地化，无需 CDN
 const MODEL_PATH = '/live2d/shizuku/shizuku.model.json'
@@ -35,52 +34,29 @@ let initialized = false
 let initializing = false
 let idleId = null
 let loadHandler = null
-// 滚动时暂停看板娘的 WebGL 渲染：实测看板娘常驻渲染会让滚动帧率从 ~55fps 掉到 ~28fps。
+// 滚动时只暂停看板娘的 WebGL 渲染（画面定格在最后一帧，始终可见），不再隐藏/淡出：
+// 看板娘只在首页显示且不遮挡正文，隐藏反而会造成滑动时消失/出现的困扰。
+// 实测看板娘常驻渲染会让滚动帧率从 ~55fps 掉到 ~28fps，暂停渲染即可省性能又不影响观感。
 // 与“页面隐藏/手动隐藏”的暂停相互独立，任一原因暂停都应停止渲染。
 let scrollPaused = false
 let visibilityPaused = false
 let scrollStopTimer = null
-let scrollFadeTimer = null
-// 滚动停止后要等 2 秒再让看板娘重新出现，避免鼠标一停下就立刻弹出
-const SCROLL_IDLE_DELAY = 2000
-// 淡入/淡出时长，让显隐过渡更柔和，不再瞬间闪现/消失
-const SCROLL_FADE_MS = 600
 function applyPauseState() {
   setLive2dPaused(scrollPaused || visibilityPaused)
 }
-// 在看板娘外层容器上做透明度过渡，不干扰 widget 自身对 canvas 透明度的控制
-function setLive2dFade(hidden) {
-  const el = getContainer()
-  if (!el) return
-  el.style.transition = `opacity ${SCROLL_FADE_MS}ms ease`
-  el.style.opacity = hidden ? '0' : ''
-}
 function handleScrollPause() {
   if (!initialized) return
-  const canvas = document.getElementById('live2dcanvas')
   if (!scrollPaused) {
     scrollPaused = true
     applyPauseState()
-    // 先平滑淡出；淡出完成后再用 display:none 移除合成层，兼顾观感与滚动性能
-    setLive2dFade(true)
-    if (scrollFadeTimer) clearTimeout(scrollFadeTimer)
-    scrollFadeTimer = setTimeout(() => {
-      scrollFadeTimer = null
-      if (scrollPaused && canvas) canvas.style.display = 'none'
-    }, SCROLL_FADE_MS)
   }
-  // 每次滚动都把“恢复显示”往后推，只有真正停下 SCROLL_IDLE_DELAY 后才执行
+  // 停止滚动 180ms 后恢复渲染；画面全程可见，不存在“出现/消失”的突兀感
   if (scrollStopTimer) clearTimeout(scrollStopTimer)
   scrollStopTimer = setTimeout(() => {
     scrollStopTimer = null
-    if (scrollFadeTimer) { clearTimeout(scrollFadeTimer); scrollFadeTimer = null }
     scrollPaused = false
     applyPauseState()
-    if (canvas) canvas.style.display = ''
-    const el = getContainer()
-    if (el) void el.offsetWidth // 强制重排，保证从 display:none 恢复后过渡生效
-    setLive2dFade(false)
-  }, SCROLL_IDLE_DELAY)
+  }, 180)
 }
 
 // live2d-widget 的渲染循环是一个不断自我调度的 requestAnimationFrame，内部没有显隐判断：
@@ -145,19 +121,21 @@ function isNarrowScreen() {
   return window.innerWidth <= 768
 }
 
+// 只在首页显示：文章/分类/归档/关于等页面正文会被看板娘遮挡，后台与登录页同样不显示
+function isHomePath(path) {
+  return path === '/'
+}
+
 function shouldShow() {
-  // 后台与登录页不显示看板娘，也不需要初始化/继续渲染
-  return visible.value && !isAdminPath(route.path) && !isNarrowScreen()
+  return visible.value && isHomePath(route.path) && !isNarrowScreen()
 }
 
 function syncVisibility() {
   const show = shouldShow()
   const el = getContainer()
   if (el) {
-    // 窄屏（含横屏手机/小平板）、后台页面或手动隐藏时不显示看板娘
+    // 非首页、窄屏或手动隐藏时不显示看板娘
     el.style.display = show ? '' : 'none'
-    // 手动重新显示时清掉滚动淡出残留的透明度，避免看板娘处于隐形状态
-    if (show) el.style.opacity = ''
   }
   if (initialized) {
     visibilityPaused = !show
@@ -260,7 +238,6 @@ onBeforeUnmount(() => {
   window.removeEventListener('resize', handleResize)
   window.removeEventListener('scroll', handleScrollPause)
   if (scrollStopTimer) clearTimeout(scrollStopTimer)
-  if (scrollFadeTimer) clearTimeout(scrollFadeTimer)
   if (window.L2Dwidget?.destroy) {
     window.L2Dwidget.destroy()
   }
