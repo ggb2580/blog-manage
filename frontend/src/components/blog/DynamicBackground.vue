@@ -1,7 +1,12 @@
 <template>
-  <div v-if="!isAdminPage && siteStore.bgReady" class="dynamic-bg" :class="{ 'is-dark': isDark }" :style="bgStyle">
+  <div
+    v-if="!isAdminPage && siteStore.bgReady"
+    class="dynamic-bg"
+    :class="{ 'is-dark': isDark, 'is-ribbons': bgType === 'ribbons' }"
+    :style="bgStyle"
+  >
     <!-- 暗夜模式：深空极光底层（不依赖后台配色，避免纯黑底或浅色渐变在暗色下失衡） -->
-    <div v-if="isDark && !bgImage" class="dark-aurora" aria-hidden="true">
+    <div v-if="isDark && !bgImage && bgType !== 'ribbons'" class="dark-aurora" aria-hidden="true">
       <span class="da-blob da-1"></span>
       <span class="da-blob da-2"></span>
       <span class="da-blob da-3"></span>
@@ -11,6 +16,8 @@
     <div v-if="bgType === 'gradient' && !isDark" class="gradient-bg" :style="gradientStyle" />
     <!-- 粒子模式 -->
     <canvas v-else-if="bgType === 'particles'" ref="canvasRef" class="particles-canvas" />
+    <!-- 流动彩带模式：参考 blog.pee.ee 的 Ribbons 背景 -->
+    <canvas v-else-if="bgType === 'ribbons' && !bgImage" ref="ribbonsCanvasRef" class="ribbons-canvas" />
     <!-- 纯色模式（暗夜模式下由极光层接管） -->
     <div v-else-if="!isDark" class="solid-bg" />
   </div>
@@ -22,12 +29,14 @@ import { useRoute } from 'vue-router'
 import { useSiteStore } from '../../stores/site'
 import { useDarkMode } from '../../composables/useDarkMode'
 import { isAdminPath } from '../../router/adminPath'
+import { RibbonBackground } from '../../utils/ribbons'
 
 const route = useRoute()
 const siteStore = useSiteStore()
 const { isDark } = useDarkMode()
 
 const canvasRef = ref(null)
+const ribbonsCanvasRef = ref(null)
 const isAdminPage = computed(() => isAdminPath(route.path))
 
 const bgType = computed(() => siteStore.bgType || 'gradient')
@@ -54,6 +63,32 @@ const bgStyle = computed(() => {
 const gradientStyle = computed(() => ({
   background: `linear-gradient(135deg, ${bgColors.value[0]}, ${bgColors.value[1]}, ${bgColors.value[0]})`,
 }))
+
+// --- 流动彩带背景（参考站同款） ---
+const ribbonCount = computed(() => siteStore.ribbonCount || 3)
+const ribbonSpeed = computed(() => siteStore.ribbonSpeed || 200)
+const ribbonAlpha = computed(() => siteStore.ribbonAlpha || 0.65)
+const ribbonPalette = computed(() => siteStore.ribbonPalette || 'rainbow')
+let ribbonBg = null
+
+function initRibbons() {
+  const canvas = ribbonsCanvasRef.value
+  if (!canvas || prefersReducedMotion()) return
+  stopRibbons()
+  ribbonBg = new RibbonBackground(canvas, {
+    count: ribbonCount.value,
+    speed: ribbonSpeed.value,
+    alpha: ribbonAlpha.value,
+    palette: ribbonPalette.value,
+    colors: bgColors.value
+  })
+  ribbonBg.start()
+}
+
+function stopRibbons() {
+  if (ribbonBg) ribbonBg.stop()
+  ribbonBg = null
+}
 
 // --- Canvas 粒子系统 ---
 let particles = []
@@ -100,7 +135,7 @@ function initParticles() {
   const w = (canvas.width = window.innerWidth)
   const h = (canvas.height = window.innerHeight)
 
-  const count = 60
+  const count = Math.min(120, Math.max(20, Number(siteStore.particleCount) || 60))
   particles = []
   for (let i = 0; i < count; i++) {
     particles.push(new Particle(w, h, bgColors.value))
@@ -164,36 +199,38 @@ function handleVisibility() {
 // prefers-reduced-motion
 const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-// 当 bgType / bgColors / 就绪状态变化时重建粒子
-watch([bgType, bgColors, () => siteStore.bgReady], async () => {
-  if (bgType.value === 'particles' && siteStore.bgReady && !isAdminPage.value) {
-    stopParticles()
-    await nextTick()
-    if (canvasRef.value && !prefersReducedMotion()) initParticles()
-  } else {
-    stopParticles()
-  }
-})
+// 切换背景类型或配置变化时，停掉旧动画并在下一帧按新配置重建
+async function syncBackground() {
+  stopParticles()
+  stopRibbons()
+  if (!siteStore.bgReady || isAdminPage.value || bgImage.value || prefersReducedMotion()) return
+  if (bgType.value !== 'particles' && bgType.value !== 'ribbons') return
+  await nextTick()
+  if (bgType.value === 'particles') initParticles()
+  else initRibbons()
+}
+
+watch([
+  bgType,
+  bgImage,
+  ribbonCount,
+  ribbonSpeed,
+  ribbonAlpha,
+  ribbonPalette,
+  () => siteStore.particleCount,
+  () => siteStore.bgColors,
+  () => siteStore.bgReady
+], syncBackground)
 
 // 就绪前保持 body 默认背景，就绪后再交由动态背景接管，避免先闪默认蓝紫渐变
 watch(() => siteStore.bgReady, (ready) => {
   document.documentElement.classList.toggle('has-dynamic-bg', ready)
 }, { immediate: true })
 
-watch(isAdminPage, (admin) => {
-  if (bgType.value === 'particles') {
-    if (admin) {
-      stopParticles()
-    } else if (!prefersReducedMotion()) {
-      initParticles()
-    }
-  }
-})
+watch(isAdminPage, syncBackground)
 
 onMounted(() => {
-  if (bgType.value === 'particles' && siteStore.bgReady && !isAdminPage.value && !prefersReducedMotion()) {
-    nextTick(() => initParticles())
-  }
+  syncBackground()
   window.addEventListener('resize', handleResize)
   document.addEventListener('visibilitychange', handleVisibility)
 })
@@ -201,6 +238,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   document.documentElement.classList.remove('has-dynamic-bg')
   stopParticles()
+  stopRibbons()
   window.removeEventListener('resize', handleResize)
   document.removeEventListener('visibilitychange', handleVisibility)
 })
@@ -235,11 +273,20 @@ onBeforeUnmount(() => {
   100% { transform: translate3d(0, 0, 0); }
 }
 
-.particles-canvas {
+.particles-canvas,
+.ribbons-canvas {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
+}
+
+/* 彩带模式下用接近参考站的浅色底，让彩虹绸带保持通透 */
+.dynamic-bg.is-ribbons {
+  background: #fafbff;
+}
+.dynamic-bg.is-ribbons.is-dark {
+  background: radial-gradient(ellipse at 50% 0%, #1c1d26 0%, #141519 55%, #101116 100%);
 }
 
 .solid-bg {

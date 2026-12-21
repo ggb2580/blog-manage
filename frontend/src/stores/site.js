@@ -41,6 +41,12 @@ function cloneList(list) {
   return list.map(item => (typeof item === 'object' && item !== null ? { ...item } : item))
 }
 
+function clampSetting(value, min, max, fallback) {
+  const num = Number(value)
+  if (!Number.isFinite(num)) return fallback
+  return Math.min(max, Math.max(min, num))
+}
+
 function readCache() {
   try {
     const raw = localStorage.getItem(CACHE_KEY)
@@ -68,6 +74,22 @@ function applySettings(target, d) {
     try { target.bgColors = JSON.parse(d.bg_colors) } catch { /* keep default */ }
   }
   if (d.bg_image) target.bgImage = d.bg_image
+  // 粒子数量与彩带参数（后台可配置，空值保留默认）
+  if (d.particle_count !== undefined && d.particle_count !== '') {
+    target.particleCount = clampSetting(d.particle_count, 20, 120, 60)
+  }
+  if (d.bg_ribbons_count !== undefined && d.bg_ribbons_count !== '') {
+    target.ribbonCount = clampSetting(d.bg_ribbons_count, 1, 8, 3)
+  }
+  if (d.bg_ribbons_speed !== undefined && d.bg_ribbons_speed !== '') {
+    target.ribbonSpeed = clampSetting(d.bg_ribbons_speed, 80, 400, 200)
+  }
+  if (d.bg_ribbons_alpha !== undefined && d.bg_ribbons_alpha !== '') {
+    target.ribbonAlpha = clampSetting(d.bg_ribbons_alpha, 0.1, 1, 0.65)
+  }
+  if (d.bg_ribbons_palette !== undefined && d.bg_ribbons_palette !== '') {
+    target.ribbonPalette = d.bg_ribbons_palette === 'site' ? 'site' : 'rainbow'
+  }
   if (d.about_content) target.aboutContent = d.about_content
   if (d.about_social) target.aboutSocial = d.about_social
 
@@ -96,6 +118,12 @@ export const useSiteStore = defineStore('site', {
       bgType: 'gradient',
       bgColors: ['#667eea', '#764ba2'],
       bgImage: '',
+      particleCount: 60,
+      // 彩带背景（参考 blog.pee.ee 的 Ribbons 效果）
+      ribbonCount: 3,
+      ribbonSpeed: 200,
+      ribbonAlpha: 0.65,
+      ribbonPalette: 'rainbow',
       aboutContent: '',
       aboutSocial: '',
       // 首页展示配置

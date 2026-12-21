@@ -65,7 +65,7 @@
             :clearable="false"
             style="width: 200px"
           />
-          <div class="form-tip">用于计算首页与页脚的「已运行天数」</div>
+          <div class="form-tip">用于计算首页的「已运行天数」</div>
         </el-form-item>
 
         <el-form-item label="首页公告">
@@ -226,12 +226,37 @@
                 <span>粒子动画</span>
               </div>
             </el-radio-button>
+            <el-radio-button value="ribbons">
+              <div class="type-option">
+                <span class="type-icon type-ribbons" />
+                <span>流动彩带</span>
+              </div>
+            </el-radio-button>
             <el-radio-button value="solid">
               <div class="type-option">
                 <span class="type-icon type-solid" />
                 <span>纯色</span>
               </div>
             </el-radio-button>
+          </el-radio-group>
+          <div v-if="form.bgType === 'ribbons'" class="form-tip">
+            与参考站相同的彩虹绸带背景；下方颜色一/二仅在「站点配色」模式下生效
+          </div>
+        </el-form-item>
+
+        <el-form-item v-if="form.bgType === 'ribbons'" label="彩带数量">
+          <el-slider v-model="ribbonCount" :min="1" :max="8" :step="1" show-input style="width: 240px" />
+        </el-form-item>
+        <el-form-item v-if="form.bgType === 'ribbons'" label="流动速度">
+          <el-slider v-model="ribbonSpeed" :min="80" :max="400" :step="20" show-input style="width: 240px" />
+        </el-form-item>
+        <el-form-item v-if="form.bgType === 'ribbons'" label="透明度">
+          <el-slider v-model="ribbonAlpha" :min="0.1" :max="1" :step="0.05" show-input style="width: 240px" />
+        </el-form-item>
+        <el-form-item v-if="form.bgType === 'ribbons'" label="彩带配色">
+          <el-radio-group v-model="ribbonPalette">
+            <el-radio-button value="rainbow">参考站彩虹</el-radio-button>
+            <el-radio-button value="site">站点配色</el-radio-button>
           </el-radio-group>
         </el-form-item>
 
@@ -351,6 +376,10 @@ const form = reactive({
 })
 
 const particleCount = ref(60)
+const ribbonCount = ref(3)
+const ribbonSpeed = ref(200)
+const ribbonAlpha = ref(0.65)
+const ribbonPalette = ref('rainbow')
 
 function addSocial() {
   form.socialLinks.push({ label: '', url: '' })
@@ -438,6 +467,12 @@ const previewStyle = computed(() => {
   }
   if (form.bgType === 'solid') {
     return { background: form.color1 }
+  }
+  if (form.bgType === 'ribbons') {
+    return {
+      background: 'conic-gradient(from 0deg, #ff7eb3, #a18cd1, #54b5db, #f6d365, #ff7eb3)',
+      animation: 'previewShift 3s ease infinite'
+    }
   }
   return {
     background: `linear-gradient(135deg, ${form.color1}, ${form.color2})`,
@@ -564,6 +599,12 @@ async function handleSave() {
     if (form.bgType === 'particles') {
       settings.particle_count = String(particleCount.value)
     }
+    if (form.bgType === 'ribbons') {
+      settings.bg_ribbons_count = String(ribbonCount.value)
+      settings.bg_ribbons_speed = String(ribbonSpeed.value)
+      settings.bg_ribbons_alpha = String(ribbonAlpha.value)
+      settings.bg_ribbons_palette = ribbonPalette.value
+    }
     const res = await updateSiteSettings(settings)
     if (res.code === 200) {
       ElMessage.success('设置已保存')
@@ -605,6 +646,11 @@ function fillForm() {
     }))
   form.bgType = siteStore.bgType
   form.bgImage = siteStore.bgImage || ''
+  particleCount.value = Math.min(120, Math.max(20, Number(siteStore.particleCount) || 60))
+  ribbonCount.value = Math.min(8, Math.max(1, Number(siteStore.ribbonCount) || 3))
+  ribbonSpeed.value = Math.min(400, Math.max(80, Number(siteStore.ribbonSpeed) || 200))
+  ribbonAlpha.value = Math.min(1, Math.max(0.1, Number(siteStore.ribbonAlpha) || 0.65))
+  ribbonPalette.value = siteStore.ribbonPalette === 'site' ? 'site' : 'rainbow'
   form.aboutContent = siteStore.aboutContent || ''
   const rawSocial = siteStore.aboutSocial
   if (rawSocial) {
@@ -685,6 +731,9 @@ onMounted(async () => {
   background: radial-gradient(circle, #667eea 2px, transparent 2px);
   background-size: 8px 8px;
   background-color: #1a1a2e;
+}
+.type-ribbons {
+  background: conic-gradient(from 0deg, #ff7eb3, #a18cd1, #54b5db, #f6d365, #ff7eb3);
 }
 .type-solid {
   background: #667eea;
