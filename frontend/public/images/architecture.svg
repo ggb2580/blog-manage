@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1a2e"/>
+      <stop offset="1" stop-color="#123a52"/>
+    </linearGradient>
+    <linearGradient id="card" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".14"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity=".04"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#38d0c8"/>
+      <stop offset="1" stop-color="#4f8dff"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="675" fill="url(#bg)"/>
+  <g stroke="#ffffff" stroke-opacity=".04">
+    <path d="M0 90H1200M0 180H1200M0 270H1200M0 360H1200M0 450H1200M0 540H1200M0 630H1200"/>
+    <path d="M100 0V675M200 0V675M300 0V675M400 0V675M500 0V675M600 0V675M700 0V675M800 0V675M900 0V675M1000 0V675M1100 0V675"/>
+  </g>
+  <text x="70" y="92" fill="#fff" font-family="Segoe UI,Arial" font-size="34" font-weight="700">System Architecture</text>
+  <text x="70" y="128" fill="#7fd8d2" font-family="Segoe UI,Arial" font-size="17">前端 · 网关 · 服务 · 存储</text>
+
+  <!-- 前端层 -->
+  <g font-family="Segoe UI,Arial">
+    <rect x="70" y="180" width="1060" height="110" rx="16" fill="url(#card)" stroke="#ffffff" stroke-opacity=".12"/>
+    <text x="92" y="212" fill="#8fa8c8" font-size="14">CLIENT</text>
+    <g fill="#ffffff" fill-opacity=".08" stroke="#4f8dff" stroke-opacity=".5">
+      <rect x="92" y="226" width="180" height="46" rx="10"/>
+      <rect x="304" y="226" width="180" height="46" rx="10"/>
+      <rect x="516" y="226" width="180" height="46" rx="10"/>
+    </g>
+    <g fill="#dbe7ff" font-size="15" text-anchor="middle">
+      <text x="182" y="255">Vue 3 SPA</text><text x="394" y="255">移动端 H5</text><text x="606" y="255">管理后台</text>
+    </g>
+    <rect x="790" y="226" width="300" height="46" rx="10" fill="url(#accent)" fill-opacity=".2" stroke="#38d0c8"/>
+    <text x="940" y="255" fill="#8ff0e8" font-size="15" text-anchor="middle">CDN / 静态资源</text>
+  </g>
+
+  <!-- 箭头 -->
+  <g stroke="#38d0c8" stroke-opacity=".6" stroke-width="2" fill="none" marker-end="url(#arrow)">
+    <path d="M330 290 V330"/><path d="M600 290 V330"/><path d="M870 290 V330"/>
+  </g>
+  <defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#38d0c8"/></marker></defs>
+
+  <!-- 网关层 -->
+  <g font-family="Segoe UI,Arial">
+    <rect x="250" y="335" width="700" height="90" rx="16" fill="url(#accent)" fill-opacity=".16" stroke="#38d0c8" stroke-opacity=".6"/>
+    <text x="600" y="372" fill="#8ff0e8" font-size="20" font-weight="700" text-anchor="middle">API Gateway · JWT 鉴权</text>
+    <text x="600" y="400" fill="#bcd4e6" font-size="14" text-anchor="middle">路由 / 限流 / 缓存预热 / 日志</text>
+  </g>
+
+  <g stroke="#4f8dff" stroke-opacity=".5" stroke-width="2" fill="none" marker-end="url(#arrow2)">
+    <path d="M430 425 V470"/><path d="M600 425 V470"/><path d="M770 425 V470"/>
+  </g>
+  <defs><marker id="arrow2" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#4f8dff"/></marker></defs>
+
+  <!-- 服务层 -->
+  <g font-family="Segoe UI,Arial">
+    <rect x="70" y="475" width="1060" height="110" rx="16" fill="url(#card)" stroke="#ffffff" stroke-opacity=".12"/>
+    <text x="92" y="507" fill="#8fa8c8" font-size="14">SERVICES</text>
+    <g fill="#ffffff" fill-opacity=".08" stroke="#4f8dff" stroke-opacity=".5">
+      <rect x="92" y="521" width="230" height="46" rx="10"/>
+      <rect x="350" y="521" width="230" height="46" rx="10"/>
+      <rect x="608" y="521" width="230" height="46" rx="10"/>
+      <rect x="866" y="521" width="230" height="46" rx="10"/>
+    </g>
+    <g fill="#dbe7ff" font-size="15" text-anchor="middle">
+      <text x="207" y="550">文章服务</text><text x="465" y="550">评论服务</text><text x="723" y="550">搜索服务</text><text x="981" y="550">统计服务</text>
+    </g>
+  </g>
+
+  <!-- 存储层 -->
+  <g font-family="Segoe UI,Arial" font-size="14" fill="#8fa8c8">
+    <text x="70" y="634">STORAGE</text>
+    <g fill="#ffffff" fill-opacity=".06" stroke="#ffffff" stroke-opacity=".12">
+      <rect x="180" y="612" width="180" height="40" rx="9"/>
+      <rect x="400" y="612" width="180" height="40" rx="9"/>
+      <rect x="620" y="612" width="180" height="40" rx="9"/>
+      <rect x="840" y="612" width="180" height="40" rx="9"/>
+    </g>
+    <g fill="#bcd4e6" text-anchor="middle">
+      <text x="270" y="638">MySQL</text><text x="490" y="638">Redis</text><text x="710" y="638">MongoDB</text><text x="930" y="638">Elasticsearch</text>
+    </g>
+  </g>
+</svg>

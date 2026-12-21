@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1b1233"/>
+      <stop offset="1" stop-color="#2b1b4d"/>
+    </linearGradient>
+    <linearGradient id="win" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#20243a"/>
+      <stop offset="1" stop-color="#151827"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="675" fill="url(#bg)"/>
+  <circle cx="1050" cy="120" r="260" fill="#7c5cff" fill-opacity=".12"/>
+  <circle cx="150" cy="600" r="220" fill="#ff5fa2" fill-opacity=".08"/>
+  <text x="70" y="92" fill="#fff" font-family="Segoe UI,Arial" font-size="34" font-weight="700">Clean Code</text>
+  <text x="70" y="128" fill="#c9a8ff" font-family="Segoe UI,Arial" font-size="17">可维护 · 可测试 · 可读</text>
+
+  <g font-family="Consolas,Monaco,monospace" font-size="19">
+    <rect x="70" y="170" width="1060" height="430" rx="18" fill="url(#win)" stroke="#ffffff" stroke-opacity=".12"/>
+    <g>
+      <circle cx="102" cy="204" r="8" fill="#ff6b6b"/>
+      <circle cx="128" cy="204" r="8" fill="#ffd479"/>
+      <circle cx="154" cy="204" r="8" fill="#5fd39a"/>
+      <text x="600" y="210" fill="#7a88a8" font-size="15" text-anchor="middle">useCountUp.js</text>
+    </g>
+    <line x1="70" y1="232" x2="1130" y2="232" stroke="#ffffff" stroke-opacity=".08"/>
+    <g>
+      <text x="100" y="278" fill="#6b7aa0">01</text>
+      <text x="150" y="278" fill="#c9a8ff">export function</text><text x="400" y="278" fill="#8ff0e8">useCountUp</text><text x="560" y="278" fill="#e0e8ff">(target) {</text>
+      <text x="100" y="312" fill="#6b7aa0">02</text>
+      <text x="180" y="312" fill="#c9a8ff">const</text><text x="270" y="312" fill="#e0e8ff">value = ref(</text><text x="400" y="312" fill="#ffd479">0</text><text x="430" y="312" fill="#e0e8ff">)</text>
+      <text x="100" y="346" fill="#6b7aa0">03</text>
+      <text x="180" y="346" fill="#c9a8ff">const</text><text x="270" y="346" fill="#e0e8ff">start = </text><text x="360" y="346" fill="#c9a8ff">performance</text><text x="510" y="346" fill="#e0e8ff">.now()</text>
+      <text x="100" y="380" fill="#6b7aa0">04</text>
+      <text x="180" y="380" fill="#c9a8ff">function</text><text x="280" y="380" fill="#8ff0e8">tick</text><text x="370" y="380" fill="#e0e8ff">(now) {</text>
+      <text x="100" y="414" fill="#6b7aa0">05</text>
+      <text x="240" y="414" fill="#c9a8ff">const</text><text x="330" y="414" fill="#e0e8ff">p = Math.min((now - start) / </text><text x="720" y="414" fill="#ffd479">800</text><text x="770" y="414" fill="#e0e8ff">, 1)</text>
+      <text x="100" y="448" fill="#6b7aa0">06</text>
+      <text x="240" y="448" fill="#e0e8ff">value.value = Math.round(target * </text><text x="640" y="448" fill="#8ff0e8">easeOut</text><text x="770" y="448" fill="#e0e8ff">(p))</text>
+      <text x="100" y="482" fill="#6b7aa0">07</text>
+      <text x="240" y="482" fill="#c9a8ff">if</text><text x="290" y="482" fill="#e0e8ff">(p &lt; 1) </text><text x="400" y="482" fill="#8ff0e8">requestAnimationFrame</text><text x="640" y="482" fill="#e0e8ff">(tick)</text>
+      <text x="100" y="516" fill="#6b7aa0">08</text>
+      <text x="180" y="516" fill="#e0e8ff">}</text>
+      <text x="100" y="550" fill="#6b7aa0">09</text>
+      <text x="180" y="550" fill="#c9a8ff">return</text><text x="270" y="550" fill="#e0e8ff">{ value, start }</text>
+      <text x="100" y="584" fill="#6b7aa0">10</text>
+      <text x="150" y="584" fill="#e0e8ff">}</text>
+    </g>
+  </g>
+</svg>
