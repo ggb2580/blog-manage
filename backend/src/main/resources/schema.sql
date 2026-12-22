@@ -36,10 +36,23 @@ CREATE TABLE IF NOT EXISTS articles (
     status VARCHAR(20) NOT NULL DEFAULT 'draft' COMMENT 'draft / published / private',
     view_count INT DEFAULT 0,
     is_public TINYINT(1) DEFAULT 1,
+    content_md LONGTEXT COMMENT '正文冗余副本：MongoDB article_contents 为主，此列用于故障兜底与恢复',
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 迁移：已存在的 articles 表补 content_md 列（CREATE TABLE IF NOT EXISTS 不会改已有表结构）
+SET @col_exists = (
+    SELECT COUNT(*) FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'articles' AND COLUMN_NAME = 'content_md'
+);
+SET @add_col = IF(@col_exists = 0,
+    'ALTER TABLE articles ADD COLUMN content_md LONGTEXT COMMENT ''正文冗余副本''',
+    'SELECT 1');
+PREPARE stmt FROM @add_col;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
 
 -- Tags table
 CREATE TABLE IF NOT EXISTS tags (

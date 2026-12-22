@@ -1,0 +1,168 @@
+package com.blog.service;
+
+import com.blog.dto.ArticleRequest;
+import com.blog.dto.ArticleResponse;
+import com.blog.entity.Article;
+import com.blog.entity.ArticleContent;
+import com.blog.mapper.ArticleMapper;
+import com.blog.mapper.ArticleTagMapper;
+import com.blog.mapper.CategoryMapper;
+import com.blog.mapper.TagMapper;
+import com.blog.repository.ArticleContentRepository;
+import com.blog.search.ArticleSearchService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class ArticleServiceTest {
+
+    @Mock
+    private ArticleMapper articleMapper;
+    @Mock
+    private CategoryMapper categoryMapper;
+    @Mock
+    private TagMapper tagMapper;
+    @Mock
+    private ArticleTagMapper articleTagMapper;
+    @Mock
+    private ArticleContentRepository articleContentRepository;
+    @Mock
+    private ArticleSearchService searchService;
+    @Mock
+    private ViewCountService viewCountService;
+
+    private ArticleService service;
+
+    @BeforeEach
+    void setUp() {
+        service = new ArticleService(articleMapper, categoryMapper, tagMapper, articleTagMapper,
+                articleContentRepository, searchService, viewCountService);
+        lenient().when(viewCountService.getViewCount(anyLong())).thenReturn(0);
+    }
+
+    @Test
+    void createWritesContentToBothMysqlAndMongo() {
+        ArticleRequest request = request("测试文章", "# 正文内容");
+        when(articleContentRepository.findByArticleId(anyLong())).thenReturn(Optional.empty());
+        doAnswer(invocation -> {
+            ((Article) invocation.getArgument(0)).setId(1L);
+            return 1;
+        }).when(articleMapper).insert(any(Article.class));
+
+        service.create(request);
+
+        // MySQL 冗余：insert 的 article 带上正文
+        org.mockito.ArgumentCaptor<Article> captor = org.mockito.ArgumentCaptor.forClass(Article.class);
+        verify(articleMapper).insert(captor.capture());
+        assertEquals("# 正文内容", captor.getValue().getContentMd());
+        // MongoDB 主存储：save 被调用
+        verify(articleContentRepository).save(any(ArticleContent.class));
+    }
+
+    @Test
+    void createDoesNotFailWhenMongoWriteThrows() {
+        ArticleRequest request = request("测试文章", "# 正文内容");
+        when(articleContentRepository.findByArticleId(1L)).thenThrow(new RuntimeException("mongo down"));
+        doAnswer(invocation -> {
+            ((Article) invocation.getArgument(0)).setId(1L);
+            return 1;
+        }).when(articleMapper).insert(any(Article.class));
+
+        ArticleResponse response = service.create(request);
+
+        assertNotNull(response);
+        // MySQL 冗余写入仍完成：insert 成功即视为正文已冗余保存
+        verify(articleMapper).insert(any(Article.class));
+    }
+
+    @Test
+    void updateWritesContentToMysqlViaDedicatedStatement() {
+        Article existing = article(1L);
+        when(articleMapper.selectById(1L)).thenReturn(existing);
+        ArticleRequest request = request("更新标题", "# 新正文");
+        when(articleContentRepository.findByArticleId(1L)).thenReturn(Optional.empty());
+
+        service.update(1L, request);
+
+        verify(articleMapper).updateContentMd(eq(1L), eq("# 新正文"));
+        verify(articleContentRepository).save(any(ArticleContent.class));
+    }
+
+    @Test
+    void getByIdFallsBackToMysqlWhenMongoHasNoContent() {
+        Article article = article(1L);
+        when(articleMapper.selectById(1L)).thenReturn(article);
+        when(articleContentRepository.findByArticleId(1L)).thenReturn(Optional.empty());
+        when(articleMapper.selectContentMdById(1L)).thenReturn("# MySQL 兜底正文");
+
+        ArticleResponse response = service.getById(1L);
+
+        assertEquals("# MySQL 兜底正文", response.getContentMd());
+        verify(articleMapper).selectContentMdById(1L);
+    }
+
+    @Test
+    void getByIdFallsBackToMysqlWhenMongoThrows() {
+        Article article = article(1L);
+        when(articleMapper.selectById(1L)).thenReturn(article);
+        when(articleContentRepository.findByArticleId(1L)).thenThrow(new RuntimeException("mongo down"));
+        when(articleMapper.selectContentMdById(1L)).thenReturn("# MySQL 兜底正文");
+
+        ArticleResponse response = service.getById(1L);
+
+        assertEquals("# MySQL 兜底正文", response.getContentMd());
+    }
+
+    @Test
+    void getByIdPrefersMongoContentWhenAvailable() {
+        Article article = article(1L);
+        when(articleMapper.selectById(1L)).thenReturn(article);
+        ArticleContent content = new ArticleContent();
+        content.setArticleId(1L);
+        content.setContentMd("# MongoDB 正文");
+        when(articleContentRepository.findByArticleId(1L)).thenReturn(Optional.of(content));
+
+        ArticleResponse response = service.getById(1L);
+
+        assertEquals("# MongoDB 正文", response.getContentMd());
+        verify(articleMapper, never()).selectContentMdById(anyLong());
+    }
+
+    private static ArticleRequest request(String title, String contentMd) {
+        ArticleRequest request = new ArticleRequest();
+        request.setTitle(title);
+        request.setSummary("摘要");
+        request.setStatus("draft");
+        request.setIsPublic(true);
+        request.setContentMd(contentMd);
+        return request;
+    }
+
+    private static Article article(Long id) {
+        Article article = new Article();
+        article.setId(id);
+        article.setTitle("测试文章");
+        article.setStatus("draft");
+        article.setIsPublic(true);
+        article.setViewCount(0);
+        return article;
+    }
+}

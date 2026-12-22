@@ -25,6 +25,10 @@ public class Article {
 
     private Boolean isPublic;
 
+    /** 正文冗余副本（MongoDB article_contents 为主）。默认不随列表查询加载，避免大正文拖慢列表。 */
+    @TableField(select = false)
+    private String contentMd;
+
     @TableField(fill = FieldFill.INSERT)
     private LocalDateTime createdAt;
 

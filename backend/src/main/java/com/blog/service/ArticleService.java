@@ -10,12 +10,15 @@ import com.blog.repository.ArticleContentRepository;
 import com.blog.search.ArticleSearchDocument;
 import com.blog.search.ArticleSearchService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class ArticleService {
@@ -101,13 +104,11 @@ public class ArticleService {
         article.setStatus(request.getStatus() != null ? request.getStatus() : "draft");
         article.setIsPublic(request.getIsPublic() != null ? request.getIsPublic() : true);
         article.setViewCount(0);
+        article.setContentMd(request.getContentMd());
         articleMapper.insert(article);
 
-        // Save content to MongoDB
-        ArticleContent content = new ArticleContent();
-        content.setArticleId(article.getId());
-        content.setContentMd(request.getContentMd());
-        articleContentRepository.save(content);
+        // 正文双写：MySQL 冗余（必成功，随 article 插入）+ MongoDB 主存储（失败只告警不阻断）
+        saveContentToMongo(article.getId(), request.getContentMd());
 
         // Save tags
         if (request.getTagIds() != null) {
@@ -138,12 +139,9 @@ public class ArticleService {
         article.setIsPublic(request.getIsPublic());
         articleMapper.updateById(article);
 
-        // Update content in MongoDB
-        ArticleContent content = articleContentRepository.findByArticleId(id)
-                .orElse(new ArticleContent());
-        content.setArticleId(id);
-        content.setContentMd(request.getContentMd());
-        articleContentRepository.save(content);
+        // 正文双写：MySQL 冗余（必成功）+ MongoDB 主存储（失败只告警不阻断）
+        articleMapper.updateContentMd(id, request.getContentMd());
+        saveContentToMongo(id, request.getContentMd());
 
         // Update tags
         articleTagMapper.delete(new LambdaQueryWrapper<ArticleTag>().eq(ArticleTag::getArticleId, id));
@@ -165,9 +163,46 @@ public class ArticleService {
     @Transactional
     public void delete(Long id) {
         articleMapper.deleteById(id);
-        articleContentRepository.deleteByArticleId(id);
+        try {
+            articleContentRepository.deleteByArticleId(id);
+        } catch (Exception e) {
+            log.warn("删除 MongoDB 正文失败（MySQL 记录已删除），articleId={}: {}", id, e.getMessage());
+        }
         articleTagMapper.delete(new LambdaQueryWrapper<ArticleTag>().eq(ArticleTag::getArticleId, id));
         searchService.delete(id);
+    }
+
+    /**
+     * 正文写入 MongoDB 主存储。MongoDB 不可用时只告警，不阻断文章保存——
+     * 正文已冗余写入 MySQL，读取端可从 MySQL 兜底恢复。
+     */
+    private void saveContentToMongo(Long articleId, String contentMd) {
+        try {
+            ArticleContent content = articleContentRepository.findByArticleId(articleId)
+                    .orElse(new ArticleContent());
+            content.setArticleId(articleId);
+            content.setContentMd(contentMd);
+            articleContentRepository.save(content);
+        } catch (Exception e) {
+            log.warn("正文写入 MongoDB 失败（已冗余至 MySQL，可正常读取），articleId={}: {}",
+                    articleId, e.getMessage());
+        }
+    }
+
+    /**
+     * 读取正文：MongoDB 优先； MongoDB 无记录或不可用时，回退到 MySQL 冗余副本。
+     */
+    private String resolveContentMd(Long articleId) {
+        try {
+            Optional<ArticleContent> content = articleContentRepository.findByArticleId(articleId);
+            if (content.isPresent() && content.get().getContentMd() != null) {
+                return content.get().getContentMd();
+            }
+        } catch (Exception e) {
+            log.warn("从 MongoDB 读取正文失败，回退 MySQL 冗余副本，articleId={}: {}",
+                    articleId, e.getMessage());
+        }
+        return articleMapper.selectContentMdById(articleId);
     }
 
     private void syncToSearch(Article article) {
@@ -195,9 +230,7 @@ public class ArticleService {
             doc.setTags(tagMapper.selectBatchIds(tagIds).stream().map(Tag::getName).collect(Collectors.toList()));
         }
 
-        articleContentRepository.findByArticleId(article.getId()).ifPresent(content -> {
-            doc.setContentMd(content.getContentMd());
-        });
+        doc.setContentMd(resolveContentMd(article.getId()));
 
         searchService.save(doc);
     }
@@ -272,10 +305,9 @@ public class ArticleService {
             resp.setTags(tags.stream().map(Tag::getName).collect(Collectors.toList()));
         }
 
-        articleContentRepository.findByArticleId(article.getId()).ifPresent(content -> {
-            resp.setContentMd(content.getContentMd());
-            resp.setContentHtml(content.getContentHtml());
-        });
+        // 正文读取：MongoDB 优先，缺失或不可用（连接异常）时回退 MySQL 冗余副本
+        String contentMd = resolveContentMd(article.getId());
+        resp.setContentMd(contentMd);
 
         return resp;
     }
