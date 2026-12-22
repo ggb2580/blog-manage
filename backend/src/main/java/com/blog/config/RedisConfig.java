@@ -14,13 +14,13 @@ import org.springframework.data.redis.serializer.StringRedisSerializer;
 @Configuration
 public class RedisConfig {
 
-    @Value("${spring.data.redis.host:localhost}")
+    @Value("${spring.redis.host:localhost}")
     private String redisHost;
 
-    @Value("${spring.data.redis.port:6380}")
+    @Value("${spring.redis.port:6380}")
     private int redisPort;
 
-    @Value("${spring.data.redis.password:}")
+    @Value("${spring.redis.password:}")
     private String redisPassword;
 
     @Bean
