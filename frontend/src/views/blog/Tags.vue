@@ -83,19 +83,30 @@ onMounted(async () => {
   text-decoration: none;
   transition: transform 0.25s cubic-bezier(0.2, 0.7, 0.2, 1), border-color 0.3s, box-shadow 0.3s, background 0.3s, color 0.3s;
 }
+/* 悬停用与主题匹配的柔和半透明高亮，不用整块主色底（对齐归档页风格） */
 .tag-item:hover {
-  background: var(--color-primary);
-  border-color: transparent;
-  color: #fff;
+  background: rgba(0, 113, 227, 0.07);
+  border-color: rgba(0, 113, 227, 0.28);
+  color: var(--color-primary);
   transform: translateY(-3px);
   text-decoration: none;
 }
+[data-theme='dark'] .tag-item:hover {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(255, 255, 255, 0.22);
+  color: #f5f5f7;
+}
 /* 全站彩带模式下 global 的 html.ribbons-global .glass:hover 会把 hover 背景强制成白色，
-   这里提高特异性，确保标签 hover 仍是主色底 + 白字，避免白底白字看不见 */
-html.ribbons-global .tag-item:hover,
+   这里提高特异性覆盖它，仍用柔和半透明高亮，避免白底白字或突兀蓝块 */
+html.ribbons-global .tag-item:hover {
+  background: rgba(0, 113, 227, 0.07);
+  border-color: rgba(0, 113, 227, 0.28);
+  color: var(--color-primary);
+}
 html.ribbons-global[data-theme='dark'] .tag-item:hover {
-  background: var(--color-primary);
-  color: #fff;
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(255, 255, 255, 0.22);
+  color: #f5f5f7;
 }
 .tag-count {
   min-width: 24px;
@@ -113,8 +124,12 @@ html.ribbons-global[data-theme='dark'] .tag-item:hover {
   transition: background 0.3s, color 0.3s;
 }
 .tag-item:hover .tag-count {
-  color: #fff;
-  background: rgba(255, 255, 255, 0.24);
+  color: var(--color-primary);
+  background: rgba(0, 113, 227, 0.14);
+}
+[data-theme='dark'] .tag-item:hover .tag-count {
+  color: #7cb6ff;
+  background: rgba(124, 182, 255, 0.18);
 }
 .loading { text-align: center; color: var(--color-text-tertiary); padding: var(--spacing-2xl); }
 
