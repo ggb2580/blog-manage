@@ -146,6 +146,25 @@ class ArticleServiceTest {
         verify(articleMapper, never()).selectContentMdById(anyLong());
     }
 
+    @Test
+    void getNeighbors_shouldReturnPreviousAndNext() {
+        Article current = article(2L);
+        current.setCreatedAt(java.time.LocalDateTime.of(2026, 12, 23, 10, 0));
+        Article prev = article(1L);
+        prev.setTitle("上一篇");
+        Article next = article(3L);
+        next.setTitle("下一篇");
+        when(articleMapper.selectOne(any())).thenReturn(current);
+        when(articleMapper.selectPrevious(eq(2L), any())).thenReturn(prev);
+        when(articleMapper.selectNext(eq(2L), any())).thenReturn(next);
+
+        var result = service.getNeighbors(2L);
+        assertEquals(1L, result.getPrevious().getId());
+        assertEquals("上一篇", result.getPrevious().getTitle());
+        assertEquals(3L, result.getNext().getId());
+        assertEquals("下一篇", result.getNext().getTitle());
+    }
+
     private static ArticleRequest request(String title, String contentMd) {
         ArticleRequest request = new ArticleRequest();
         request.setTitle(title);

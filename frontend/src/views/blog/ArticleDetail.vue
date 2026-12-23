@@ -43,7 +43,31 @@
                 <p>本文由 <b>{{ siteStore.siteTitle || '个人博客' }}</b> 原创，转载请注明出处：</p>
                 <p class="copyright-link">{{ canonicalUrl }}</p>
               </div>
+              <div v-if="reactions" class="article-reactions">
+                <button type="button" class="reaction-btn" :class="{ active: reactions.liked }" @click="onReaction('like')">
+                  <el-icon><Pointer /></el-icon>
+                  <span>点赞 {{ reactions.likes }}</span>
+                </button>
+                <button type="button" class="reaction-btn" :class="{ active: reactions.favorited }" @click="onReaction('favorite')">
+                  <el-icon><StarFilled v-if="reactions.favorited" /><Star v-else /></el-icon>
+                  <span>{{ reactions.favorited ? '已收藏' : '收藏' }} {{ reactions.favorites }}</span>
+                </button>
+              </div>
             </article>
+
+            <!-- 上一篇 / 下一篇 -->
+            <nav v-if="neighbors.previous || neighbors.next" class="article-neighbors" aria-label="文章导航">
+              <router-link v-if="neighbors.previous" :to="`/articles/${neighbors.previous.id}`" class="neighbor-item prev">
+                <span class="neighbor-label">上一篇</span>
+                <span class="neighbor-title">{{ neighbors.previous.title }}</span>
+              </router-link>
+              <span v-else class="neighbor-placeholder"></span>
+              <router-link v-if="neighbors.next" :to="`/articles/${neighbors.next.id}`" class="neighbor-item next">
+                <span class="neighbor-label">下一篇</span>
+                <span class="neighbor-title">{{ neighbors.next.title }}</span>
+              </router-link>
+              <span v-else class="neighbor-placeholder"></span>
+            </nav>
 
             <!-- 相关文章 -->
             <section v-if="relatedArticles.length > 0" class="related-section">
@@ -87,6 +111,7 @@
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { getArticleCached, getRelatedCached, peekArticle, peekRelated } from '../../api/content'
+import { getArticleNeighbors, getReactions, toggleReaction } from '../../api/article'
 import { marked } from 'marked'
 import { markedHighlight } from 'marked-highlight'
 // 按需引入 highlight.js 语言包，避免把全部语言（约 900KB）打进文章页
@@ -131,7 +156,7 @@ hljs.registerLanguage('diff', diff)
 hljs.registerLanguage('plaintext', plaintext)
 import ArticleToc from '../../components/blog/ArticleToc.vue'
 import CommentSection from '../../components/blog/CommentSection.vue'
-import { Calendar, View, Document, HomeFilled } from '@element-plus/icons-vue'
+import { Calendar, View, Document, HomeFilled, Pointer, Star, StarFilled } from '@element-plus/icons-vue'
 import { estimateReadingTime, stripMarkdown } from '../../utils/readingTime'
 import { updateSeoMeta } from '../../utils/seo'
 import { useSiteStore } from '../../stores/site'
@@ -248,6 +273,30 @@ function handleResize() {
 }
 
 const relatedArticles = ref(peekRelated(route.params.id) || [])
+const reactions = ref(null)
+const neighbors = ref({ previous: null, next: null })
+
+async function loadExtras(id) {
+  const [reactionRes, neighborRes] = await Promise.allSettled([
+    getReactions(id),
+    getArticleNeighbors(id)
+  ])
+  reactions.value = reactionRes.status === 'fulfilled' && reactionRes.value.code === 200
+    ? reactionRes.value.data : null
+  neighbors.value = neighborRes.status === 'fulfilled' && neighborRes.value.code === 200
+    ? (neighborRes.value.data || { previous: null, next: null })
+    : { previous: null, next: null }
+}
+
+async function onReaction(type) {
+  if (!article.value || !reactions.value) return
+  try {
+    const res = await toggleReaction(article.value.id, type)
+    if (res.code === 200) reactions.value = res.data
+  } catch {
+    ElMessage.error('操作失败，请稍后再试')
+  }
+}
 
 function applyArticleSeo() {
   const a = article.value
@@ -271,8 +320,11 @@ async function loadArticle() {
     if (res.code === 200) {
       article.value = res.data
       applyArticleSeo()
-      // 加载相关文章
-      const relatedRes = await getRelatedCached(id)
+      // 加载相关文章、点赞收藏与上下篇
+      const [relatedRes] = await Promise.all([
+        getRelatedCached(id),
+        loadExtras(id)
+      ])
       if (relatedRes.code === 200) {
         relatedArticles.value = relatedRes.data || []
       }
@@ -684,4 +736,73 @@ watch(() => route.params.id, (newId) => {
 .article-copyright p { margin: 0; }
 .article-copyright b { color: var(--color-text-secondary); }
 .copyright-link { word-break: break-all; }
+
+/* 点赞 / 收藏 */
+.article-reactions {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  margin-top: var(--spacing-xl);
+}
+.reaction-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 20px;
+  border-radius: 999px;
+  border: 1px solid var(--color-border);
+  background: var(--color-bg-elevated);
+  color: var(--color-text-secondary);
+  font-family: inherit;
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.reaction-btn:hover { color: var(--color-primary); border-color: var(--color-primary); }
+.reaction-btn.active {
+  color: var(--color-primary);
+  background: rgba(0, 113, 227, 0.08);
+  border-color: rgba(0, 113, 227, 0.35);
+}
+[data-theme='dark'] .reaction-btn.active {
+  background: rgba(124, 182, 255, 0.14);
+  color: #7cb6ff;
+  border-color: rgba(124, 182, 255, 0.4);
+}
+
+/* 上一篇 / 下一篇 */
+.article-neighbors {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-top: var(--spacing-xl);
+}
+.neighbor-item {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 14px 18px;
+  border-radius: var(--radius-md);
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-border);
+  text-decoration: none;
+  transition: transform 0.2s, border-color 0.2s;
+  min-width: 0;
+}
+.neighbor-item:hover { transform: translateY(-2px); border-color: var(--color-primary); text-decoration: none; }
+.neighbor-item.next { text-align: right; }
+.neighbor-label { font-size: var(--font-size-xs); color: var(--color-text-tertiary); }
+.neighbor-title {
+  font-size: var(--font-size-sm);
+  font-weight: 550;
+  color: var(--color-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 640px) {
+  .article-neighbors { grid-template-columns: 1fr; }
+  .neighbor-item.next { text-align: left; }
+  .neighbor-placeholder { display: none; }
+}
 </style>

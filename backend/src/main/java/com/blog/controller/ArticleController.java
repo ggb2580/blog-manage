@@ -2,6 +2,7 @@ package com.blog.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.blog.common.Result;
+import com.blog.dto.ArticleNeighborsResponse;
 import com.blog.dto.ArticleResponse;
 import com.blog.service.ArticleService;
 import com.blog.service.VisitLogService;
@@ -51,5 +52,10 @@ public class ArticleController {
     @GetMapping("/{id}/related")
     public Result<List<ArticleResponse>> related(@PathVariable Long id) {
         return Result.success(articleService.getRelatedArticles(id, 5));
+    }
+
+    @GetMapping("/{id}/neighbors")
+    public Result<ArticleNeighborsResponse> neighbors(@PathVariable Long id) {
+        return Result.success(articleService.getNeighbors(id));
     }
 }

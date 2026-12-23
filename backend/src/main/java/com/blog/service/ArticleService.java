@@ -2,6 +2,7 @@ package com.blog.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.blog.dto.ArticleNeighborsResponse;
 import com.blog.dto.ArticleRequest;
 import com.blog.dto.ArticleResponse;
 import com.blog.entity.*;
@@ -92,6 +93,23 @@ public class ArticleService {
         article.setViewCount(viewCountService.getViewCount(id));
 
         return toResponse(article);
+    }
+
+    public ArticleNeighborsResponse getNeighbors(Long id) {
+        ArticleNeighborsResponse result = new ArticleNeighborsResponse();
+        Article current = articleMapper.selectOne(
+                new LambdaQueryWrapper<Article>()
+                        .select(Article::getId, Article::getCreatedAt)
+                        .eq(Article::getId, id)
+                        .eq(Article::getStatus, "published")
+                        .eq(Article::getIsPublic, true)
+        );
+        if (current == null || current.getCreatedAt() == null) return result;
+        Article prev = articleMapper.selectPrevious(id, current.getCreatedAt());
+        Article next = articleMapper.selectNext(id, current.getCreatedAt());
+        if (prev != null) result.setPrevious(new ArticleNeighborsResponse.ArticleNav(prev.getId(), prev.getTitle()));
+        if (next != null) result.setNext(new ArticleNeighborsResponse.ArticleNav(next.getId(), next.getTitle()));
+        return result;
     }
 
     @Transactional

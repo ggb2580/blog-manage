@@ -105,6 +105,17 @@ CREATE TABLE IF NOT EXISTS comments (
     FOREIGN KEY (parent_id) REFERENCES comments(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Article reactions (点赞 / 收藏，访客按匿名 UUID 去重)
+CREATE TABLE IF NOT EXISTS article_reactions (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    article_id BIGINT NOT NULL,
+    visitor_key VARCHAR(64) NOT NULL,
+    reaction_type VARCHAR(20) NOT NULL COMMENT 'like / favorite',
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uk_article_reaction (article_id, visitor_key, reaction_type),
+    FOREIGN KEY (article_id) REFERENCES articles(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- Article-Tag relationship
 CREATE TABLE IF NOT EXISTS article_tags (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,

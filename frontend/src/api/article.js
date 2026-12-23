@@ -1,4 +1,5 @@
 import request from './request'
+import { getVisitorId } from '../utils/visitor'
 
 export function getArticles(params) {
   return request.get('/api/articles', { params })
@@ -30,4 +31,20 @@ export function deleteArticle(id) {
 
 export function getRelatedArticles(id) {
   return request.get(`/api/articles/${id}/related`)
+}
+
+export function getArticleNeighbors(id) {
+  return request.get(`/api/articles/${id}/neighbors`)
+}
+
+export function getReactions(id) {
+  return request.get(`/api/articles/${id}/reactions`, {
+    headers: { 'X-Visitor-Id': getVisitorId() }
+  })
+}
+
+export function toggleReaction(id, type) {
+  return request.post(`/api/articles/${id}/reactions/${type}`, null, {
+    headers: { 'X-Visitor-Id': getVisitorId() }
+  })
 }
