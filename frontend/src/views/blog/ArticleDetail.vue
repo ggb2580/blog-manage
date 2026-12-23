@@ -57,12 +57,12 @@
 
             <!-- 上一篇 / 下一篇 -->
             <nav v-if="neighbors.previous || neighbors.next" class="article-neighbors" aria-label="文章导航">
-              <router-link v-if="neighbors.previous" :to="`/articles/${neighbors.previous.id}`" class="neighbor-item prev">
+              <router-link v-if="neighbors.previous" :to="articlePath(neighbors.previous)" class="neighbor-item prev">
                 <span class="neighbor-label">上一篇</span>
                 <span class="neighbor-title">{{ neighbors.previous.title }}</span>
               </router-link>
               <span v-else class="neighbor-placeholder"></span>
-              <router-link v-if="neighbors.next" :to="`/articles/${neighbors.next.id}`" class="neighbor-item next">
+              <router-link v-if="neighbors.next" :to="articlePath(neighbors.next)" class="neighbor-item next">
                 <span class="neighbor-label">下一篇</span>
                 <span class="neighbor-title">{{ neighbors.next.title }}</span>
               </router-link>
@@ -76,7 +76,7 @@
                 <router-link
                   v-for="item in relatedArticles"
                   :key="item.id"
-                  :to="`/articles/${item.id}`"
+                  :to="articlePath(item)"
                   class="related-card glass"
                 >
                   <div v-if="item.coverImage" class="related-img">
@@ -112,6 +112,7 @@ import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { getArticleCached, getRelatedCached, peekArticle, peekRelated } from '../../api/content'
 import { getArticleNeighbors, getReactions, toggleReaction } from '../../api/article'
+import { articlePath } from '../../utils/articlePath'
 import { marked } from 'marked'
 import { markedHighlight } from 'marked-highlight'
 // 按需引入 highlight.js 语言包，避免把全部语言（约 900KB）打进文章页
@@ -164,7 +165,7 @@ import { useSiteStore } from '../../stores/site'
 const route = useRoute()
 const siteStore = useSiteStore()
 // 路由守卫已预取文章数据，命中缓存时首帧直接渲染完整正文，不闪“加载中”
-const initialArticle = peekArticle(route.params.id)
+const initialArticle = peekArticle(route.params.slug || route.params.id)
 const article = ref(initialArticle || null)
 const loading = ref(!initialArticle)
 
@@ -207,7 +208,7 @@ const wordCount = computed(() => {
 })
 
 const canonicalUrl = computed(() =>
-  article.value ? `${window.location.origin}/articles/${article.value.id}` : ''
+  article.value ? `${window.location.origin}${articlePath(article.value)}` : ''
 )
 
 const renderedContent = computed(() => {
@@ -306,24 +307,25 @@ function applyArticleSeo() {
     title: `${a.title} - ${siteStore.siteTitle || '个人博客'}`,
     description,
     image: a.coverImage || '',
-    url: window.location.origin + `/articles/${a.id}`,
+    url: window.location.origin + articlePath(a),
     type: 'article'
   })
 }
 
 async function loadArticle() {
-  const id = route.params.id
+  const key = route.params.slug || route.params.id
   // 已有内容时（如从相关文章跳转）保留旧正文，等新数据就绪后再替换，避免闪空
-  if (!peekArticle(id)) loading.value = true
+  if (!peekArticle(key)) loading.value = true
   try {
-    const res = await getArticleCached(id)
+    const res = await getArticleCached(key)
     if (res.code === 200) {
       article.value = res.data
       applyArticleSeo()
+      const numericId = res.data.id
       // 加载相关文章、点赞收藏与上下篇
       const [relatedRes] = await Promise.all([
-        getRelatedCached(id),
-        loadExtras(id)
+        getRelatedCached(numericId),
+        loadExtras(numericId)
       ])
       if (relatedRes.code === 200) {
         relatedArticles.value = relatedRes.data || []
@@ -348,8 +350,8 @@ onBeforeUnmount(() => {
   window.removeEventListener('keydown', handleKeydown)
 })
 
-watch(() => route.params.id, (newId) => {
-  if (newId) loadArticle()
+watch(() => route.params.slug || route.params.id, (newKey) => {
+  if (newKey) loadArticle()
 })
 </script>
 

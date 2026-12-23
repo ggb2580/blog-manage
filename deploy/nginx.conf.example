@@ -1,12 +1,19 @@
 # 博客公网同域部署 Nginx 配置模板
 # 使用：把域名与证书路径替换成实际值，放到 /etc/nginx/conf.d/blog.conf
 # 前端构建：cd frontend && VITE_API_BASE_URL= npm run build，产物为 frontend/dist
+# 静态预渲染（供搜索引擎收录正文）：node scripts/prerender.mjs --base=https://example.com --out=frontend/dist/prerender
 #
 # 说明：后端进程只监听 127.0.0.1:8080，不直接暴露公网。
 
 # 接口与评论限流（配合后端 Redis 限流形成双层防护）
 limit_req_zone $binary_remote_addr zone=blog_api:10m rate=10r/s;
 limit_req_zone $binary_remote_addr zone=blog_comment:10m rate=1r/m;
+
+# 识别常见搜索引擎爬虫，命中时优先返回预渲染静态 HTML
+map $http_user_agent $is_seo_bot {
+    default 0;
+    "~*(Baiduspider|Googlebot|bingbot|Sogou|360Spider|YisouSpider|Bytespider|DuckDuckBot)" 1;
+}
 
 server {
     listen 80;
@@ -73,8 +80,14 @@ server {
         add_header Cache-Control "public, immutable";
     }
 
-    # SPA 路由回退：刷新 /articles/1 等路径不 404
+    # 爬虫优先读取预渲染 HTML（含完整正文与 meta）；普通访客走 SPA
     location / {
+        if ($is_seo_bot) {
+            try_files /prerender$uri/index.html /prerender$uri.html @spa;
+        }
+        try_files $uri $uri/ /index.html;
+    }
+    location @spa {
         try_files $uri $uri/ /index.html;
     }
 }

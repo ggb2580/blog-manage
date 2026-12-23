@@ -43,7 +43,8 @@ public class RssController {
         sb.append("    <atom:link href=\"").append(escapeXml(base)).append("/api/rss\" rel=\"self\" type=\"application/rss+xml\"/>\n");
 
         for (ArticleResponse a : articles) {
-            String articleUrl = base + "/articles/" + a.getId();
+            String articleUrl = base + (a.getSlug() != null && !a.getSlug().isBlank()
+                    ? "/posts/" + a.getSlug() : "/articles/" + a.getId());
             sb.append("    <item>\n");
             sb.append("      <title>").append(escapeXml(a.getTitle())).append("</title>\n");
             sb.append("      <link>").append(escapeXml(articleUrl)).append("</link>\n");

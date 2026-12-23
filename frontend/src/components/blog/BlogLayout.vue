@@ -236,14 +236,16 @@ function warmArticleFromEvent(e) {
   const anchor = target && target.closest ? target.closest('a[href]') : null
   if (!anchor) return
   const href = anchor.getAttribute('href') || ''
-  const m = /^\/articles\/([^/?#]+)$/.exec(href)
+  const m = /^\/(?:articles|posts)\/([^/?#]+)$/.exec(href)
   if (!m) return
-  const id = m[1]
-  const last = warmedArticles.get(id)
+  const key = m[1]
+  const last = warmedArticles.get(key)
   if (last && Date.now() - last < WARM_TTL) return
-  warmedArticles.set(id, Date.now())
-  preloadPathComponents(router, `/articles/${id}`)
-  Promise.allSettled([getArticleCached(id), getRelatedCached(id)])
+  warmedArticles.set(key, Date.now())
+  preloadPathComponents(router, href)
+  Promise.allSettled([getArticleCached(key).then(res => {
+    if (res?.data?.id) return getRelatedCached(res.data.id)
+  })])
 }
 onMounted(() => {
   document.addEventListener('mouseover', warmArticleFromEvent, { passive: true })

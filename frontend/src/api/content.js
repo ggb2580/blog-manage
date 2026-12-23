@@ -111,10 +111,12 @@ export function prefetchPathData(path) {
   if (path === '/archives') return getArticlesCached({ page: 1, size: 999 })
   if (path === '/categories') return Promise.allSettled([getCategoriesCached(), getArticlesCached({ page: 1, size: 999 })])
   if (path === '/tags') return Promise.allSettled([getTagsCached(), getArticlesCached({ page: 1, size: 999 })])
-  const m = /^\/articles\/([^/]+)$/.exec(path || '')
+  const m = /^\/(?:articles|posts)\/([^/]+)$/.exec(path || '')
   if (m) {
-    const id = m[1]
-    return Promise.allSettled([getArticleCached(id), getRelatedCached(id)])
+    const key = m[1]
+    return Promise.allSettled([getArticleCached(key).then(res => {
+      if (res?.data?.id) return getRelatedCached(res.data.id)
+    })])
   }
   const cm = /^\/categories\/([^/]+)$/.exec(path || '')
   if (cm) return getCategoryDetailCached(safeDecode(cm[1]))

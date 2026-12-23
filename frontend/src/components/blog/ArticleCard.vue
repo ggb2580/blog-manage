@@ -7,7 +7,7 @@
     <div class="card-body">
       <div v-if="article.categoryName" class="card-category">{{ article.categoryName }}</div>
       <h2 class="card-title">
-        <router-link :to="`/articles/${article.id}`">{{ article.title }}</router-link>
+        <router-link :to="articlePath(article)">{{ article.title }}</router-link>
       </h2>
       <p class="card-summary">{{ article.summary }}</p>
       <div class="card-footer">
@@ -21,6 +21,7 @@
 <script setup>
 import { computed } from 'vue'
 import { estimateReadingTime, stripMarkdown } from '../../utils/readingTime'
+import { articlePath } from '../../utils/articlePath'
 
 const props = defineProps({
   article: { type: Object, required: true }

@@ -18,7 +18,7 @@
           </header>
           <div v-for="item in group.articles" :key="item.id" class="archive-item">
             <span class="archive-date">{{ item.createdAt?.substring(5, 10) }}</span>
-            <router-link :to="`/articles/${item.id}`" class="archive-title">{{ item.title }}</router-link>
+            <router-link :to="articlePath(item)" class="archive-title">{{ item.title }}</router-link>
             <span class="archive-arrow" aria-hidden="true">→</span>
           </div>
         </section>
@@ -31,6 +31,7 @@ import { ref, computed, onMounted } from 'vue'
 import { getArticlesCached, peekArticles } from '../../api/content'
 import { Clock } from '@element-plus/icons-vue'
 import { useDelayedShow } from '../../composables/useDelayedShow'
+import { articlePath } from '../../utils/articlePath'
 // 命中预取缓存时首帧直接渲染归档；未命中才显示加载占位
 const initial = peekArticles({ page: 1, size: 999 })
 const articles = ref(initial?.records || [])

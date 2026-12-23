@@ -104,6 +104,22 @@ public class ArticleService {
         return toResponse(article);
     }
 
+    public ArticleResponse getPublicBySlug(String slug) {
+        Article article = articleMapper.selectOne(
+                new LambdaQueryWrapper<Article>()
+                        .eq(Article::getSlug, slug)
+                        .eq(Article::getStatus, "published")
+                        .eq(Article::getIsPublic, true)
+                        .isNull(Article::getDeletedAt)
+        );
+        if (article == null) return null;
+
+        viewCountService.incrementViewCount(article.getId());
+        article.setViewCount(viewCountService.getViewCount(article.getId()));
+
+        return toResponse(article);
+    }
+
     public ArticleNeighborsResponse getNeighbors(Long id) {
         ArticleNeighborsResponse result = new ArticleNeighborsResponse();
         Article current = articleMapper.selectOne(
@@ -117,8 +133,8 @@ public class ArticleService {
         if (current == null || current.getCreatedAt() == null) return result;
         Article prev = articleMapper.selectPrevious(id, current.getCreatedAt());
         Article next = articleMapper.selectNext(id, current.getCreatedAt());
-        if (prev != null) result.setPrevious(new ArticleNeighborsResponse.ArticleNav(prev.getId(), prev.getTitle()));
-        if (next != null) result.setNext(new ArticleNeighborsResponse.ArticleNav(next.getId(), next.getTitle()));
+        if (prev != null) result.setPrevious(new ArticleNeighborsResponse.ArticleNav(prev.getId(), prev.getTitle(), prev.getSlug()));
+        if (next != null) result.setNext(new ArticleNeighborsResponse.ArticleNav(next.getId(), next.getTitle(), next.getSlug()));
         return result;
     }
 
@@ -392,6 +408,7 @@ public class ArticleService {
         resp.setTitle(article.getTitle());
         resp.setSummary(article.getSummary());
         resp.setCoverImage(article.getCoverImage());
+        resp.setSlug(article.getSlug());
         resp.setViewCount(viewCountService.getViewCount(article.getId()));
         resp.setCreatedAt(article.getCreatedAt());
         if (article.getCategoryId() != null) {

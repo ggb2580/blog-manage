@@ -59,7 +59,7 @@
       <template v-else-if="results.length > 0">
         <p class="result-count">找到 <b>{{ results.length }}</b> 篇相关文章</p>
         <article v-for="item in results" :key="item.id" class="result-card glass">
-          <h3><router-link :to="`/articles/${item.id}`" v-html="highlight(item.title, lastKeyword)"></router-link></h3>
+          <h3><router-link :to="articlePath(item)" v-html="highlight(item.title, lastKeyword)"></router-link></h3>
           <p v-if="item.summary" class="summary" v-html="highlight(item.summary, lastKeyword)"></p>
           <div class="meta">
             <span v-if="item.categoryName" class="meta-chip">{{ item.categoryName }}</span>
@@ -84,6 +84,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { getTagsCached, peekTags, getArticlesCached, peekArticles, getSearchCached, peekSearch } from '../../api/content'
 import { useDelayedShow } from '../../composables/useDelayedShow'
 import { Search } from '@element-plus/icons-vue'
+import { articlePath } from '../../utils/articlePath'
 
 const route = useRoute()
 const router = useRouter()

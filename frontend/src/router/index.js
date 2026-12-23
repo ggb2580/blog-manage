@@ -37,6 +37,12 @@ const routes = [
         meta: { title: '文章详情' }
       },
       {
+        path: 'posts/:slug',
+        name: 'ArticleBySlug',
+        component: () => import('../views/blog/ArticleDetail.vue'),
+        meta: { title: '文章详情' }
+      },
+      {
         path: 'categories',
         name: 'Categories',
         component: () => import('../views/blog/Categories.vue'),

@@ -5,7 +5,7 @@
       <div v-else-if="articles.length === 0"><el-empty description="该分类暂无文章" /></div>
       <div v-else>
         <article v-for="item in articles" :key="item.id" class="article-card glass">
-          <h3><router-link :to="`/articles/${item.id}`">{{ item.title }}</router-link></h3>
+          <h3><router-link :to="articlePath(item)">{{ item.title }}</router-link></h3>
           <p class="summary">{{ item.summary }}</p>
           <div class="meta">
             <span>{{ item.createdAt?.substring(0, 10) }}</span>
@@ -21,6 +21,7 @@ import { ref, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { getCategoryDetailCached, peekCategoryDetail } from '../../api/content'
 import { Collection } from '@element-plus/icons-vue'
+import { articlePath } from '../../utils/articlePath'
 
 const route = useRoute()
 const slug = route.params.slug

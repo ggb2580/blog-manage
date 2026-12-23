@@ -12,10 +12,16 @@ public class ArticleNeighborsResponse {
     public static class ArticleNav {
         private Long id;
         private String title;
+        private String slug;
 
         public ArticleNav(Long id, String title) {
+            this(id, title, null);
+        }
+
+        public ArticleNav(Long id, String title, String slug) {
             this.id = id;
             this.title = title;
+            this.slug = slug;
         }
     }
 }

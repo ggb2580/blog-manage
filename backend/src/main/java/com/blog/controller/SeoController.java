@@ -30,7 +30,8 @@ public class SeoController {
                 new LambdaQueryWrapper<Article>()
                         .eq(Article::getStatus, "published")
                         .eq(Article::getIsPublic, true)
-                        .select(Article::getId, Article::getUpdatedAt)
+                        .isNull(Article::getDeletedAt)
+                        .select(Article::getId, Article::getSlug, Article::getUpdatedAt)
                         .orderByDesc(Article::getUpdatedAt)
         );
 
@@ -39,8 +40,9 @@ public class SeoController {
         xml.append("<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n");
         xml.append("  <url><loc>").append(escapeXml(base)).append("/</loc></url>\n");
         for (Article a : articles) {
-            xml.append("  <url><loc>").append(escapeXml(base)).append("/articles/")
-                    .append(a.getId()).append("</loc>");
+            String path = a.getSlug() != null && !a.getSlug().isBlank()
+                    ? "/posts/" + a.getSlug() : "/articles/" + a.getId();
+            xml.append("  <url><loc>").append(escapeXml(base)).append(path).append("</loc>");
             if (a.getUpdatedAt() != null) {
                 xml.append("<lastmod>").append(a.getUpdatedAt().format(DATE_FORMAT)).append("</lastmod>");
             }

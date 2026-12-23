@@ -35,17 +35,20 @@ public class ArticleController {
         return Result.success(articleService.getPopularArticles(Math.min(Math.max(limit, 1), 20)));
     }
 
-    @GetMapping("/{id}")
-    public Result<ArticleResponse> detail(@PathVariable Long id,
+    /** 同时支持 /api/articles/{id} 与 /api/articles/{slug} 两种公开访问方式 */
+    @GetMapping("/{idOrSlug}")
+    public Result<ArticleResponse> detail(@PathVariable String idOrSlug,
                                            HttpServletRequest request) {
-        ArticleResponse article = articleService.getPublicById(id);
+        ArticleResponse article = idOrSlug.matches("\\d+")
+                ? articleService.getPublicById(Long.valueOf(idOrSlug))
+                : articleService.getPublicBySlug(idOrSlug);
         if (article == null) {
             return Result.error(404, "文章不存在");
         }
 
         visitLogService.logVisit(
-                "/articles/" + id,
-                id,
+                article.getSlug() != null ? "/posts/" + article.getSlug() : "/articles/" + article.getId(),
+                article.getId(),
                 IpUtils.getClientIp(request),
                 request.getHeader("User-Agent"),
                 request.getHeader("Referer")
