@@ -5,12 +5,16 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.blog.common.Result;
 import com.blog.dto.ArticleRequest;
 import com.blog.dto.ArticleResponse;
+import com.blog.dto.BatchArticleRequest;
 import com.blog.entity.Article;
+import com.blog.entity.ArticleRevision;
 import com.blog.mapper.ArticleMapper;
 import com.blog.service.ArticleService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/admin/articles")
@@ -56,11 +60,40 @@ public class AdminArticleController {
 
     @PutMapping("/{id}/pin")
     public Result<Void> pin(@PathVariable Long id, @RequestParam boolean isPinned) {
-        Article article = articleMapper.selectById(id);
-        if (article == null) return Result.error(404, "文章不存在");
-        article.setIsPinned(isPinned);
-        articleMapper.updateById(article);
+        articleService.setPinned(id, isPinned);
         return Result.success();
+    }
+
+    /** 文章批量操作：批量删除(移入回收站)、置顶/取消置顶、发布/转草稿 */
+    @PostMapping("/batch")
+    public Result<Void> batch(@RequestBody BatchArticleRequest request) {
+        if (request.getIds() == null || request.getIds().isEmpty()) {
+            return Result.error(400, "请先选择文章");
+        }
+        String action = request.getAction();
+        if (!List.of("delete", "pin", "unpin", "publish", "draft").contains(action)) {
+            return Result.error(400, "不支持的批量操作");
+        }
+        for (Long id : request.getIds()) {
+            switch (action) {
+                case "delete" -> articleService.softDelete(id);
+                case "pin" -> articleService.setPinned(id, true);
+                case "unpin" -> articleService.setPinned(id, false);
+                case "publish" -> articleService.setStatus(id, "published");
+                case "draft" -> articleService.setStatus(id, "draft");
+            }
+        }
+        return Result.success();
+    }
+
+    @GetMapping("/{id}/revisions")
+    public Result<List<ArticleRevision>> revisions(@PathVariable Long id) {
+        return Result.success(articleService.getRevisions(id));
+    }
+
+    @PostMapping("/{id}/revisions/{revisionId}/restore")
+    public Result<ArticleResponse> restoreRevision(@PathVariable Long id, @PathVariable Long revisionId) {
+        return Result.success(articleService.restoreRevision(id, revisionId));
     }
 
     @GetMapping("/recycle-bin")

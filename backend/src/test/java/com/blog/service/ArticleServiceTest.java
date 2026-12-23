@@ -5,6 +5,7 @@ import com.blog.dto.ArticleResponse;
 import com.blog.entity.Article;
 import com.blog.entity.ArticleContent;
 import com.blog.mapper.ArticleMapper;
+import com.blog.mapper.ArticleRevisionMapper;
 import com.blog.mapper.ArticleTagMapper;
 import com.blog.mapper.CategoryMapper;
 import com.blog.mapper.TagMapper;
@@ -43,6 +44,8 @@ class ArticleServiceTest {
     @Mock
     private ArticleTagMapper articleTagMapper;
     @Mock
+    private ArticleRevisionMapper articleRevisionMapper;
+    @Mock
     private ArticleContentRepository articleContentRepository;
     @Mock
     private ArticleSearchService searchService;
@@ -54,7 +57,7 @@ class ArticleServiceTest {
     @BeforeEach
     void setUp() {
         service = new ArticleService(articleMapper, categoryMapper, tagMapper, articleTagMapper,
-                articleContentRepository, searchService, viewCountService);
+                articleRevisionMapper, articleContentRepository, searchService, viewCountService);
         lenient().when(viewCountService.getViewCount(anyLong())).thenReturn(0);
     }
 

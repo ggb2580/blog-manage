@@ -32,6 +32,7 @@ public class ArticleService {
     private final CategoryMapper categoryMapper;
     private final TagMapper tagMapper;
     private final ArticleTagMapper articleTagMapper;
+    private final ArticleRevisionMapper articleRevisionMapper;
     private final ArticleContentRepository articleContentRepository;
     private final ArticleSearchService searchService;
     private final ViewCountService viewCountService;
@@ -158,6 +159,7 @@ public class ArticleService {
 
         // 正文双写：MySQL 冗余（必成功，随 article 插入）+ MongoDB 主存储（失败只告警不阻断）
         saveContentToMongo(article.getId(), request.getContentMd());
+        saveRevision(article, request.getContentMd());
 
         // Save tags
         if (request.getTagIds() != null) {
@@ -195,6 +197,7 @@ public class ArticleService {
         // 正文双写：MySQL 冗余（必成功）+ MongoDB 主存储（失败只告警不阻断）
         articleMapper.updateContentMd(id, request.getContentMd());
         saveContentToMongo(id, request.getContentMd());
+        saveRevision(article, request.getContentMd());
 
         // Update tags
         articleTagMapper.delete(new LambdaQueryWrapper<ArticleTag>().eq(ArticleTag::getArticleId, id));
@@ -290,6 +293,66 @@ public class ArticleService {
                 .sorted(Comparator.comparingInt(ArticleResponse::getViewCount).reversed())
                 .limit(limit)
                 .collect(Collectors.toList());
+    }
+
+    private void saveRevision(Article article, String contentMd) {
+        try {
+            ArticleRevision rev = new ArticleRevision();
+            rev.setArticleId(article.getId());
+            rev.setTitle(article.getTitle());
+            rev.setSummary(article.getSummary());
+            rev.setContentMd(contentMd);
+            rev.setCategoryId(article.getCategoryId());
+            rev.setStatus(article.getStatus());
+            articleRevisionMapper.insert(rev);
+            articleRevisionMapper.trimRevisions(article.getId());
+        } catch (Exception e) {
+            log.warn("保存文章修订失败，articleId={}: {}", article.getId(), e.getMessage());
+        }
+    }
+
+    public List<ArticleRevision> getRevisions(Long articleId) {
+        return articleRevisionMapper.selectList(
+                new LambdaQueryWrapper<ArticleRevision>()
+                        .eq(ArticleRevision::getArticleId, articleId)
+                        .orderByDesc(ArticleRevision::getId)
+        );
+    }
+
+    @Transactional
+    public ArticleResponse restoreRevision(Long articleId, Long revisionId) {
+        ArticleRevision rev = articleRevisionMapper.selectById(revisionId);
+        Article article = articleMapper.selectById(articleId);
+        if (rev == null || article == null || !articleId.equals(rev.getArticleId())) {
+            throw new IllegalArgumentException("修订记录或文章不存在");
+        }
+        article.setTitle(rev.getTitle());
+        article.setSummary(rev.getSummary());
+        article.setCategoryId(rev.getCategoryId());
+        article.setStatus(rev.getStatus());
+        article.setContentMd(rev.getContentMd());
+        articleMapper.updateById(article);
+        saveContentToMongo(articleId, rev.getContentMd());
+        saveRevision(article, rev.getContentMd());
+        syncToSearch(article);
+        return toResponse(article);
+    }
+
+    @Transactional
+    public void setPinned(Long id, boolean pinned) {
+        Article article = articleMapper.selectById(id);
+        if (article == null) return;
+        article.setIsPinned(pinned);
+        articleMapper.updateById(article);
+    }
+
+    @Transactional
+    public void setStatus(Long id, String status) {
+        Article article = articleMapper.selectById(id);
+        if (article == null) return;
+        article.setStatus(status);
+        articleMapper.updateById(article);
+        syncToSearch(article);
     }
 
     private String resolveSlug(String input, Long articleId) {
@@ -449,6 +512,7 @@ public class ArticleService {
         if (!tagIds.isEmpty()) {
             List<Tag> tags = tagMapper.selectBatchIds(tagIds);
             resp.setTags(tags.stream().map(Tag::getName).collect(Collectors.toList()));
+            resp.setTagIds(tagIds);
         }
 
         // 正文读取：MongoDB 优先，缺失或不可用（连接异常）时回退 MySQL 冗余副本

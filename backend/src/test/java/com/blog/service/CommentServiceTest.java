@@ -36,12 +36,14 @@ class CommentServiceTest {
     private ValueOperations<String, Object> valueOperations;
     @Mock
     private MailService mailService;
+    @Mock
+    private SensitiveWordService sensitiveWordService;
 
     private CommentService service;
 
     @BeforeEach
     void setUp() {
-        service = new CommentService(commentMapper, articleMapper, redisTemplate, mailService);
+        service = new CommentService(commentMapper, articleMapper, redisTemplate, mailService, sensitiveWordService);
         lenient().when(redisTemplate.opsForValue()).thenReturn(valueOperations);
     }
 

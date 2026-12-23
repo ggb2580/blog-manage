@@ -17,6 +17,7 @@ public class ArticleResponse {
     private Long categoryId;
     private String categoryName;
     private List<String> tags;
+    private List<Long> tagIds;
     private String contentMd;
     private String contentHtml;
     private String slug;

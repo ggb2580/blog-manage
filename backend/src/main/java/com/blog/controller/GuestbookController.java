@@ -8,6 +8,7 @@ import com.blog.entity.GuestbookMessage;
 import com.blog.mapper.GuestbookMessageMapper;
 import com.blog.service.MailService;
 import com.blog.service.RateLimitService;
+import com.blog.service.SensitiveWordService;
 import com.blog.utils.IpUtils;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -24,6 +25,7 @@ public class GuestbookController {
     private final GuestbookMessageMapper guestbookMapper;
     private final RateLimitService rateLimitService;
     private final MailService mailService;
+    private final SensitiveWordService sensitiveWordService;
 
     @GetMapping
     public Result<List<GuestbookResponse>> list() {
@@ -49,6 +51,7 @@ public class GuestbookController {
         String ip = IpUtils.getClientIp(servletRequest);
         rateLimitService.check("guestbook:rate:min:", ip, 1, 60, "留言太频繁，请稍后再试");
         rateLimitService.check("guestbook:rate:hour:", ip, 10, 3600, "留言次数过多，请一小时后再试");
+        sensitiveWordService.check(request.getContent());
 
         GuestbookMessage message = new GuestbookMessage();
         message.setAuthorName(request.getAuthorName().trim());

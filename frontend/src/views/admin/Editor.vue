@@ -83,6 +83,7 @@
         </div>
       </el-form-item>
       <div class="editor-actions">
+        <el-button v-if="isEdit" @click="openRevisions">修订历史</el-button>
         <el-button @click="$router.push({ name: 'ArticleList' })">取消</el-button>
         <el-button :loading="saving" @click="save('draft')">保存草稿</el-button>
         <el-button v-if="form.status === 'scheduled'" type="warning" :loading="saving" @click="save('scheduled')">保存定时发布</el-button>
@@ -94,6 +95,27 @@
       </div>
     </el-form>
     </div>
+
+    <el-dialog v-model="revisionVisible" title="修订历史" width="620px">
+      <el-table :data="revisions" v-loading="loadingRevisions" size="small" v-if="revisions.length">
+        <el-table-column label="时间" width="165">
+          <template #default="{ row }">{{ formatDateTime(row.createdAt) }}</template>
+        </el-table-column>
+        <el-table-column prop="title" label="标题" min-width="180" show-overflow-tooltip />
+        <el-table-column label="字数" width="80" align="center">
+          <template #default="{ row }">{{ (row.contentMd || '').length }}</template>
+        </el-table-column>
+        <el-table-column label="操作" width="90">
+          <template #default="{ row }">
+            <el-button link type="primary" size="small" @click="restoreRevision(row)">回滚</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+      <el-empty v-else description="暂无修订记录" />
+      <template #footer>
+        <el-button @click="revisionVisible = false">关闭</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -106,6 +128,7 @@ import { peekCategories, getCategoriesCached, peekTags, getTagsCached } from '..
 import { peekAdminArticle, getAdminArticleCached } from '../../api/adminData'
 import { PictureFilled } from '@element-plus/icons-vue'
 import request from '../../api/request'
+import { formatDateTime } from '../../utils/datetime'
 import { useAutoSave } from '../../composables/useAutoSave'
 
 const route = useRoute()
@@ -136,7 +159,7 @@ function applyArticle(a) {
   form.summary = a.summary || ''
   form.contentMd = a.contentMd || ''
   form.categoryId = a.categoryId ?? null
-  form.tagIds = a.tags || []
+  form.tagIds = a.tagIds || []
   form.isPublic = a.isPublic !== false
   form.status = a.status || 'draft'
   form.publishAt = a.publishAt || null
@@ -213,6 +236,32 @@ async function save(status) {
 }
 
 const autoSave = useAutoSave(route.params.id || 'new', form)
+
+const revisionVisible = ref(false)
+const loadingRevisions = ref(false)
+const revisions = ref([])
+
+async function openRevisions() {
+  if (!isEdit.value) return
+  revisionVisible.value = true
+  loadingRevisions.value = true
+  try {
+    const res = await request.get(`/api/admin/articles/${route.params.id}/revisions`)
+    if (res.code === 200) revisions.value = res.data || []
+  } finally {
+    loadingRevisions.value = false
+  }
+}
+
+async function restoreRevision(rev) {
+  await ElMessageBox.confirm(`确定回滚到 ${formatDateTime(rev.createdAt)} 的版本吗？当前内容会先保存为新修订。`, '提示', { type: 'warning' })
+  const res = await request.post(`/api/admin/articles/${route.params.id}/revisions/${rev.id}/restore`)
+  if (res.code === 200) {
+    applyArticle(res.data)
+    revisionVisible.value = false
+    ElMessage.success('已回滚，记得保存或发布')
+  }
+}
 
 function timeAgo(date) {
   if (!date) return ''

@@ -75,6 +75,7 @@ INSERT IGNORE INTO site_settings (setting_key, setting_value) VALUES
 ('site_title', '个人博客'),
 ('site_description', '分享技术与生活'),
 ('icp_number', ''),
+('sensitive_words', ''),
 ('bg_type', 'gradient'),
 ('bg_colors', '["#667eea","#764ba2"]'),
 ('bg_image', ''),
@@ -167,6 +168,19 @@ CREATE TABLE IF NOT EXISTS visit_logs (
     user_agent VARCHAR(500) DEFAULT NULL,
     referer VARCHAR(500) DEFAULT NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Article revision history (支持回滚)
+CREATE TABLE IF NOT EXISTS article_revisions (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    article_id BIGINT NOT NULL,
+    title VARCHAR(200) NOT NULL,
+    summary TEXT,
+    content_md LONGTEXT,
+    category_id BIGINT DEFAULT NULL,
+    status VARCHAR(20) DEFAULT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (article_id) REFERENCES articles(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Guestbook messages (需审核)

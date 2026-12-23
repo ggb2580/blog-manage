@@ -32,6 +32,7 @@ public class CommentService {
     private final ArticleMapper articleMapper;
     private final RedisTemplate<String, Object> redisTemplate;
     private final MailService mailService;
+    private final SensitiveWordService sensitiveWordService;
 
     public List<CommentResponse> getApprovedComments(Long articleId) {
         List<Comment> all = commentMapper.selectList(
@@ -89,6 +90,7 @@ public class CommentService {
             }
         }
         checkRateLimit(ipAddress);
+        sensitiveWordService.check(request.getContent());
 
         Comment comment = new Comment();
         comment.setArticleId(articleId);
