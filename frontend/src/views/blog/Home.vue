@@ -52,6 +52,9 @@
         </div>
       </div>
     </div>
+
+    <!-- 热门文章 / 标签云 / 友链 -->
+    <DiscoverWidgets />
   </div>
 </template>
 
@@ -62,6 +65,7 @@ import { useClock } from '../../composables/useClock'
 import { useSiteStore } from '../../stores/site'
 import { useDelayedShow } from '../../composables/useDelayedShow'
 import { useCountUp } from '../../composables/useCountUp'
+import DiscoverWidgets from '../../components/blog/DiscoverWidgets.vue'
 
 const siteStore = useSiteStore()
 const { clockStr, dateStr, greeting, runDays } = useClock()
