@@ -10,10 +10,13 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.*;
 
+import jakarta.annotation.PostConstruct;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.List;
+import java.util.stream.Stream;
 
 /** 后台图片/音频素材库 */
 @Slf4j
@@ -26,6 +29,48 @@ public class AdminMediaController {
 
     @Value("${app.upload-dir:uploads/images}")
     private String uploadDir;
+
+    /** 启动时把磁盘上历史上传的文件回填到素材库，避免老文件在列表中不可见 */
+    @PostConstruct
+    public void syncExistingFiles() {
+        Path imageDir = Paths.get(uploadDir).toAbsolutePath().normalize();
+        Path parent = imageDir.getParent();
+        Path audioDir = parent != null ? parent.resolve("audio").normalize() : imageDir;
+        scanDirectory(imageDir, "image", "/uploads/images/");
+        if (!audioDir.equals(imageDir)) {
+            scanDirectory(audioDir, "audio", "/uploads/audio/");
+        }
+    }
+
+    private void scanDirectory(Path dir, String mediaType, String urlPrefix) {
+        if (!Files.isDirectory(dir)) return;
+        try (Stream<Path> paths = Files.list(dir)) {
+            List<Path> files = paths.filter(Files::isRegularFile).toList();
+            for (Path file : files) {
+                String fileName = file.getFileName().toString();
+                if (!fileName.matches("^[0-9a-fA-F-]{36}\\.[a-zA-Z0-9]+$")) continue;
+                String url = urlPrefix + fileName;
+                if (mediaAssetMapper.selectCount(new LambdaQueryWrapper<MediaAsset>()
+                        .eq(MediaAsset::getUrl, url)) > 0) continue;
+                MediaAsset asset = new MediaAsset();
+                asset.setUrl(url);
+                asset.setFileName(fileName);
+                asset.setMediaType(mediaType);
+                try {
+                    asset.setFileSize(Files.size(file));
+                } catch (IOException ignored) {
+                    // 文件大小缺失不影响素材展示
+                }
+                try {
+                    mediaAssetMapper.insert(asset);
+                } catch (Exception e) {
+                    log.warn("回填素材记录失败: {}: {}", url, e.getMessage());
+                }
+            }
+        } catch (IOException e) {
+            log.warn("扫描素材目录失败: {}: {}", dir, e.getMessage());
+        }
+    }
 
     @GetMapping
     public Result<Page<MediaAsset>> list(@RequestParam(defaultValue = "1") int page,
