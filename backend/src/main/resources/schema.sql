@@ -137,6 +137,27 @@ CREATE TABLE IF NOT EXISTS login_logs (
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Uploaded media assets (图片/音频素材库)
+CREATE TABLE IF NOT EXISTS media_assets (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    url VARCHAR(255) NOT NULL,
+    file_name VARCHAR(255) NOT NULL,
+    media_type VARCHAR(20) NOT NULL COMMENT 'image / audio',
+    file_size BIGINT DEFAULT 0,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Admin operation audit logs
+CREATE TABLE IF NOT EXISTS operation_logs (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    username VARCHAR(50) DEFAULT NULL,
+    action VARCHAR(200) NOT NULL,
+    target VARCHAR(200) DEFAULT NULL,
+    ip_address VARCHAR(45) DEFAULT NULL,
+    status INT DEFAULT 200,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- Visit logs
 CREATE TABLE IF NOT EXISTS visit_logs (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,

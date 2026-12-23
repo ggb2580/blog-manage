@@ -151,6 +151,18 @@ const routes = [
         name: 'Profile',
         component: () => import('../views/admin/Profile.vue'),
         meta: { title: '个人设置' }
+      },
+      {
+        path: 'media',
+        name: 'MediaLibrary',
+        component: () => import('../views/admin/MediaLibrary.vue'),
+        meta: { title: '素材库' }
+      },
+      {
+        path: 'operation-logs',
+        name: 'OperationLogs',
+        component: () => import('../views/admin/OperationLogs.vue'),
+        meta: { title: '操作日志' }
       }
     ]
   },

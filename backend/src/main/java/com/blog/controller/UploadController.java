@@ -1,6 +1,9 @@
 package com.blog.controller;
 
 import com.blog.common.Result;
+import com.blog.entity.MediaAsset;
+import com.blog.mapper.MediaAssetMapper;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.*;
@@ -15,8 +18,11 @@ import java.util.UUID;
 
 @Slf4j
 @RestController
+@RequiredArgsConstructor
 @RequestMapping("/api/admin/upload")
 public class UploadController {
+
+    private final MediaAssetMapper mediaAssetMapper;
 
     /** 单首音频上限 20MB */
     private static final long MAX_AUDIO_SIZE = 20L * 1024 * 1024;
@@ -55,7 +61,7 @@ public class UploadController {
             return Result.error("不支持的图片格式，支持：png, jpg, jpeg, gif, webp, bmp");
         }
 
-        return saveFile(file, ext, imagePath, "/uploads/images/", "图片");
+        return saveFile(file, ext, imagePath, "/uploads/images/", "image", "图片");
     }
 
     @PostMapping("/audio")
@@ -75,10 +81,11 @@ public class UploadController {
             return Result.error("不支持的音频格式，支持：mp3, wav, ogg, m4a, flac, aac");
         }
 
-        return saveFile(file, ext, audioPath, "/uploads/audio/", "音频");
+        return saveFile(file, ext, audioPath, "/uploads/audio/", "audio", "音频");
     }
 
-    private Result<UploadResponse> saveFile(MultipartFile file, String ext, Path dir, String urlPrefix, String label) {
+    private Result<UploadResponse> saveFile(MultipartFile file, String ext, Path dir, String urlPrefix,
+                                            String mediaType, String label) {
         String fileName = UUID.randomUUID().toString() + ext;
         try {
             Path targetPath = dir.resolve(fileName);
@@ -86,6 +93,18 @@ public class UploadController {
 
             String url = urlPrefix + fileName;
             log.info("{}上传成功: {}", label, url);
+
+            // 记录到素材库（失败不影响上传本身）
+            try {
+                MediaAsset asset = new MediaAsset();
+                asset.setUrl(url);
+                asset.setFileName(fileName);
+                asset.setMediaType(mediaType);
+                asset.setFileSize(file.getSize());
+                mediaAssetMapper.insert(asset);
+            } catch (Exception e) {
+                log.warn("素材库记录失败: {}", url, e);
+            }
 
             UploadResponse resp = new UploadResponse();
             resp.setUrl(url);
