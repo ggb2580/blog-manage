@@ -32,6 +32,45 @@
           <div class="stat-value danger">{{ stats.failedLogins }}</div>
           <div class="stat-label">失败登录</div>
         </el-card>
+        <el-card class="stat-card" v-if="analytics.uniqueVisitors !== undefined">
+          <div class="stat-icon primary"><el-icon size="24"><User /></el-icon></div>
+          <div class="stat-value primary">{{ analytics.uniqueVisitors }}</div>
+          <div class="stat-label">独立访客</div>
+        </el-card>
+      </div>
+
+      <!-- 访问趋势与排行 -->
+      <el-card class="section-card">
+        <template #header><span class="section-title">访问趋势（近 14 天）</span></template>
+        <div v-if="analytics.dailyVisits?.length" class="trend-chart">
+          <div v-for="d in analytics.dailyVisits" :key="d.day" class="trend-col" :title="`${d.day}：${d.count} 次`">
+            <span class="trend-num">{{ d.count || '' }}</span>
+            <div class="trend-track">
+              <span class="trend-bar" :style="{ height: barHeight(d.count) + '%' }"></span>
+            </div>
+            <span class="trend-day">{{ d.day.slice(5) }}</span>
+          </div>
+        </div>
+        <el-empty v-else description="暂无访问数据" />
+      </el-card>
+
+      <div class="analytics-grid">
+        <el-card class="section-card">
+          <template #header><span class="section-title">热门文章</span></template>
+          <el-table v-if="analytics.topArticles?.length" :data="analytics.topArticles" stripe size="small">
+            <el-table-column prop="title" label="标题" min-width="160" show-overflow-tooltip />
+            <el-table-column prop="views" label="访问" width="80" align="center" />
+          </el-table>
+          <el-empty v-else description="暂无数据" />
+        </el-card>
+        <el-card class="section-card">
+          <template #header><span class="section-title">来源域名</span></template>
+          <el-table v-if="analytics.topReferers?.length" :data="analytics.topReferers" stripe size="small">
+            <el-table-column prop="host" label="域名" min-width="160" show-overflow-tooltip />
+            <el-table-column prop="count" label="次数" width="80" align="center" />
+          </el-table>
+          <el-empty v-else description="暂无数据" />
+        </el-card>
       </div>
 
       <!-- Login logs -->
@@ -90,7 +129,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { peekAdminAccess, getAdminAccessCached } from '../../api/adminData'
 import { useDelayedShow } from '../../composables/useDelayedShow'
-import { View, TopRight, UserFilled, Warning } from '@element-plus/icons-vue'
+import { View, TopRight, UserFilled, Warning, User } from '@element-plus/icons-vue'
 import { formatDateTime } from '../../utils/datetime'
 
 // 路由守卫/菜单悬停已预取访问数据时用缓存首帧直接渲染
@@ -102,6 +141,19 @@ const ready = ref(!!(cachedStats && cachedLogin && cachedVisit))
 const loading = ref(!ready.value)
 const showLoading = useDelayedShow(computed(() => loading.value))
 const stats = ref(cachedStats || {})
+const analytics = ref({})
+
+const maxDaily = computed(() => Math.max(1, ...(analytics.value.dailyVisits || []).map(d => Number(d.count) || 0)))
+function barHeight(count) {
+  return Math.max(3, Math.round(((Number(count) || 0) / maxDaily.value) * 100))
+}
+
+async function loadAnalytics() {
+  try {
+    const res = await getAdminAccessCached('analytics')
+    if (res.code === 200) analytics.value = res.data || {}
+  } catch { /* ignore */ }
+}
 
 const loginLogs = ref(cachedLogin?.records || [])
 const loginLoading = ref(false)
@@ -163,6 +215,7 @@ async function loadVisitLogs() {
 }
 
 onMounted(async () => {
+  loadAnalytics()
   if (ready.value) return
   try {
     await Promise.allSettled([loadStats(), loadLoginLogs(), loadVisitLogs()])
@@ -195,4 +248,39 @@ onMounted(async () => {
 .section-card { margin-bottom: 20px; border-radius: 16px; }
 .section-card :deep(.el-card__header) { padding: 15px 24px; }
 .section-title { font-weight: 600; font-size: 14px; letter-spacing: -0.005em; color: var(--color-text-primary); }
+
+.trend-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  height: 180px;
+  padding: 10px 8px 0;
+}
+.trend-col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  height: 100%;
+}
+.trend-num { font-size: 11px; color: var(--color-text-tertiary); height: 16px; }
+.trend-track {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.trend-bar {
+  width: 100%;
+  max-width: 34px;
+  border-radius: 6px 6px 2px 2px;
+  background: linear-gradient(180deg, #4f8dff, #7c5cff);
+  transition: height 0.3s ease;
+}
+.trend-day { font-size: 11px; color: var(--color-text-tertiary); white-space: nowrap; }
+.analytics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 900px) { .analytics-grid { grid-template-columns: 1fr; } }
 </style>

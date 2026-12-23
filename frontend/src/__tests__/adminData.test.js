@@ -44,9 +44,15 @@ describe('admin data cache', () => {
     expect(request.get).toHaveBeenCalledTimes(2)
   })
 
-  it('prefetches access page stats and both logs in parallel', async () => {
+  it('prefetches access page stats, analytics and both logs in parallel', async () => {
     request.get.mockResolvedValue({ code: 200, data: {} })
     await prefetchAdminPathData(adminPath('/access'))
-    expect(request.get).toHaveBeenCalledTimes(3)
+    expect(request.get).toHaveBeenCalledTimes(4)
+    expect(request.get.mock.calls.map(c => c[0])).toEqual([
+      '/api/admin/access/stats',
+      '/api/admin/access/analytics',
+      '/api/admin/access/login-logs',
+      '/api/admin/access/visit-logs'
+    ])
   })
 })

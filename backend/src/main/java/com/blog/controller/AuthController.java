@@ -4,6 +4,9 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.blog.common.Result;
 import com.blog.dto.LoginRequest;
 import com.blog.dto.LoginResponse;
+import com.blog.dto.PasswordChangeRequest;
+import com.blog.dto.ProfileRequest;
+import com.blog.dto.UserProfileResponse;
 import com.blog.entity.LoginLog;
 import com.blog.entity.User;
 import com.blog.mapper.LoginLogMapper;
@@ -14,6 +17,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
@@ -86,6 +90,48 @@ public class AuthController {
         loginLogMapper.insert(log);
 
         return Result.success(new LoginResponse(token, userInfo));
+    }
+
+    @GetMapping("/profile")
+    public Result<UserProfileResponse> profile(@AuthenticationPrincipal Long userId) {
+        User user = userMapper.selectById(userId);
+        if (user == null) return Result.error(404, "用户不存在");
+        UserProfileResponse resp = new UserProfileResponse();
+        resp.setId(user.getId());
+        resp.setUsername(user.getUsername());
+        resp.setNickname(user.getNickname());
+        resp.setAvatar(user.getAvatar());
+        resp.setBio(user.getBio());
+        resp.setRole(user.getRole());
+        return Result.success(resp);
+    }
+
+    @PutMapping("/profile")
+    public Result<UserProfileResponse> updateProfile(@AuthenticationPrincipal Long userId,
+                                                      @Valid @RequestBody ProfileRequest request) {
+        User user = userMapper.selectById(userId);
+        if (user == null) return Result.error(404, "用户不存在");
+        user.setNickname(request.getNickname());
+        user.setAvatar(request.getAvatar());
+        user.setBio(request.getBio());
+        userMapper.updateById(user);
+        return profile(userId);
+    }
+
+    @PutMapping("/password")
+    public Result<Void> changePassword(@AuthenticationPrincipal Long userId,
+                                       @Valid @RequestBody PasswordChangeRequest request) {
+        User user = userMapper.selectById(userId);
+        if (user == null) return Result.error(404, "用户不存在");
+        if (!passwordEncoder.matches(request.getOldPassword(), user.getPasswordHash())) {
+            return Result.error(400, "原密码不正确");
+        }
+        if (passwordEncoder.matches(request.getNewPassword(), user.getPasswordHash())) {
+            return Result.error(400, "新密码不能与原密码相同");
+        }
+        user.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
+        userMapper.updateById(user);
+        return Result.success();
     }
 
     private void recordFailure(String ip) {

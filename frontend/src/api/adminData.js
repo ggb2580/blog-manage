@@ -68,14 +68,15 @@ export function getAdminCommentsCached(params = {}) {
 
 /* ---------------- 访问数据 ---------------- */
 export function adminAccessKey(kind, params = {}) {
-  if (kind === 'stats') return 'admin:access:stats'
+  if (kind === 'stats' || kind === 'analytics') return 'admin:access:' + kind
   return `admin:access:${kind}:` + paramKey({ page: 1, size: 20, ...params })
 }
 export function peekAdminAccess(kind, params = {}) {
   return peekCache(adminAccessKey(kind, params), ADMIN_TTL)
 }
 export function getAdminAccessCached(kind, params = {}) {
-  const q = kind === 'stats' ? undefined : { page: 1, size: 20, ...params }
+  const noParams = kind === 'stats' || kind === 'analytics'
+  const q = noParams ? undefined : { page: 1, size: 20, ...params }
   return cachedLoad(
     adminAccessKey(kind, params),
     () => request.get(`/api/admin/access/${kind}`, q ? { params: q } : undefined),
@@ -114,6 +115,7 @@ export function prefetchAdminPathData(path) {
   } else if (p === '/access') {
     tasks.push(
       getAdminAccessCached('stats'),
+      getAdminAccessCached('analytics'),
       getAdminAccessCached('login-logs', { page: 1, size: 20 }),
       getAdminAccessCached('visit-logs', { page: 1, size: 20 })
     )

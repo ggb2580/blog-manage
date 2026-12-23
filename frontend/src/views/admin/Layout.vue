@@ -51,6 +51,10 @@
             <el-icon><Setting /></el-icon>
             <span>系统设置</span>
           </el-menu-item>
+          <el-menu-item :index="adminPath('/profile')" @mouseenter="warm(adminPath('/profile'))" @focus="warm(adminPath('/profile'))">
+            <el-icon><UserFilled /></el-icon>
+            <span>个人设置</span>
+          </el-menu-item>
         </el-menu>
       </div>
 
@@ -98,7 +102,7 @@ import { useDarkMode } from '../../composables/useDarkMode'
 import { preloadPathComponents, preloadAdminRoutes } from '../../router/preload'
 import { prefetchAdminPathData } from '../../api/adminData'
 import { ADMIN_ROOT, LOGIN_PATH, adminPath, adminSubPath } from '../../router/adminPath'
-import { DataBoard, Document, Collection, PriceTag, ChatLineSquare, TrendCharts, Setting, Back, SwitchButton } from '@element-plus/icons-vue'
+import { DataBoard, Document, Collection, PriceTag, ChatLineSquare, TrendCharts, Setting, Back, SwitchButton, UserFilled } from '@element-plus/icons-vue'
 
 const route = useRoute()
 const router = useRouter()
