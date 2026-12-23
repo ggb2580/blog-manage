@@ -33,8 +33,10 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET,
                         "/api/articles/**", "/api/categories/**", "/api/tags/**",
                         "/api/search/**", "/api/stats/**", "/api/site-settings/**",
+                        "/api/guestbook", "/api/friend-links",
                         "/api/rss", "/sitemap.xml", "/robots.txt", "/uploads/**").permitAll()
-                .requestMatchers(HttpMethod.POST, "/api/articles/*/comments", "/api/articles/*/reactions/**").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/articles/*/comments", "/api/articles/*/reactions/**",
+                        "/api/guestbook", "/api/friend-links").permitAll()
                 .requestMatchers("/api/admin/**").authenticated()
                 // 白名单之外一律拒绝，避免新增内部接口被意外暴露到公网
                 .anyRequest().denyAll()

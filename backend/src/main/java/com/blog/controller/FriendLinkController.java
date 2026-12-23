@@ -1,0 +1,54 @@
+package com.blog.controller;
+
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.blog.common.Result;
+import com.blog.dto.FriendLinkApplyRequest;
+import com.blog.entity.FriendLink;
+import com.blog.mapper.FriendLinkMapper;
+import com.blog.service.MailService;
+import com.blog.service.RateLimitService;
+import com.blog.utils.IpUtils;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequiredArgsConstructor
+@RequestMapping("/api/friend-links")
+public class FriendLinkController {
+
+    private final FriendLinkMapper friendLinkMapper;
+    private final RateLimitService rateLimitService;
+    private final MailService mailService;
+
+    @GetMapping
+    public Result<List<FriendLink>> list() {
+        return Result.success(friendLinkMapper.selectList(
+                new LambdaQueryWrapper<FriendLink>()
+                        .eq(FriendLink::getStatus, "approved")
+                        .orderByAsc(FriendLink::getId)
+        ));
+    }
+
+    @PostMapping
+    public Result<Void> apply(@Valid @RequestBody FriendLinkApplyRequest request,
+                              HttpServletRequest servletRequest) {
+        String ip = IpUtils.getClientIp(servletRequest);
+        rateLimitService.check("friendlink:rate:hour:", ip, 3, 3600, "友链申请太频繁，请稍后再试");
+
+        FriendLink link = new FriendLink();
+        link.setName(request.getName().trim());
+        link.setUrl(request.getUrl().trim());
+        link.setDescription(request.getDescription() == null ? null : request.getDescription().trim());
+        link.setStatus("pending");
+        friendLinkMapper.insert(link);
+
+        mailService.notifyAdmin("博客收到友链申请",
+                link.getName() + " (" + link.getUrl() + ")\n" + (link.getDescription() == null ? "" : link.getDescription())
+                        + "\n\n请到后台「友链管理」审核。");
+        return Result.success();
+    }
+}

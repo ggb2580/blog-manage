@@ -46,6 +46,8 @@
         <li><router-link to="/tags" :class="{ active: $route.path.startsWith('/tags') }" @mouseenter="warm('/tags')" @focus="warm('/tags')">标签</router-link></li>
         <li><router-link to="/archives" :class="{ active: $route.path === '/archives' }" @mouseenter="warm('/archives')" @focus="warm('/archives')">归档</router-link></li>
         <li><router-link to="/about" :class="{ active: $route.path === '/about' }" @mouseenter="warm('/about')" @focus="warm('/about')">关于</router-link></li>
+        <li><router-link to="/guestbook" :class="{ active: $route.path === '/guestbook' }" @mouseenter="warm('/guestbook')" @focus="warm('/guestbook')">留言板</router-link></li>
+        <li><router-link to="/links" :class="{ active: $route.path === '/links' }" @mouseenter="warm('/links')" @focus="warm('/links')">友链</router-link></li>
         <li><router-link to="/search" :class="{ active: $route.path === '/search' }" @mouseenter="warm('/search')" @focus="warm('/search')">搜索</router-link></li>
       </ul>
       <div class="nav-actions">

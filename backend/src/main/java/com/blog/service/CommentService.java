@@ -31,6 +31,7 @@ public class CommentService {
     private final CommentMapper commentMapper;
     private final ArticleMapper articleMapper;
     private final RedisTemplate<String, Object> redisTemplate;
+    private final MailService mailService;
 
     public List<CommentResponse> getApprovedComments(Long articleId) {
         List<Comment> all = commentMapper.selectList(
@@ -100,6 +101,9 @@ public class CommentService {
         comment.setStatus("pending");
         comment.setIpAddress(ipAddress);
         commentMapper.insert(comment);
+        mailService.notifyAdmin("博客有新评论待审核",
+                article.getTitle() + "\n" + comment.getAuthorName() + "：" + comment.getContent()
+                        + "\n\n请到后台「评论管理」审核。");
         return toPublicDto(comment);
     }
 
@@ -146,6 +150,15 @@ public class CommentService {
         if (c != null) {
             c.setStatus("approved");
             commentMapper.updateById(c);
+            // 审核通过后，若有被回复人邮箱则发送回复通知
+            if (c.getParentId() != null) {
+                Comment parent = commentMapper.selectById(c.getParentId());
+                if (parent != null && parent.getAuthorEmail() != null && !parent.getAuthorEmail().isBlank()) {
+                    mailService.send(parent.getAuthorEmail(), "有人在博客回复了你的评论",
+                            parent.getAuthorName() + "，你好：\n\n" + c.getAuthorName() + " 回复了你："
+                                    + c.getContent() + "\n\n原文：" + parent.getContent());
+                }
+            }
         }
     }
 

@@ -77,6 +77,18 @@ const routes = [
         name: 'Search',
         component: () => import('../views/blog/Search.vue'),
         meta: { title: '搜索' }
+      },
+      {
+        path: 'guestbook',
+        name: 'Guestbook',
+        component: () => import('../views/blog/Guestbook.vue'),
+        meta: { title: '留言板' }
+      },
+      {
+        path: 'links',
+        name: 'Links',
+        component: () => import('../views/blog/Links.vue'),
+        meta: { title: '友情链接' }
       }
     ]
   },
@@ -163,6 +175,18 @@ const routes = [
         name: 'OperationLogs',
         component: () => import('../views/admin/OperationLogs.vue'),
         meta: { title: '操作日志' }
+      },
+      {
+        path: 'guestbook',
+        name: 'AdminGuestbook',
+        component: () => import('../views/admin/GuestbookManage.vue'),
+        meta: { title: '留言板' }
+      },
+      {
+        path: 'friend-links',
+        name: 'AdminFriendLinks',
+        component: () => import('../views/admin/FriendLinkManage.vue'),
+        meta: { title: '友链管理' }
       }
     ]
   },

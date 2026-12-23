@@ -20,7 +20,10 @@
               <div class="comment-body">
                 <div class="comment-author">{{ r.authorName }}</div>
                 <div class="comment-text">{{ r.content }}</div>
-                <span class="comment-time">{{ r.createdAt?.substring(0, 10) }}</span>
+                <div class="comment-actions">
+                  <span class="comment-time">{{ r.createdAt?.substring(0, 10) }}</span>
+                  <button class="reply-btn" @click="replyTo(r, c.id)">回复</button>
+                </div>
               </div>
             </div>
           </div>
@@ -59,6 +62,7 @@ const comments = ref([])
 const total = ref(0)
 const submitting = ref(false)
 const replyTarget = ref(null)
+const replyRootId = ref(null)
 
 const form = reactive({
   authorName: '',
@@ -74,28 +78,35 @@ async function loadComments() {
   }
 }
 
-function replyTo(c) {
+function replyTo(c, rootId = null) {
   replyTarget.value = c
+  replyRootId.value = rootId
 }
 
 function cancelReply() {
   replyTarget.value = null
+  replyRootId.value = null
 }
 
 async function submitComment() {
   if (!form.authorName.trim() || !form.content.trim()) return
   submitting.value = true
   try {
+    const target = replyTarget.value
+    const content = form.content.trim()
     const data = {
       authorName: form.authorName.trim(),
       authorEmail: form.authorEmail.trim(),
-      content: form.content.trim(),
-      parentId: replyTarget.value?.id || null
+      content: target && replyRootId.value && !content.startsWith('@')
+        ? `@${target.authorName} ${content}`
+        : content,
+      parentId: replyRootId.value || target?.id || null
     }
     const res = await createComment(props.articleId, data)
     if (res.code === 200) {
       form.content = ''
       replyTarget.value = null
+      replyRootId.value = null
       ElMessage.success('评论已提交，审核通过后显示')
       await loadComments()
     }

@@ -1,0 +1,60 @@
+package com.blog.controller;
+
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.blog.common.Result;
+import com.blog.dto.FriendLinkApplyRequest;
+import com.blog.entity.FriendLink;
+import com.blog.mapper.FriendLinkMapper;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequiredArgsConstructor
+@RequestMapping("/api/admin/friend-links")
+public class AdminFriendLinkController {
+
+    private final FriendLinkMapper friendLinkMapper;
+
+    @GetMapping
+    public Result<Page<FriendLink>> list(@RequestParam(defaultValue = "1") int page,
+                                         @RequestParam(defaultValue = "20") int size,
+                                         @RequestParam(required = false) String status) {
+        return Result.success(friendLinkMapper.selectPage(
+                new Page<>(page, size),
+                new LambdaQueryWrapper<FriendLink>()
+                        .eq(status != null && !status.isEmpty(), FriendLink::getStatus, status)
+                        .orderByDesc(FriendLink::getCreatedAt)
+        ));
+    }
+
+    @PostMapping
+    public Result<FriendLink> create(@Valid @RequestBody FriendLinkApplyRequest request) {
+        FriendLink link = new FriendLink();
+        link.setName(request.getName().trim());
+        link.setUrl(request.getUrl().trim());
+        link.setDescription(request.getDescription() == null ? null : request.getDescription().trim());
+        link.setStatus("approved");
+        friendLinkMapper.insert(link);
+        return Result.success(link);
+    }
+
+    @PutMapping("/{id}/status")
+    public Result<Void> updateStatus(@PathVariable Long id, @RequestParam String status) {
+        if (!"approved".equals(status) && !"rejected".equals(status) && !"pending".equals(status)) {
+            return Result.error(400, "无效的状态");
+        }
+        FriendLink link = friendLinkMapper.selectById(id);
+        if (link == null) return Result.error(404, "友链不存在");
+        link.setStatus(status);
+        friendLinkMapper.updateById(link);
+        return Result.success();
+    }
+
+    @DeleteMapping("/{id}")
+    public Result<Void> delete(@PathVariable Long id) {
+        friendLinkMapper.deleteById(id);
+        return Result.success();
+    }
+}

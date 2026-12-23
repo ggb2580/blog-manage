@@ -42,6 +42,14 @@
             <el-icon><ChatLineSquare /></el-icon>
             <span>评论管理</span>
           </el-menu-item>
+          <el-menu-item :index="adminPath('/guestbook')" @mouseenter="warm(adminPath('/guestbook'))" @focus="warm(adminPath('/guestbook'))">
+            <el-icon><ChatDotSquare /></el-icon>
+            <span>留言板</span>
+          </el-menu-item>
+          <el-menu-item :index="adminPath('/friend-links')" @mouseenter="warm(adminPath('/friend-links'))" @focus="warm(adminPath('/friend-links'))">
+            <el-icon><Link /></el-icon>
+            <span>友链管理</span>
+          </el-menu-item>
           <div class="nav-caption nav-caption--inner">系统</div>
           <el-menu-item :index="adminPath('/access')" @mouseenter="warm(adminPath('/access'))" @focus="warm(adminPath('/access'))">
             <el-icon><TrendCharts /></el-icon>
@@ -110,7 +118,7 @@ import { useDarkMode } from '../../composables/useDarkMode'
 import { preloadPathComponents, preloadAdminRoutes } from '../../router/preload'
 import { prefetchAdminPathData } from '../../api/adminData'
 import { ADMIN_ROOT, LOGIN_PATH, adminPath, adminSubPath } from '../../router/adminPath'
-import { DataBoard, Document, Collection, PriceTag, ChatLineSquare, TrendCharts, Setting, Back, SwitchButton, UserFilled, PictureFilled, EditPen } from '@element-plus/icons-vue'
+import { DataBoard, Document, Collection, PriceTag, ChatLineSquare, TrendCharts, Setting, Back, SwitchButton, UserFilled, PictureFilled, EditPen, ChatDotSquare, Link } from '@element-plus/icons-vue'
 
 const route = useRoute()
 const router = useRouter()
