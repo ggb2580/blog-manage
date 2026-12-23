@@ -215,6 +215,7 @@ onMounted(loadComments)
 }
 .form-input {
   flex: 1;
+  min-width: 0;
   padding: 8px 12px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
@@ -267,4 +268,7 @@ onMounted(loadComments)
 }
 .submit-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .submit-btn:hover:not(:disabled) { opacity: 0.9; }
+@media (max-width: 768px) {
+  .form-row { flex-direction: column; }
+}
 </style>
