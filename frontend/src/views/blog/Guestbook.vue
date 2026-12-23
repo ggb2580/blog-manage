@@ -79,7 +79,9 @@ onMounted(load)
 </script>
 
 <style scoped>
-.page-container { max-width: 820px; margin: 0 auto; padding: var(--spacing-xl) 20px 60px; }
+/* 在 flex-column 的 .main-content 内不能用 margin:0 auto + max-width，
+   否则 flex item 会按内容宽度收缩成窄条；显式 width:100% 与其他前台页面同宽 */
+.page-container { width: 100%; max-width: 1152px; margin: 0 auto; padding: var(--spacing-xl) 0 0; }
 .page-head { margin-bottom: var(--spacing-lg); }
 .page-title { font-size: var(--font-size-2xl); font-weight: 600; color: var(--color-text-primary); margin: 0 0 6px; }
 .page-sub { font-size: var(--font-size-sm); color: var(--color-text-tertiary); margin: 0; }
@@ -91,8 +93,7 @@ onMounted(load)
   margin-bottom: var(--spacing-lg);
 }
 .card-title { font-size: var(--font-size-base); font-weight: 600; color: var(--color-text-primary); margin: 0 0 16px; }
-.form-row { display: flex; gap: 12px; margin-bottom: 12px; }
-.form-row .form-input { flex: 1; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
 .form-input, .form-textarea {
   width: 100%;
   box-sizing: border-box;
@@ -117,7 +118,7 @@ onMounted(load)
   cursor: pointer;
 }
 .submit-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-.message-list { display: flex; flex-direction: column; gap: 18px; }
+.message-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 24px; }
 .message-item { display: flex; gap: 12px; }
 .avatar {
   width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0;
@@ -131,5 +132,8 @@ onMounted(load)
 .time { font-size: var(--font-size-xs); color: var(--color-text-tertiary); }
 .content { margin: 0; font-size: var(--font-size-sm); line-height: 1.7; color: var(--color-text-secondary); white-space: pre-wrap; }
 .empty { text-align: center; color: var(--color-text-tertiary); font-size: var(--font-size-sm); padding: 24px 0; margin: 0; }
-@media (max-width: 640px) { .form-row { flex-direction: column; } }
+@media (max-width: 768px) {
+  .form-row { grid-template-columns: 1fr; }
+  .message-list { grid-template-columns: 1fr; }
+}
 </style>

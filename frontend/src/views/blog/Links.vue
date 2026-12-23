@@ -68,11 +68,13 @@ onMounted(load)
 </script>
 
 <style scoped>
-.page-container { max-width: 820px; margin: 0 auto; padding: var(--spacing-xl) 20px 60px; }
+/* 在 flex-column 的 .main-content 内不能用 margin:0 auto + max-width，
+   否则 flex item 会按内容宽度收缩成窄条；显式 width:100% 与其他前台页面同宽 */
+.page-container { width: 100%; max-width: 1152px; margin: 0 auto; padding: var(--spacing-xl) 0 0; }
 .page-head { margin-bottom: var(--spacing-lg); }
 .page-title { font-size: var(--font-size-2xl); font-weight: 600; color: var(--color-text-primary); margin: 0 0 6px; }
 .page-sub { font-size: var(--font-size-sm); color: var(--color-text-tertiary); margin: 0; }
-.link-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; margin-bottom: var(--spacing-lg); }
+.link-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; margin-bottom: var(--spacing-lg); }
 .link-card {
   display: block; padding: 18px; border-radius: 14px;
   border: 1px solid var(--color-border);
@@ -86,20 +88,20 @@ onMounted(load)
 .empty-card { text-align: center; padding: 32px; border: 1px dashed var(--color-border); border-radius: 14px; color: var(--color-text-tertiary); font-size: var(--font-size-sm); }
 .card { background: var(--color-bg-card); border: 1px solid var(--color-border); border-radius: 16px; padding: 24px; }
 .card-title { font-size: var(--font-size-base); font-weight: 600; color: var(--color-text-primary); margin: 0 0 16px; }
-.form-row { display: flex; gap: 12px; margin-bottom: 12px; }
-.form-row .form-input { flex: 1; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .form-input {
   width: 100%; box-sizing: border-box; padding: 10px 14px; margin-bottom: 12px;
   border: 1px solid var(--color-border); border-radius: 10px;
   background: var(--color-bg-secondary); color: var(--color-text-primary);
   font-size: var(--font-size-sm); outline: none;
 }
+.form-row .form-input { margin-bottom: 0; }
 .form-input:focus { border-color: var(--color-primary); }
-.form-actions { display: flex; justify-content: flex-end; margin-top: 4px; }
+.form-actions { display: flex; justify-content: flex-end; margin-top: 12px; }
 .submit-btn {
   padding: 9px 22px; border: none; border-radius: 10px;
   background: var(--color-primary); color: #fff; font-size: var(--font-size-sm); cursor: pointer;
 }
 .submit-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-@media (max-width: 640px) { .form-row { flex-direction: column; } }
+@media (max-width: 768px) { .form-row { grid-template-columns: 1fr; } }
 </style>
