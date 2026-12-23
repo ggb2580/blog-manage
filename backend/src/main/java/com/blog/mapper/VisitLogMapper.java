@@ -13,7 +13,7 @@ public interface VisitLogMapper extends BaseMapper<VisitLog> {
 
     @Select("SELECT DATE_FORMAT(created_at, '%Y-%m-%d') AS day, COUNT(*) AS count "
             + "FROM visit_logs WHERE created_at >= DATE_SUB(CURDATE(), INTERVAL 13 DAY) "
-            + "GROUP BY DATE(created_at) ORDER BY day")
+            + "GROUP BY day ORDER BY day")
     List<Map<String, Object>> selectDailyVisits();
 
     @Select("SELECT article_id, COUNT(*) AS views FROM visit_logs "
