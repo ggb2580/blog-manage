@@ -1,5 +1,8 @@
 <template>
   <div class="detail-container" :class="{ 'with-toc': showToc }">
+      <!-- 阅读进度条 -->
+      <div v-if="article" class="read-progress" :style="{ width: readProgress + '%' }" aria-hidden="true"></div>
+
       <div v-if="loading" class="loading">加载中...</div>
       <template v-else-if="article">
         <div class="detail-layout">
@@ -27,12 +30,18 @@
                 <span v-if="article.categoryName" class="category-tag">{{ article.categoryName }}</span>
                 <span><el-icon style="vertical-align: middle; margin-right: 4px;"><View /></el-icon>{{ article.viewCount }} 阅读</span>
                 <span>{{ readingTime }} 分钟阅读</span>
+                <span v-if="wordCount">共 {{ wordCount }} 字</span>
               </div>
-              <div v-if="renderedContent" class="article-content" v-html="renderedContent"></div>
+              <div v-if="renderedContent" class="article-content" v-html="renderedContent" @click="handleContentClick"></div>
               <div v-else class="article-empty">
                 <el-icon :size="40"><Document /></el-icon>
                 <p>这篇文章暂时没有正文内容</p>
                 <span>作者可能还在整理中，先看看其他文章吧</span>
+              </div>
+              <div v-if="renderedContent" class="article-copyright">
+                <div class="copyright-title">版权声明</div>
+                <p>本文由 <b>{{ siteStore.siteTitle || '个人博客' }}</b> 原创，转载请注明出处：</p>
+                <p class="copyright-link">{{ canonicalUrl }}</p>
               </div>
             </article>
 
@@ -65,6 +74,12 @@
         </div>
       </template>
       <el-empty v-else description="文章不存在" />
+
+      <!-- 正文图片灯箱 -->
+      <div v-if="lightboxSrc" class="image-lightbox" role="dialog" aria-label="图片预览" @click="lightboxSrc = ''">
+        <img :src="lightboxSrc" alt="预览图片" @click.stop />
+        <span class="lightbox-hint">点击空白处或按 Esc 关闭</span>
+      </div>
     </div>
 </template>
 
@@ -161,10 +176,53 @@ const readingTime = computed(() => {
   return estimateReadingTime(text)
 })
 
+const wordCount = computed(() => {
+  if (!article.value?.contentMd) return 0
+  return stripMarkdown(article.value.contentMd).replace(/\s/g, '').length
+})
+
+const canonicalUrl = computed(() =>
+  article.value ? `${window.location.origin}/articles/${article.value.id}` : ''
+)
+
 const renderedContent = computed(() => {
   if (!article.value?.contentMd) return ''
+  // 给代码块注入一键复制按钮（高亮后的代码文本直接从 code 元素读取，避免二次转义）
   return marked(article.value.contentMd, { breaks: true })
+    .replace(/<pre>/g, '<div class="code-block"><button class="copy-code-btn" type="button">复制</button><pre>')
+    .replace(/<\/pre>/g, '</pre></div>')
 })
+
+const readProgress = ref(0)
+const lightboxSrc = ref('')
+
+function updateReadProgress() {
+  const max = document.documentElement.scrollHeight - window.innerHeight
+  readProgress.value = max > 0 ? Math.min(100, Math.max(0, Math.round((window.scrollY / max) * 100))) : 0
+}
+
+async function handleContentClick(e) {
+  const el = e.target instanceof Element ? e.target : null
+  if (!el) return
+  const copyBtn = el.closest('.copy-code-btn')
+  if (copyBtn) {
+    const code = copyBtn.closest('.code-block')?.querySelector('code')?.textContent || ''
+    try {
+      await navigator.clipboard.writeText(code)
+      copyBtn.textContent = '已复制'
+      setTimeout(() => { copyBtn.textContent = '复制' }, 1800)
+    } catch {
+      ElMessage.error('复制失败，请手动选中复制')
+    }
+    return
+  }
+  const img = el.closest('.article-content img')
+  if (img) lightboxSrc.value = img.src
+}
+
+function handleKeydown(e) {
+  if (e.key === 'Escape') lightboxSrc.value = ''
+}
 
 // 从 markdown 中提取标题用于目录
 const headings = computed(() => {
@@ -227,10 +285,15 @@ async function loadArticle() {
 onMounted(() => {
   applyArticleSeo()
   loadArticle()
+  updateReadProgress()
   window.addEventListener('resize', handleResize)
+  window.addEventListener('scroll', updateReadProgress, { passive: true })
+  window.addEventListener('keydown', handleKeydown)
 })
 onBeforeUnmount(() => {
   window.removeEventListener('resize', handleResize)
+  window.removeEventListener('scroll', updateReadProgress)
+  window.removeEventListener('keydown', handleKeydown)
 })
 
 watch(() => route.params.id, (newId) => {
@@ -537,4 +600,88 @@ watch(() => route.params.id, (newId) => {
   font-size: var(--font-size-xs);
   color: var(--color-text-tertiary);
 }
+
+/* 阅读进度条 */
+.read-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 3px;
+  z-index: 200;
+  background: linear-gradient(90deg, #4f8dff, #7c5cff);
+  border-radius: 0 3px 3px 0;
+  pointer-events: none;
+  transition: width 0.08s linear;
+}
+
+/* 代码块一键复制 */
+.article-content :deep(.code-block) { position: relative; }
+.article-content :deep(.copy-code-btn) {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 3px 10px;
+  border: 1px solid rgba(128, 128, 128, 0.28);
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.85);
+  color: #444;
+  font-family: inherit;
+  font-size: 0.72rem;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.2s, background 0.2s;
+  z-index: 1;
+}
+.article-content :deep(.code-block:hover .copy-code-btn),
+.article-content :deep(.copy-code-btn:focus-visible) { opacity: 1; }
+.article-content :deep(.copy-code-btn:hover) { background: #fff; }
+[data-theme='dark'] .article-content :deep(.copy-code-btn) {
+  background: rgba(40, 42, 52, 0.9);
+  color: #ddd;
+}
+
+/* 正文图片点击放大 */
+.article-content :deep(img) { cursor: zoom-in; }
+.image-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(0, 0, 0, 0.86);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px;
+  cursor: zoom-out;
+}
+.image-lightbox img {
+  max-width: 92vw;
+  max-height: 86vh;
+  object-fit: contain;
+  border-radius: 8px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  cursor: default;
+}
+.lightbox-hint { color: rgba(255, 255, 255, 0.7); font-size: 0.78rem; }
+
+/* 版权声明 */
+.article-copyright {
+  margin-top: var(--spacing-xl);
+  padding: 14px 18px;
+  border-radius: var(--radius-md);
+  background: var(--color-bg-elevated);
+  border-left: 3px solid var(--color-primary);
+  font-size: var(--font-size-xs);
+  line-height: 1.7;
+  color: var(--color-text-tertiary);
+}
+.copyright-title {
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  margin-bottom: 4px;
+}
+.article-copyright p { margin: 0; }
+.article-copyright b { color: var(--color-text-secondary); }
+.copyright-link { word-break: break-all; }
 </style>

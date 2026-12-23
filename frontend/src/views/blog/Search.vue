@@ -27,6 +27,18 @@
       >{{ loading ? '搜索中…' : '搜索' }}</button>
     </div>
 
+    <div v-if="histories.length" class="history-row">
+      <span class="hot-label">搜索历史</span>
+      <button
+        v-for="h in histories"
+        :key="h"
+        class="hot-chip"
+        type="button"
+        @click="keyword = h; doSearch()"
+      >{{ h }}</button>
+      <button class="history-clear" type="button" @click="clearHistory">清空</button>
+    </div>
+
     <div v-if="hotTags.length" class="hot-tags">
       <span class="hot-label">热门标签</span>
       <button
@@ -47,8 +59,8 @@
       <template v-else-if="results.length > 0">
         <p class="result-count">找到 <b>{{ results.length }}</b> 篇相关文章</p>
         <article v-for="item in results" :key="item.id" class="result-card glass">
-          <h3><router-link :to="`/articles/${item.id}`">{{ item.title }}</router-link></h3>
-          <p v-if="item.summary" class="summary">{{ item.summary }}</p>
+          <h3><router-link :to="`/articles/${item.id}`" v-html="highlight(item.title, lastKeyword)"></router-link></h3>
+          <p v-if="item.summary" class="summary" v-html="highlight(item.summary, lastKeyword)"></p>
           <div class="meta">
             <span v-if="item.categoryName" class="meta-chip">{{ item.categoryName }}</span>
             <span>{{ (item.createdAt || '').substring(0, 10) }}</span>
@@ -83,6 +95,45 @@ const searchPerformed = ref(false)
 // 只有搜索较慢（>250ms）才显示骨架，避免快速搜索时骨架一闪而过
 const showSkeleton = useDelayedShow(loading)
 
+// 搜索历史（本地保存最近 8 条）
+const HISTORY_KEY = 'blog-search-history'
+const histories = ref(loadHistory())
+
+function loadHistory() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]')
+    return Array.isArray(parsed) ? parsed.filter(x => typeof x === 'string').slice(0, 8) : []
+  } catch {
+    return []
+  }
+}
+
+function saveHistory(kw) {
+  const next = [kw, ...histories.value.filter(x => x !== kw)].slice(0, 8)
+  histories.value = next
+  try { localStorage.setItem(HISTORY_KEY, JSON.stringify(next)) } catch { /* 隐私模式忽略 */ }
+}
+
+function clearHistory() {
+  histories.value = []
+  try { localStorage.removeItem(HISTORY_KEY) } catch { /* 忽略 */ }
+}
+
+// 关键词高亮（先转义 HTML 再插入 <mark>，杜绝 XSS）
+function escapeHtml(str) {
+  return String(str ?? '').replace(/[&<>"']/g, ch => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[ch]))
+}
+
+function highlight(text, kw) {
+  const safe = escapeHtml(text)
+  if (!kw) return safe
+  const escapedKw = escapeHtml(kw).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  if (!escapedKw) return safe
+  return safe.replace(new RegExp(escapedKw, 'gi'), m => `<mark>${m}</mark>`)
+}
+
 // 热门标签：按文章数取前 10 个
 const ALL_ARTICLES = { page: 1, size: 999 }
 const tags = ref(peekTags() || [])
@@ -107,6 +158,7 @@ async function doSearch(syncQuery = true) {
   const kw = keyword.value.trim()
   if (!kw) return
   lastKeyword.value = kw
+  saveHistory(kw)
   if (syncQuery && route.query.q !== kw) {
     router.replace({ query: { ...route.query, q: kw } }).catch(() => {})
   }
@@ -236,6 +288,24 @@ watch(() => route.query.q, (q) => {
 .search-btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 10px 22px -8px rgba(79, 141, 255, 0.9); }
 .search-btn:disabled { opacity: 0.55; cursor: not-allowed; box-shadow: none; }
 
+.history-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 0 4px;
+}
+.history-clear {
+  border: none;
+  background: none;
+  color: var(--color-text-tertiary);
+  font-size: 0.76rem;
+  cursor: pointer;
+  padding: 4px 2px;
+}
+.history-clear:hover { color: var(--color-primary); }
+
 .hot-tags {
   display: flex;
   align-items: center;
@@ -331,6 +401,16 @@ watch(() => route.query.q, (q) => {
 .result-card h3 a { color: var(--color-text-primary); font-size: var(--font-size-lg); font-weight: 650; }
 .result-card h3 a:hover { color: var(--color-primary); text-decoration: none; }
 .summary { color: var(--color-text-secondary); font-size: var(--font-size-sm); margin-bottom: var(--spacing-sm); line-height: 1.65; }
+.result-card :deep(mark) {
+  background: rgba(255, 214, 102, 0.45);
+  color: inherit;
+  padding: 0 2px;
+  border-radius: 3px;
+}
+[data-theme='dark'] .result-card :deep(mark) {
+  background: rgba(255, 200, 70, 0.28);
+  color: #ffe08a;
+}
 .meta {
   display: flex;
   align-items: center;
