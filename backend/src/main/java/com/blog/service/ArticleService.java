@@ -12,10 +12,14 @@ import com.blog.search.ArticleSearchDocument;
 import com.blog.search.ArticleSearchService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -36,7 +40,9 @@ public class ArticleService {
         LambdaQueryWrapper<Article> wrapper = new LambdaQueryWrapper<Article>()
                 .eq(Article::getStatus, "published")
                 .eq(Article::getIsPublic, true)
+                .isNull(Article::getDeletedAt)
                 .eq(categoryId != null, Article::getCategoryId, categoryId)
+                .orderByDesc(Article::getIsPinned)
                 .orderByDesc(Article::getCreatedAt);
 
         // 标签过滤必须在分页之前完成，否则 total 统计的是全部文章、且当前页记录会被过滤掉导致数量不足
@@ -63,6 +69,7 @@ public class ArticleService {
         Page<Article> articlePage = articleMapper.selectPage(
                 new Page<>(page, size),
                 new LambdaQueryWrapper<Article>()
+                        .isNull(Article::getDeletedAt)
                         .eq(status != null && !status.isEmpty(), Article::getStatus, status)
                         .orderByDesc(Article::getCreatedAt)
         );
@@ -75,7 +82,8 @@ public class ArticleService {
     }
 
     public ArticleResponse getById(Long id) {
-        Article article = articleMapper.selectById(id);
+        Article article = articleMapper.selectOne(
+                new LambdaQueryWrapper<Article>().eq(Article::getId, id).isNull(Article::getDeletedAt));
         if (article == null) return null;
         return toResponse(article);
     }
@@ -86,6 +94,7 @@ public class ArticleService {
                         .eq(Article::getId, id)
                         .eq(Article::getStatus, "published")
                         .eq(Article::getIsPublic, true)
+                        .isNull(Article::getDeletedAt)
         );
         if (article == null) return null;
 
@@ -103,6 +112,7 @@ public class ArticleService {
                         .eq(Article::getId, id)
                         .eq(Article::getStatus, "published")
                         .eq(Article::getIsPublic, true)
+                        .isNull(Article::getDeletedAt)
         );
         if (current == null || current.getCreatedAt() == null) return result;
         Article prev = articleMapper.selectPrevious(id, current.getCreatedAt());
@@ -121,9 +131,14 @@ public class ArticleService {
         article.setCategoryId(request.getCategoryId());
         article.setStatus(request.getStatus() != null ? request.getStatus() : "draft");
         article.setIsPublic(request.getIsPublic() != null ? request.getIsPublic() : true);
+        article.setPublishAt(request.getPublishAt());
+        article.setIsPinned(Boolean.TRUE.equals(request.getIsPinned()));
+        article.setIsFeatured(Boolean.TRUE.equals(request.getIsFeatured()));
         article.setViewCount(0);
         article.setContentMd(request.getContentMd());
         articleMapper.insert(article);
+        article.setSlug(resolveSlug(request.getSlug(), article.getId()));
+        articleMapper.updateById(article);
 
         // 正文双写：MySQL 冗余（必成功，随 article 插入）+ MongoDB 主存储（失败只告警不阻断）
         saveContentToMongo(article.getId(), request.getContentMd());
@@ -155,6 +170,10 @@ public class ArticleService {
         article.setCategoryId(request.getCategoryId());
         article.setStatus(request.getStatus());
         article.setIsPublic(request.getIsPublic());
+        article.setPublishAt(request.getPublishAt());
+        article.setIsPinned(Boolean.TRUE.equals(request.getIsPinned()));
+        article.setIsFeatured(Boolean.TRUE.equals(request.getIsFeatured()));
+        article.setSlug(resolveSlug(request.getSlug(), id));
         articleMapper.updateById(article);
 
         // 正文双写：MySQL 冗余（必成功）+ MongoDB 主存储（失败只告警不阻断）
@@ -178,8 +197,28 @@ public class ArticleService {
         return toResponse(article);
     }
 
+    /** 软删除：移入回收站，前台和检索立即不可见，但可随时恢复 */
     @Transactional
-    public void delete(Long id) {
+    public void softDelete(Long id) {
+        Article article = articleMapper.selectById(id);
+        if (article == null || article.getDeletedAt() != null) return;
+        article.setDeletedAt(LocalDateTime.now());
+        articleMapper.updateById(article);
+        searchService.delete(id);
+    }
+
+    @Transactional
+    public void restore(Long id) {
+        Article article = articleMapper.selectById(id);
+        if (article == null || article.getDeletedAt() == null) return;
+        article.setDeletedAt(null);
+        articleMapper.updateById(article);
+        syncToSearch(article);
+    }
+
+    /** 彻底删除（回收站清空时调用），同时清理正文与标签关联 */
+    @Transactional
+    public void permanentlyDelete(Long id) {
         articleMapper.deleteById(id);
         try {
             articleContentRepository.deleteByArticleId(id);
@@ -188,6 +227,71 @@ public class ArticleService {
         }
         articleTagMapper.delete(new LambdaQueryWrapper<ArticleTag>().eq(ArticleTag::getArticleId, id));
         searchService.delete(id);
+    }
+
+    public Page<ArticleResponse> getRecycleBin(int page, int size) {
+        Page<Article> articlePage = articleMapper.selectPage(
+                new Page<>(page, size),
+                new LambdaQueryWrapper<Article>()
+                        .isNotNull(Article::getDeletedAt)
+                        .orderByDesc(Article::getDeletedAt)
+        );
+        Page<ArticleResponse> responsePage = new Page<>(articlePage.getCurrent(), articlePage.getSize(), articlePage.getTotal());
+        responsePage.setRecords(articlePage.getRecords().stream()
+                .map(this::toResponse).collect(Collectors.toList()));
+        return responsePage;
+    }
+
+    /** 定时发布：每分钟检查一次到点的 scheduled 文章并转为 published */
+    @Scheduled(fixedDelay = 60000)
+    public void publishScheduledArticles() {
+        List<Article> due = articleMapper.selectList(
+                new LambdaQueryWrapper<Article>()
+                        .eq(Article::getStatus, "scheduled")
+                        .isNull(Article::getDeletedAt)
+                        .le(Article::getPublishAt, LocalDateTime.now())
+        );
+        for (Article article : due) {
+            article.setStatus("published");
+            articleMapper.updateById(article);
+            syncToSearch(article);
+            log.info("定时发布文章: {} ({})", article.getTitle(), article.getId());
+        }
+    }
+
+    /** 热门文章排行：结合数据库阅读量与 Redis 实时计数 */
+    public List<ArticleResponse> getPopularArticles(int limit) {
+        List<Article> candidates = articleMapper.selectList(
+                new LambdaQueryWrapper<Article>()
+                        .eq(Article::getStatus, "published")
+                        .eq(Article::getIsPublic, true)
+                        .isNull(Article::getDeletedAt)
+                        .orderByDesc(Article::getViewCount)
+                        .last("LIMIT " + Math.max(limit * 3, 20))
+        );
+        return candidates.stream()
+                .map(this::toSimpleResponse)
+                .sorted(Comparator.comparingInt(ArticleResponse::getViewCount).reversed())
+                .limit(limit)
+                .collect(Collectors.toList());
+    }
+
+    private String resolveSlug(String input, Long articleId) {
+        String base = input == null ? "" : input.toLowerCase(Locale.ROOT)
+                .replaceAll("[^a-z0-9]+", "-")
+                .replaceAll("^-+|-+$", "");
+        if (base.length() > 80) base = base.substring(0, 80).replaceAll("-+$", "");
+        if (base.isEmpty()) base = "post-" + (articleId != null ? articleId : System.currentTimeMillis());
+
+        String candidate = base;
+        int suffix = 2;
+        while (articleMapper.selectCount(new LambdaQueryWrapper<Article>()
+                .eq(Article::getSlug, candidate)
+                .ne(articleId != null, Article::getId, articleId)
+                .isNull(Article::getDeletedAt)) > 0) {
+            candidate = base + "-" + suffix++;
+        }
+        return candidate;
     }
 
     /**
@@ -258,6 +362,7 @@ public class ArticleService {
                 new LambdaQueryWrapper<Article>()
                         .eq(Article::getStatus, "published")
                         .eq(Article::getIsPublic, true)
+                        .isNull(Article::getDeletedAt)
                         .orderByDesc(Article::getCreatedAt)
                         .last("LIMIT " + limit)
         );
@@ -274,6 +379,7 @@ public class ArticleService {
                         .eq(Article::getIsPublic, true)
                         .eq(Article::getCategoryId, current.getCategoryId())
                         .ne(Article::getId, articleId)
+                        .isNull(Article::getDeletedAt)
                         .orderByDesc(Article::getCreatedAt)
                         .last("LIMIT " + limit)
         );
@@ -303,6 +409,11 @@ public class ArticleService {
         resp.setCoverImage(article.getCoverImage());
         resp.setStatus(article.getStatus());
         resp.setIsPublic(article.getIsPublic());
+        resp.setSlug(article.getSlug());
+        resp.setPublishAt(article.getPublishAt());
+        resp.setIsPinned(article.getIsPinned());
+        resp.setIsFeatured(article.getIsFeatured());
+        resp.setDeletedAt(article.getDeletedAt());
 
         int viewCount = viewCountService.getViewCount(article.getId());
         resp.setViewCount(viewCount);

@@ -15,22 +15,28 @@
     <MarkdownImport v-model:visible="importVisible" @imported="loadArticles" />
     <div class="admin-card table-card">
     <el-table :data="articles" v-loading="showLoading" stripe style="width: 100%">
-      <el-table-column prop="title" label="标题" min-width="250" show-overflow-tooltip />
+      <el-table-column prop="title" label="标题" min-width="250" show-overflow-tooltip>
+        <template #default="{ row }">
+          <el-tag v-if="row.isPinned" type="danger" size="small" effect="plain" style="margin-right: 6px;">置顶</el-tag>
+          <span>{{ row.title }}</span>
+        </template>
+      </el-table-column>
       <el-table-column prop="categoryName" label="分类" width="120" />
       <el-table-column prop="viewCount" label="阅读" width="80" align="center" />
       <el-table-column label="状态" width="100">
         <template #default="{ row }">
-          <el-tag :type="row.status === 'published' ? 'success' : row.status === 'private' ? 'warning' : 'info'" size="small">
-            {{ row.status === 'published' ? '已发布' : row.status === 'private' ? '私密' : '草稿' }}
+          <el-tag :type="row.status === 'published' ? 'success' : row.status === 'scheduled' ? 'warning' : row.status === 'private' ? 'warning' : 'info'" size="small">
+            {{ row.status === 'published' ? '已发布' : row.status === 'scheduled' ? '定时' : row.status === 'private' ? '私密' : '草稿' }}
           </el-tag>
         </template>
       </el-table-column>
       <el-table-column prop="createdAt" label="创建时间" width="170">
         <template #default="{ row }"><span class="col-nowrap">{{ formatDateTime(row.createdAt, { seconds: false }) }}</span></template>
       </el-table-column>
-      <el-table-column label="操作" width="200" fixed="right">
+      <el-table-column label="操作" width="240" fixed="right">
         <template #default="{ row }">
           <el-button size="small" @click="$router.push({ name: 'ArticleEdit', params: { id: row.id } })">编辑</el-button>
+          <el-button size="small" @click="togglePin(row)">{{ row.isPinned ? '取消置顶' : '置顶' }}</el-button>
           <el-button size="small" type="danger" @click="handleDelete(row)">删除</el-button>
         </template>
       </el-table-column>
@@ -51,6 +57,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { deleteArticle } from '../../api/article'
+import request from '../../api/request'
 import { peekAdminArticles, getAdminArticlesCached } from '../../api/adminData'
 import { useDelayedShow } from '../../composables/useDelayedShow'
 import MarkdownImport from '../../components/admin/MarkdownImport.vue'
@@ -90,10 +97,20 @@ async function loadArticles() {
 }
 
 async function handleDelete(row) {
-  await ElMessageBox.confirm(`确定删除「${row.title}」？`, '提示')
+  await ElMessageBox.confirm(`确定将「${row.title}」移入回收站？之后可恢复。`, '提示')
   await deleteArticle(row.id)
-  ElMessage.success('已删除')
+  ElMessage.success('已移入回收站')
   loadArticles()
+}
+
+async function togglePin(row) {
+  const res = await request.put(`/api/admin/articles/${row.id}/pin`, null, {
+    params: { isPinned: !row.isPinned }
+  })
+  if (res.code === 200) {
+    ElMessage.success(row.isPinned ? '已取消置顶' : '已置顶')
+    loadArticles()
+  }
 }
 
 async function handleExport() {

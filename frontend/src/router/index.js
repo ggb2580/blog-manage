@@ -187,6 +187,12 @@ const routes = [
         name: 'AdminFriendLinks',
         component: () => import('../views/admin/FriendLinkManage.vue'),
         meta: { title: '友链管理' }
+      },
+      {
+        path: 'recycle-bin',
+        name: 'RecycleBin',
+        component: () => import('../views/admin/RecycleBin.vue'),
+        meta: { title: '回收站' }
       }
     ]
   },

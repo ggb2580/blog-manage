@@ -19,6 +19,11 @@ public class ArticleResponse {
     private List<String> tags;
     private String contentMd;
     private String contentHtml;
+    private String slug;
+    private LocalDateTime publishAt;
+    private Boolean isPinned;
+    private Boolean isFeatured;
+    private LocalDateTime deletedAt;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 }

@@ -30,6 +30,11 @@ public class ArticleController {
         return Result.success(articleService.getPublicArticles(page, size, categoryId, tagId));
     }
 
+    @GetMapping("/popular")
+    public Result<List<ArticleResponse>> popular(@RequestParam(defaultValue = "6") int limit) {
+        return Result.success(articleService.getPopularArticles(Math.min(Math.max(limit, 1), 20)));
+    }
+
     @GetMapping("/{id}")
     public Result<ArticleResponse> detail(@PathVariable Long id,
                                            HttpServletRequest request) {

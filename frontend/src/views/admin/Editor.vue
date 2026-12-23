@@ -27,9 +27,27 @@
         <el-radio-group v-model="form.status">
           <el-radio-button value="draft">草稿</el-radio-button>
           <el-radio-button value="published">发布</el-radio-button>
+          <el-radio-button value="scheduled">定时发布</el-radio-button>
           <el-radio-button value="private">私密</el-radio-button>
         </el-radio-group>
       </el-form-item>
+      </div>
+      <div class="form-row" v-if="form.status === 'scheduled'">
+      <el-form-item label="发布时间" prop="publishAt">
+        <el-date-picker v-model="form.publishAt" type="datetime" placeholder="选择发布时间"
+          value-format="YYYY-MM-DDTHH:mm:ss" style="width: 240px" />
+      </el-form-item>
+      </div>
+      <div class="form-row">
+        <el-form-item label="置顶">
+          <el-switch v-model="form.isPinned" active-text="置顶" inactive-text="不置顶" />
+        </el-form-item>
+        <el-form-item label="精选">
+          <el-switch v-model="form.isFeatured" active-text="精选" inactive-text="普通" />
+        </el-form-item>
+        <el-form-item label="固定链接 slug">
+          <el-input v-model="form.slug" placeholder="留空自动生成" style="width: 220px" />
+        </el-form-item>
       </div>
       <el-form-item label="标签">
         <el-select v-model="form.tagIds" multiple placeholder="选择标签（可多选）" clearable class="select-tags">
@@ -67,6 +85,7 @@
       <div class="editor-actions">
         <el-button @click="$router.push({ name: 'ArticleList' })">取消</el-button>
         <el-button :loading="saving" @click="save('draft')">保存草稿</el-button>
+        <el-button v-if="form.status === 'scheduled'" type="warning" :loading="saving" @click="save('scheduled')">保存定时发布</el-button>
         <el-button type="primary" :loading="saving" @click="save('published')">发布文章</el-button>
         <span class="autosave-indicator" v-if="autoSave.lastSaved.value">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>
@@ -105,7 +124,11 @@ const form = reactive({
   categoryId: null,
   tagIds: [],
   isPublic: true,
-  status: 'draft'
+  status: 'draft',
+  publishAt: null,
+  isPinned: false,
+  isFeatured: false,
+  slug: ''
 })
 
 function applyArticle(a) {
@@ -116,6 +139,10 @@ function applyArticle(a) {
   form.tagIds = a.tags || []
   form.isPublic = a.isPublic !== false
   form.status = a.status || 'draft'
+  form.publishAt = a.publishAt || null
+  form.isPinned = !!a.isPinned
+  form.isFeatured = !!a.isFeatured
+  form.slug = a.slug || ''
 }
 
 // 路由守卫已预取好分类/标签/文章数据时，首帧直接渲染已填充的编辑表单
@@ -164,6 +191,10 @@ async function uploadImage(options) {
 
 async function save(status) {
   form.status = status
+  if (status === 'scheduled' && !form.publishAt) {
+    ElMessage.warning('请先选择定时发布时间')
+    return
+  }
   await formRef.value?.validate()
   saving.value = true
   try {

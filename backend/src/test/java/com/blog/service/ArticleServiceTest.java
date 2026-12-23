@@ -109,7 +109,7 @@ class ArticleServiceTest {
     @Test
     void getByIdFallsBackToMysqlWhenMongoHasNoContent() {
         Article article = article(1L);
-        when(articleMapper.selectById(1L)).thenReturn(article);
+        when(articleMapper.selectOne(any())).thenReturn(article);
         when(articleContentRepository.findByArticleId(1L)).thenReturn(Optional.empty());
         when(articleMapper.selectContentMdById(1L)).thenReturn("# MySQL 兜底正文");
 
@@ -122,7 +122,7 @@ class ArticleServiceTest {
     @Test
     void getByIdFallsBackToMysqlWhenMongoThrows() {
         Article article = article(1L);
-        when(articleMapper.selectById(1L)).thenReturn(article);
+        when(articleMapper.selectOne(any())).thenReturn(article);
         when(articleContentRepository.findByArticleId(1L)).thenThrow(new RuntimeException("mongo down"));
         when(articleMapper.selectContentMdById(1L)).thenReturn("# MySQL 兜底正文");
 
@@ -134,7 +134,7 @@ class ArticleServiceTest {
     @Test
     void getByIdPrefersMongoContentWhenAvailable() {
         Article article = article(1L);
-        when(articleMapper.selectById(1L)).thenReturn(article);
+        when(articleMapper.selectOne(any())).thenReturn(article);
         ArticleContent content = new ArticleContent();
         content.setArticleId(1L);
         content.setContentMd("# MongoDB 正文");
@@ -163,6 +163,34 @@ class ArticleServiceTest {
         assertEquals("上一篇", result.getPrevious().getTitle());
         assertEquals(3L, result.getNext().getId());
         assertEquals("下一篇", result.getNext().getTitle());
+    }
+
+    @Test
+    void softDeleteMovesArticleToRecycleBinAndRestores() {
+        Article article = article(1L);
+        when(articleMapper.selectById(1L)).thenReturn(article);
+
+        service.softDelete(1L);
+        assertNotNull(article.getDeletedAt());
+        verify(searchService).delete(1L);
+
+        service.restore(1L);
+        assertEquals(null, article.getDeletedAt());
+    }
+
+    @Test
+    void publishScheduledArticlesPublishesDueArticles() {
+        Article due = article(1L);
+        due.setStatus("scheduled");
+        due.setPublishAt(java.time.LocalDateTime.now().minusMinutes(1));
+        when(articleMapper.selectList(any())).thenReturn(java.util.List.of(due));
+        when(articleContentRepository.findByArticleId(1L)).thenReturn(Optional.empty());
+        when(articleMapper.selectContentMdById(1L)).thenReturn("# 正文");
+
+        service.publishScheduledArticles();
+
+        assertEquals("published", due.getStatus());
+        verify(articleMapper).updateById(due);
     }
 
     private static ArticleRequest request(String title, String contentMd) {

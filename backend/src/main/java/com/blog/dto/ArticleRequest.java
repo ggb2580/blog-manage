@@ -3,6 +3,7 @@ package com.blog.dto;
 import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Data
@@ -24,4 +25,9 @@ public class ArticleRequest {
     private String contentMd;
 
     private List<Long> tagIds;
+
+    private String slug;
+    private LocalDateTime publishAt;
+    private Boolean isPinned;
+    private Boolean isFeatured;
 }

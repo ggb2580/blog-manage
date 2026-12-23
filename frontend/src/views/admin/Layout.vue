@@ -50,6 +50,10 @@
             <el-icon><Link /></el-icon>
             <span>友链管理</span>
           </el-menu-item>
+          <el-menu-item :index="adminPath('/recycle-bin')" @mouseenter="warm(adminPath('/recycle-bin'))" @focus="warm(adminPath('/recycle-bin'))">
+            <el-icon><Delete /></el-icon>
+            <span>回收站</span>
+          </el-menu-item>
           <div class="nav-caption nav-caption--inner">系统</div>
           <el-menu-item :index="adminPath('/access')" @mouseenter="warm(adminPath('/access'))" @focus="warm(adminPath('/access'))">
             <el-icon><TrendCharts /></el-icon>
@@ -118,7 +122,7 @@ import { useDarkMode } from '../../composables/useDarkMode'
 import { preloadPathComponents, preloadAdminRoutes } from '../../router/preload'
 import { prefetchAdminPathData } from '../../api/adminData'
 import { ADMIN_ROOT, LOGIN_PATH, adminPath, adminSubPath } from '../../router/adminPath'
-import { DataBoard, Document, Collection, PriceTag, ChatLineSquare, TrendCharts, Setting, Back, SwitchButton, UserFilled, PictureFilled, EditPen, ChatDotSquare, Link } from '@element-plus/icons-vue'
+import { DataBoard, Document, Collection, PriceTag, ChatLineSquare, TrendCharts, Setting, Back, SwitchButton, UserFilled, PictureFilled, EditPen, ChatDotSquare, Link, Delete } from '@element-plus/icons-vue'
 
 const route = useRoute()
 const router = useRouter()
