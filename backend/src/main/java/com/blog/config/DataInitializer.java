@@ -43,6 +43,11 @@ public class DataInitializer implements CommandLineRunner {
             return;
         }
 
+        if (adminDefaultPassword == null || adminDefaultPassword.isBlank()) {
+            log.error("未配置 app.admin-default-password，跳过创建默认管理员。请设置 ADMIN_DEFAULT_PASSWORD 环境变量后重启，或手动初始化 users 表");
+            return;
+        }
+
         User admin = new User();
         admin.setUsername("admin");
         admin.setPasswordHash(passwordEncoder.encode(adminDefaultPassword));

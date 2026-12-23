@@ -69,6 +69,7 @@ function applySettings(target, d) {
   if (!d || typeof d !== 'object') return
   if (d.site_title) target.siteTitle = d.site_title
   if (d.site_description) target.siteDescription = d.site_description
+  if (d.icp_number !== undefined) target.icpNumber = d.icp_number || ''
   if (d.bg_type) target.bgType = d.bg_type
   if (d.bg_colors) {
     try { target.bgColors = JSON.parse(d.bg_colors) } catch { /* keep default */ }
@@ -122,6 +123,7 @@ export const useSiteStore = defineStore('site', {
     const state = {
       siteTitle: '个人博客',
       siteDescription: '分享技术与生活',
+      icpNumber: '',
       bgType: 'gradient',
       bgColors: ['#667eea', '#764ba2'],
       bgImage: '',

@@ -29,11 +29,14 @@ public class SecurityConfig {
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/api/auth/**").permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/articles/**").permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/categories/**").permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/tags/**").permitAll()
+                .requestMatchers(HttpMethod.GET,
+                        "/api/articles/**", "/api/categories/**", "/api/tags/**",
+                        "/api/search/**", "/api/stats/**", "/api/site-settings/**",
+                        "/api/rss", "/sitemap.xml", "/robots.txt", "/uploads/**").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/articles/*/comments").permitAll()
                 .requestMatchers("/api/admin/**").authenticated()
-                .anyRequest().permitAll()
+                // 白名单之外一律拒绝，避免新增内部接口被意外暴露到公网
+                .anyRequest().denyAll()
             )
             // 未登录/令牌失效统一返回 JSON 401，前端据此清理登录态并跳转登录页
             .exceptionHandling(ex -> ex

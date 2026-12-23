@@ -1,0 +1,80 @@
+# 博客公网同域部署 Nginx 配置模板
+# 使用：把域名与证书路径替换成实际值，放到 /etc/nginx/conf.d/blog.conf
+# 前端构建：cd frontend && VITE_API_BASE_URL= npm run build，产物为 frontend/dist
+#
+# 说明：后端进程只监听 127.0.0.1:8080，不直接暴露公网。
+
+# 接口与评论限流（配合后端 Redis 限流形成双层防护）
+limit_req_zone $binary_remote_addr zone=blog_api:10m rate=10r/s;
+limit_req_zone $binary_remote_addr zone=blog_comment:10m rate=1r/m;
+
+server {
+    listen 80;
+    server_name example.com www.example.com;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl http2;
+    server_name example.com www.example.com;
+
+    ssl_certificate     /etc/letsencrypt/live/example.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/example.com/privkey.pem;
+    ssl_protocols       TLSv1.2 TLSv1.3;
+
+    root /var/www/blog/dist;
+    index index.html;
+    charset utf-8;
+
+    # 安全响应头
+    add_header X-Content-Type-Options nosniff always;
+    add_header X-Frame-Options SAMEORIGIN always;
+    add_header Referrer-Policy strict-origin-when-cross-origin always;
+
+    gzip on;
+    gzip_types text/plain text/css application/json application/javascript text/xml application/xml image/svg+xml;
+    gzip_min_length 1024;
+
+    # 评论提交：单 IP 每分钟 1 次（burst 2 容忍短时连发）
+    location ~ ^/api/articles/[0-9]+/comments$ {
+        limit_req zone=blog_comment burst=2 nodelay;
+        proxy_pass http://127.0.0.1:8080;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    # 后端 API
+    location /api/ {
+        limit_req zone=blog_api burst=20 nodelay;
+        proxy_pass http://127.0.0.1:8080;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        client_max_body_size 60m;
+    }
+
+    # SEO 文件（由后端动态生成 sitemap.xml / robots.txt）
+    location = /sitemap.xml { proxy_pass http://127.0.0.1:8080; }
+    location = /robots.txt  { proxy_pass http://127.0.0.1:8080; }
+
+    # 上传的图片/音频：后端从本地磁盘提供，后续可换对象存储 CDN
+    location /uploads/ {
+        proxy_pass http://127.0.0.1:8080;
+        expires 30d;
+        add_header Cache-Control "public";
+    }
+
+    # 前端静态资源（带 hash 的文件可长缓存）
+    location /assets/ {
+        expires 1y;
+        add_header Cache-Control "public, immutable";
+    }
+
+    # SPA 路由回退：刷新 /articles/1 等路径不 404
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}

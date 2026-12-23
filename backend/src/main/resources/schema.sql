@@ -74,6 +74,7 @@ CREATE TABLE IF NOT EXISTS site_settings (
 INSERT IGNORE INTO site_settings (setting_key, setting_value) VALUES
 ('site_title', '个人博客'),
 ('site_description', '分享技术与生活'),
+('icp_number', ''),
 ('bg_type', 'gradient'),
 ('bg_colors', '["#667eea","#764ba2"]'),
 ('bg_image', ''),

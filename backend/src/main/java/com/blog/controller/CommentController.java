@@ -1,10 +1,12 @@
 package com.blog.controller;
 
 import com.blog.common.Result;
-import com.blog.entity.Comment;
+import com.blog.dto.CommentCreateRequest;
+import com.blog.dto.CommentResponse;
 import com.blog.service.CommentService;
-import com.blog.service.VisitLogService;
+import com.blog.utils.IpUtils;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
@@ -17,18 +19,15 @@ public class CommentController {
     private final CommentService commentService;
 
     @GetMapping("/api/articles/{articleId}/comments")
-    public Result<List<Comment>> list(@PathVariable Long articleId) {
+    public Result<List<CommentResponse>> list(@PathVariable Long articleId) {
         return Result.success(commentService.getApprovedComments(articleId));
     }
 
     @PostMapping("/api/articles/{articleId}/comments")
-    public Result<Comment> create(@PathVariable Long articleId,
-                                   @RequestBody Comment comment,
-                                   HttpServletRequest request) {
-        comment.setArticleId(articleId);
-        comment.setId(null);
-        String ip = request.getRemoteAddr();
-        Comment created = commentService.create(comment, ip);
-        return Result.success(created);
+    public Result<CommentResponse> create(@PathVariable Long articleId,
+                                          @Valid @RequestBody CommentCreateRequest request,
+                                          HttpServletRequest servletRequest) {
+        String ip = IpUtils.getClientIp(servletRequest);
+        return Result.success(commentService.create(request, articleId, ip));
     }
 }

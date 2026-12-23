@@ -118,8 +118,11 @@ import ArticleToc from '../../components/blog/ArticleToc.vue'
 import CommentSection from '../../components/blog/CommentSection.vue'
 import { Calendar, View, Document, HomeFilled } from '@element-plus/icons-vue'
 import { estimateReadingTime, stripMarkdown } from '../../utils/readingTime'
+import { updateSeoMeta } from '../../utils/seo'
+import { useSiteStore } from '../../stores/site'
 
 const route = useRoute()
+const siteStore = useSiteStore()
 // 路由守卫已预取文章数据，命中缓存时首帧直接渲染完整正文，不闪“加载中”
 const initialArticle = peekArticle(route.params.id)
 const article = ref(initialArticle || null)
@@ -188,6 +191,19 @@ function handleResize() {
 
 const relatedArticles = ref(peekRelated(route.params.id) || [])
 
+function applyArticleSeo() {
+  const a = article.value
+  if (!a) return
+  const description = a.summary || stripMarkdown(a.contentMd || '').replace(/\s+/g, ' ').slice(0, 150)
+  updateSeoMeta({
+    title: `${a.title} - ${siteStore.siteTitle || '个人博客'}`,
+    description,
+    image: a.coverImage || '',
+    url: window.location.origin + `/articles/${a.id}`,
+    type: 'article'
+  })
+}
+
 async function loadArticle() {
   const id = route.params.id
   // 已有内容时（如从相关文章跳转）保留旧正文，等新数据就绪后再替换，避免闪空
@@ -196,6 +212,7 @@ async function loadArticle() {
     const res = await getArticleCached(id)
     if (res.code === 200) {
       article.value = res.data
+      applyArticleSeo()
       // 加载相关文章
       const relatedRes = await getRelatedCached(id)
       if (relatedRes.code === 200) {
@@ -208,6 +225,7 @@ async function loadArticle() {
 }
 
 onMounted(() => {
+  applyArticleSeo()
   loadArticle()
   window.addEventListener('resize', handleResize)
 })

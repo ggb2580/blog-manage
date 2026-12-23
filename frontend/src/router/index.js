@@ -3,6 +3,7 @@ import { useSiteStore } from '../stores/site'
 import { prefetchPathData } from '../api/content'
 import { prefetchAdminPathData } from '../api/adminData'
 import { preloadPathComponents } from './preload'
+import { updateSeoMeta } from '../utils/seo'
 import {
   ADMIN_ROOT,
   LOGIN_PATH,
@@ -200,6 +201,23 @@ router.beforeEach(async (to, from, next) => {
 // 后台主题作用域：进入后台路由即挂上 html.admin-theme（首帧就是新样式），离开后台则移除，前台不受影响
 router.afterEach((to) => {
   document.documentElement.classList.toggle('admin-theme', isAdminLayoutPath(to.path))
+  if (!isAdminLayoutPath(to.path) && to.path !== LOGIN_PATH) {
+    let siteTitle = '个人博客'
+    let siteDescription = '分享技术与生活'
+    try {
+      const siteStore = useSiteStore()
+      if (siteStore.siteTitle) siteTitle = siteStore.siteTitle
+      if (siteStore.siteDescription) siteDescription = siteStore.siteDescription
+    } catch (_) { /* store not ready */ }
+    const fullTitle = to.meta.title ? `${to.meta.title} - ${siteTitle}` : siteTitle
+    updateSeoMeta({
+      title: fullTitle,
+      description: siteDescription,
+      image: '',
+      url: window.location.origin + to.fullPath,
+      type: 'website'
+    })
+  }
 })
 
 export default router

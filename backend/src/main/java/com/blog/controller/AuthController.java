@@ -8,6 +8,7 @@ import com.blog.entity.LoginLog;
 import com.blog.entity.User;
 import com.blog.mapper.LoginLogMapper;
 import com.blog.mapper.UserMapper;
+import com.blog.utils.IpUtils;
 import com.blog.utils.JwtUtil;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -37,7 +38,7 @@ public class AuthController {
     @PostMapping("/login")
     public Result<LoginResponse> login(@Valid @RequestBody LoginRequest request,
                                         HttpServletRequest servletRequest) {
-        String ip = servletRequest.getRemoteAddr();
+        String ip = IpUtils.getClientIp(servletRequest);
         String ua = servletRequest.getHeader("User-Agent");
         String lockKey = LOGIN_LOCK_PREFIX + ip;
 

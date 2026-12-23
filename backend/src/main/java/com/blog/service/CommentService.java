@@ -2,41 +2,56 @@ package com.blog.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.blog.dto.CommentCreateRequest;
+import com.blog.dto.CommentResponse;
 import com.blog.entity.Article;
 import com.blog.entity.Comment;
 import com.blog.mapper.ArticleMapper;
 import com.blog.mapper.CommentMapper;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class CommentService {
 
+    private static final String RATE_MINUTE_PREFIX = "comment:rate:min:";
+    private static final String RATE_HOUR_PREFIX = "comment:rate:hour:";
+    private static final int MAX_PER_MINUTE = 1;
+    private static final int MAX_PER_HOUR = 10;
+
     private final CommentMapper commentMapper;
     private final ArticleMapper articleMapper;
+    private final RedisTemplate<String, Object> redisTemplate;
 
-    public List<Comment> getApprovedComments(Long articleId) {
+    public List<CommentResponse> getApprovedComments(Long articleId) {
         List<Comment> all = commentMapper.selectList(
                 new LambdaQueryWrapper<Comment>()
                         .eq(Comment::getArticleId, articleId)
                         .eq(Comment::getStatus, "approved")
                         .orderByAsc(Comment::getCreatedAt)
         );
-        // 将评论组织为 顶级评论 + 子回复
-        List<Comment> topLevel = new ArrayList<>();
-        Map<Long, List<Comment>> replies = all.stream()
-                .filter(c -> c.getParentId() != null)
-                .collect(Collectors.groupingBy(Comment::getParentId));
-
+        // 将评论组织为 顶级评论 + 子回复，并转换为不含隐私字段的公开 DTO
+        List<CommentResponse> topLevel = new ArrayList<>();
+        Map<Long, List<CommentResponse>> replies = new HashMap<>();
+        for (Comment c : all) {
+            if (c.getParentId() != null) {
+                replies.computeIfAbsent(c.getParentId(), k -> new ArrayList<>()).add(toPublicDto(c));
+            }
+        }
         for (Comment c : all) {
             if (c.getParentId() == null) {
-                c.setReplies(replies.getOrDefault(c.getId(), List.of()));
-                topLevel.add(c);
+                CommentResponse dto = toPublicDto(c);
+                dto.setReplies(replies.getOrDefault(c.getId(), List.of()));
+                topLevel.add(dto);
             }
         }
         return topLevel;
@@ -61,11 +76,68 @@ public class CommentService {
     }
 
     @Transactional
-    public Comment create(Comment comment, String ipAddress) {
+    public CommentResponse create(CommentCreateRequest request, Long articleId, String ipAddress) {
+        Article article = articleMapper.selectById(articleId);
+        if (article == null || !"published".equals(article.getStatus())) {
+            throw new IllegalArgumentException("文章不存在或未发布");
+        }
+        if (request.getParentId() != null) {
+            Comment parent = commentMapper.selectById(request.getParentId());
+            if (parent == null || !articleId.equals(parent.getArticleId()) || !"approved".equals(parent.getStatus())) {
+                throw new IllegalArgumentException("回复的评论不存在");
+            }
+        }
+        checkRateLimit(ipAddress);
+
+        Comment comment = new Comment();
+        comment.setArticleId(articleId);
+        comment.setParentId(request.getParentId());
+        comment.setAuthorName(request.getAuthorName().trim());
+        comment.setAuthorEmail(
+                request.getAuthorEmail() == null || request.getAuthorEmail().isBlank()
+                        ? null : request.getAuthorEmail().trim());
+        comment.setContent(request.getContent().trim());
         comment.setStatus("pending");
         comment.setIpAddress(ipAddress);
         commentMapper.insert(comment);
-        return comment;
+        return toPublicDto(comment);
+    }
+
+    /** 同一 IP 每分钟 1 条、每小时 10 条；Redis 不可用时仅告警不阻断主流程（与登录限流策略一致） */
+    private void checkRateLimit(String ipAddress) {
+        String keyIp = ipAddress == null || ipAddress.isBlank() ? "unknown" : ipAddress;
+        try {
+            Long minuteCount = incrementWithExpire(RATE_MINUTE_PREFIX + keyIp, 60);
+            if (minuteCount != null && minuteCount > MAX_PER_MINUTE) {
+                throw new IllegalArgumentException("评论太频繁，请稍后再试");
+            }
+            Long hourCount = incrementWithExpire(RATE_HOUR_PREFIX + keyIp, 3600);
+            if (hourCount != null && hourCount > MAX_PER_HOUR) {
+                throw new IllegalArgumentException("评论次数过多，请一小时后再试");
+            }
+        } catch (IllegalArgumentException e) {
+            throw e;
+        } catch (Exception e) {
+            log.warn("评论限流检查失败，Redis 可能不可用: {}", e.getMessage());
+        }
+    }
+
+    private Long incrementWithExpire(String key, long seconds) {
+        Long count = redisTemplate.opsForValue().increment(key);
+        if (count != null && count == 1L) {
+            redisTemplate.expire(key, seconds, TimeUnit.SECONDS);
+        }
+        return count;
+    }
+
+    private static CommentResponse toPublicDto(Comment c) {
+        CommentResponse dto = new CommentResponse();
+        dto.setId(c.getId());
+        dto.setParentId(c.getParentId());
+        dto.setAuthorName(c.getAuthorName());
+        dto.setContent(c.getContent());
+        dto.setCreatedAt(c.getCreatedAt());
+        return dto;
     }
 
     @Transactional

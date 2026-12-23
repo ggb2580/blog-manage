@@ -96,6 +96,7 @@ async function submitComment() {
     if (res.code === 200) {
       form.content = ''
       replyTarget.value = null
+      ElMessage.success('评论已提交，审核通过后显示')
       await loadComments()
     }
   } finally {

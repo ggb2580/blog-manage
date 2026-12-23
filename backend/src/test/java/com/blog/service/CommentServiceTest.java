@@ -1,0 +1,139 @@
+package com.blog.service;
+
+import com.blog.dto.CommentCreateRequest;
+import com.blog.dto.CommentResponse;
+import com.blog.entity.Article;
+import com.blog.entity.Comment;
+import com.blog.mapper.ArticleMapper;
+import com.blog.mapper.CommentMapper;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.data.redis.core.ValueOperations;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+class CommentServiceTest {
+
+    @Mock
+    private CommentMapper commentMapper;
+    @Mock
+    private ArticleMapper articleMapper;
+    @Mock
+    private RedisTemplate<String, Object> redisTemplate;
+    @Mock
+    private ValueOperations<String, Object> valueOperations;
+
+    private CommentService service;
+
+    @BeforeEach
+    void setUp() {
+        service = new CommentService(commentMapper, articleMapper, redisTemplate);
+        lenient().when(redisTemplate.opsForValue()).thenReturn(valueOperations);
+    }
+
+    private CommentCreateRequest request() {
+        CommentCreateRequest r = new CommentCreateRequest();
+        r.setAuthorName("访客");
+        r.setAuthorEmail("guest@example.com");
+        r.setContent("写得不错");
+        return r;
+    }
+
+    private Article publishedArticle() {
+        Article a = new Article();
+        a.setId(1L);
+        a.setStatus("published");
+        return a;
+    }
+
+    @Test
+    void getApprovedComments_shouldNotExposeEmailOrIp() {
+        Comment parent = new Comment();
+        parent.setId(10L);
+        parent.setArticleId(1L);
+        parent.setAuthorName("张三");
+        parent.setAuthorEmail("zhang@example.com");
+        parent.setIpAddress("1.2.3.4");
+        parent.setContent("顶");
+        parent.setStatus("approved");
+        parent.setCreatedAt(LocalDateTime.of(2026, 12, 23, 10, 0));
+
+        Comment reply = new Comment();
+        reply.setId(11L);
+        reply.setArticleId(1L);
+        reply.setParentId(10L);
+        reply.setAuthorName("李四");
+        reply.setAuthorEmail("li@example.com");
+        reply.setIpAddress("5.6.7.8");
+        reply.setContent("同顶");
+        reply.setStatus("approved");
+        reply.setCreatedAt(LocalDateTime.of(2026, 12, 23, 11, 0));
+
+        when(commentMapper.selectList(any())).thenReturn(List.of(parent, reply));
+
+        List<CommentResponse> result = service.getApprovedComments(1L);
+        assertEquals(1, result.size());
+        CommentResponse top = result.get(0);
+        assertEquals("张三", top.getAuthorName());
+        assertEquals(1, top.getReplies().size());
+        assertEquals("李四", top.getReplies().get(0).getAuthorName());
+        // 反射确认 DTO 根本没有 email/ip 字段
+        for (var field : CommentResponse.class.getDeclaredFields()) {
+            assertFalse(field.getName().contains("email") || field.getName().contains("ip"),
+                    "公开评论 DTO 不应包含隐私字段: " + field.getName());
+        }
+    }
+
+    @Test
+    void create_shouldRejectUnpublishedArticle() {
+        Article draft = publishedArticle();
+        draft.setStatus("draft");
+        when(articleMapper.selectById(1L)).thenReturn(draft);
+
+        assertThrows(IllegalArgumentException.class, () -> service.create(request(), 1L, "1.2.3.4"));
+        verifyNoInteractions(commentMapper);
+    }
+
+    @Test
+    void create_shouldRejectWhenRateLimited() {
+        when(articleMapper.selectById(1L)).thenReturn(publishedArticle());
+        when(valueOperations.increment(anyString())).thenReturn(2L);
+
+        assertThrows(IllegalArgumentException.class, () -> service.create(request(), 1L, "1.2.3.4"));
+        verify(commentMapper, never()).insert(any(Comment.class));
+    }
+
+    @Test
+    void create_shouldSavePendingCommentAndReturnSanitizedDto() {
+        when(articleMapper.selectById(1L)).thenReturn(publishedArticle());
+        when(valueOperations.increment(anyString())).thenReturn(1L);
+        when(commentMapper.insert(any(Comment.class))).thenAnswer(inv -> {
+            Comment saved = inv.getArgument(0);
+            saved.setId(99L);
+            saved.setCreatedAt(LocalDateTime.of(2026, 12, 23, 12, 0));
+            return 1;
+        });
+
+        CommentResponse response = service.create(request(), 1L, "1.2.3.4");
+        assertEquals(99L, response.getId());
+        assertEquals("访客", response.getAuthorName());
+        assertNotNull(response.getCreatedAt());
+
+        verify(commentMapper).insert(org.mockito.ArgumentMatchers.<Comment>argThat(c ->
+                "pending".equals(c.getStatus())
+                        && "1.2.3.4".equals(c.getIpAddress())
+                        && "guest@example.com".equals(c.getAuthorEmail())));
+    }
+}

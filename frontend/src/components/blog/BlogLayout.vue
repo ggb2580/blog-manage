@@ -105,6 +105,7 @@
     <!-- Footer -->
     <footer class="footer-bar">
       <span class="footer-clock">{{ clockStr }}</span>
+      <a v-if="siteStore.icpNumber" href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer" class="footer-icp">{{ siteStore.icpNumber }}</a>
     </footer>
   </div>
 </template>
@@ -647,6 +648,12 @@ onBeforeUnmount(() => {
   letter-spacing: 1px;
   font-variant-numeric: tabular-nums;
 }
+.footer-icp {
+  color: inherit;
+  text-decoration: none;
+  font-size: 0.75rem;
+}
+.footer-icp:hover { text-decoration: underline; }
 
 /* Dark mode overrides */
 [data-theme='dark'] .sidebar-name { color: #f5f5f7; }

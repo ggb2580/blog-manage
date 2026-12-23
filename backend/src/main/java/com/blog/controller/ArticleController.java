@@ -5,6 +5,7 @@ import com.blog.common.Result;
 import com.blog.dto.ArticleResponse;
 import com.blog.service.ArticleService;
 import com.blog.service.VisitLogService;
+import com.blog.utils.IpUtils;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
@@ -39,7 +40,7 @@ public class ArticleController {
         visitLogService.logVisit(
                 "/articles/" + id,
                 id,
-                request.getRemoteAddr(),
+                IpUtils.getClientIp(request),
                 request.getHeader("User-Agent"),
                 request.getHeader("Referer")
         );

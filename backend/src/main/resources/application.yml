@@ -63,6 +63,7 @@ app:
   admin-default-password: ${ADMIN_DEFAULT_PASSWORD:admin123456}
   # 允许跨域的来源，多个用逗号分隔；生产环境务必按需收紧
   cors.allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:8080}
+  trust-proxy: ${TRUST_PROXY:false}
 
 jwt:
   secret: ${JWT_SECRET:dev-only-secret-change-me-in-production-please-use-a-long-random-value}
@@ -80,18 +81,24 @@ spring:
     username: ${MYSQL_USER:root}
     password: ${MYSQL_PASSWORD:root}
 
+  # 生产环境不自动执行 schema.sql，表结构变更走人工迁移
+  sql:
+    init:
+      mode: never
+
   data:
     mongodb:
-      host: ${MONGO_HOST:localhost}
-      port: 27018
-      database: blog
+      uri: ${MONGODB_URI:mongodb://localhost:27018/blog}
 
     elasticsearch:
       uris: ${ES_URIS:http://localhost:9200}
+      connection-timeout: 10s
+      socket-timeout: 60s
 
   redis:
     host: ${REDIS_HOST:localhost}
-    port: 6380
+    port: ${REDIS_PORT:6380}
+    password: ${REDIS_PASSWORD:}
 
 mybatis-plus:
   mapper-locations: classpath*:/mapper/**/*.xml
@@ -100,8 +107,13 @@ mybatis-plus:
     map-underscore-to-camel-case: true
 
 app:
-  cors.allowed-origins: ${CORS_ALLOWED_ORIGINS}
-  site-url: ${SITE_URL}
+  upload-dir: ${UPLOAD_DIR:uploads/images}
+  cors.allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost}
+  site-url: ${SITE_URL:http://localhost}
+  # 生产环境必须显式注入强密码；留空则不创建默认管理员，避免弱口令上线
+  admin-default-password: ${ADMIN_DEFAULT_PASSWORD:}
+  # 部署在受信任的 Nginx 之后时设为 true，以便读取 X-Forwarded-For 获取真实客户端 IP
+  trust-proxy: ${TRUST_PROXY:true}
 
 jwt:
   secret: ${JWT_SECRET}

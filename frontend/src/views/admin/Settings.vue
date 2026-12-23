@@ -24,6 +24,9 @@
         <el-form-item label="站点描述" prop="siteDescription">
           <el-input v-model="form.siteDescription" type="textarea" :rows="3" placeholder="一段简短的描述" maxlength="200" show-word-limit />
         </el-form-item>
+        <el-form-item label="ICP 备案号" prop="icpNumber">
+          <el-input v-model="form.icpNumber" placeholder="如：浙 ICP 备 12345678 号-1（留空则不显示，公网备案后填写）" maxlength="60" />
+        </el-form-item>
       </el-card>
 
       <el-card class="form-section" shadow="never">
@@ -371,6 +374,7 @@ const MAX_AUDIO_SIZE = 20 * 1024 * 1024
 const form = reactive({
   siteTitle: '个人博客',
   siteDescription: '',
+  icpNumber: '',
   siteAvatar: '',
   homeBio: '',
   siteStartDate: '2025-01-01',
@@ -581,6 +585,7 @@ async function handleSave() {
     const settings = {
       site_title: form.siteTitle,
       site_description: form.siteDescription,
+      icp_number: form.icpNumber.trim(),
       site_avatar: form.siteAvatar,
       home_bio: form.homeBio.trim(),
       site_start_date: form.siteStartDate || '2025-01-01',
@@ -639,6 +644,7 @@ async function handleSave() {
 function fillForm() {
   form.siteTitle = siteStore.siteTitle
   form.siteDescription = siteStore.siteDescription
+  form.icpNumber = siteStore.icpNumber || ''
   form.siteAvatar = siteStore.siteAvatar || ''
   form.homeBio = siteStore.homeBio || ''
   form.siteStartDate = siteStore.siteStartDate || '2025-01-01'
