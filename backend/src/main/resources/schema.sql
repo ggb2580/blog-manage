@@ -223,3 +223,44 @@ PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
 SET @col = (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'articles' AND COLUMN_NAME = 'is_featured');
 SET @sql = IF(@col = 0, 'ALTER TABLE articles ADD COLUMN is_featured TINYINT(1) DEFAULT 0', 'SELECT 1');
 PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+-- 高频查询索引（幂等创建；MySQL 8.0 不支持 CREATE INDEX IF NOT EXISTS）
+SET @idx = (SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'articles' AND INDEX_NAME = 'idx_articles_public_list');
+SET @sql = IF(@idx = 0, 'CREATE INDEX idx_articles_public_list ON articles (status, is_public, deleted_at, created_at)', 'SELECT 1');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @idx = (SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'articles' AND INDEX_NAME = 'idx_articles_slug');
+SET @sql = IF(@idx = 0, 'CREATE INDEX idx_articles_slug ON articles (slug)', 'SELECT 1');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @idx = (SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'articles' AND INDEX_NAME = 'idx_articles_sitemap');
+SET @sql = IF(@idx = 0, 'CREATE INDEX idx_articles_sitemap ON articles (deleted_at, updated_at)', 'SELECT 1');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @idx = (SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'visit_logs' AND INDEX_NAME = 'idx_visit_logs_created');
+SET @sql = IF(@idx = 0, 'CREATE INDEX idx_visit_logs_created ON visit_logs (created_at)', 'SELECT 1');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @idx = (SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'visit_logs' AND INDEX_NAME = 'idx_visit_logs_article');
+SET @sql = IF(@idx = 0, 'CREATE INDEX idx_visit_logs_article ON visit_logs (article_id, created_at)', 'SELECT 1');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @idx = (SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'comments' AND INDEX_NAME = 'idx_comments_article_status');
+SET @sql = IF(@idx = 0, 'CREATE INDEX idx_comments_article_status ON comments (article_id, status, created_at)', 'SELECT 1');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @idx = (SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'login_logs' AND INDEX_NAME = 'idx_login_logs_created');
+SET @sql = IF(@idx = 0, 'CREATE INDEX idx_login_logs_created ON login_logs (created_at)', 'SELECT 1');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @idx = (SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'operation_logs' AND INDEX_NAME = 'idx_operation_logs_created');
+SET @sql = IF(@idx = 0, 'CREATE INDEX idx_operation_logs_created ON operation_logs (created_at)', 'SELECT 1');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @idx = (SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'guestbook_messages' AND INDEX_NAME = 'idx_guestbook_status');
+SET @sql = IF(@idx = 0, 'CREATE INDEX idx_guestbook_status ON guestbook_messages (status, created_at)', 'SELECT 1');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @idx = (SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'article_revisions' AND INDEX_NAME = 'idx_revisions_article');
+SET @sql = IF(@idx = 0, 'CREATE INDEX idx_revisions_article ON article_revisions (article_id, id)', 'SELECT 1');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
