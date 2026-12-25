@@ -14,12 +14,18 @@ public class VisitLogService {
 
     public void logVisit(String pageUrl, Long articleId, String ipAddress, String userAgent, String referer) {
         VisitLog log = new VisitLog();
-        log.setPageUrl(pageUrl);
+        // 请求头（User-Agent / Referer）长度不受控，超长会导致 INSERT 失败进而使文章访问 500
+        log.setPageUrl(truncate(pageUrl, 500));
         log.setArticleId(articleId);
-        log.setIpAddress(ipAddress);
-        log.setUserAgent(userAgent);
-        log.setReferer(referer);
+        log.setIpAddress(truncate(ipAddress, 45));
+        log.setUserAgent(truncate(userAgent, 500));
+        log.setReferer(truncate(referer, 500));
         visitLogMapper.insert(log);
+    }
+
+    static String truncate(String value, int maxLength) {
+        if (value == null || value.length() <= maxLength) return value;
+        return value.substring(0, maxLength);
     }
 
     public long getTotalVisits() {
