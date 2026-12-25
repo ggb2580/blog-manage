@@ -201,6 +201,30 @@ class ArticleServiceTest {
     }
 
     @Test
+    void relatedArticlesFillsWithSharedTagArticles() {
+        Article current = article(1L);
+        current.setCategoryId(1L);
+        Article sameCategory = article(2L);
+        Article tagged = article(3L);
+        when(articleMapper.selectById(1L)).thenReturn(current);
+        when(articleMapper.selectList(any())).thenReturn(java.util.List.of(sameCategory), java.util.List.of(tagged));
+
+        com.blog.entity.ArticleTag tag = new com.blog.entity.ArticleTag();
+        tag.setArticleId(1L);
+        tag.setTagId(10L);
+        com.blog.entity.ArticleTag other = new com.blog.entity.ArticleTag();
+        other.setArticleId(3L);
+        other.setTagId(10L);
+        when(articleTagMapper.selectList(any()))
+                .thenReturn(java.util.List.of(tag), java.util.List.of(other));
+
+        java.util.List<ArticleResponse> related = service.getRelatedArticles(1L, 2);
+        assertEquals(2, related.size());
+        assertEquals(2L, related.get(0).getId());
+        assertEquals(3L, related.get(1).getId());
+    }
+
+    @Test
     void publicArticleListDoesNotLoadContent() {
         com.baomidou.mybatisplus.extension.plugins.pagination.Page<Article> page =
                 new com.baomidou.mybatisplus.extension.plugins.pagination.Page<>(1, 10, 1);

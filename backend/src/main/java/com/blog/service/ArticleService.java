@@ -17,10 +17,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -479,21 +481,66 @@ public class ArticleService {
         return list.stream().map(this::toSimpleResponse).collect(Collectors.toList());
     }
 
+    /** 相关文章：同分类优先，不足时按共同标签补足，仍不足则取最新已发布文章 */
     public List<ArticleResponse> getRelatedArticles(Long articleId, int limit) {
         Article current = articleMapper.selectById(articleId);
-        if (current == null || current.getCategoryId() == null) return List.of();
+        if (current == null) return List.of();
+        int safeLimit = Math.max(Math.min(limit, 20), 1);
+        List<Article> picked = new ArrayList<>();
 
-        List<Article> list = articleMapper.selectList(
-                new LambdaQueryWrapper<Article>()
-                        .eq(Article::getStatus, "published")
-                        .eq(Article::getIsPublic, true)
-                        .eq(Article::getCategoryId, current.getCategoryId())
-                        .ne(Article::getId, articleId)
-                        .isNull(Article::getDeletedAt)
-                        .orderByDesc(Article::getCreatedAt)
-                        .last("LIMIT " + limit)
-        );
-        return list.stream().map(this::toSimpleResponse).collect(Collectors.toList());
+        LambdaQueryWrapper<Article> base = new LambdaQueryWrapper<Article>()
+                .eq(Article::getStatus, "published")
+                .eq(Article::getIsPublic, true)
+                .isNull(Article::getDeletedAt)
+                .ne(Article::getId, articleId);
+
+        if (current.getCategoryId() != null) {
+            picked.addAll(articleMapper.selectList(new LambdaQueryWrapper<Article>()
+                    .eq(Article::getStatus, "published")
+                    .eq(Article::getIsPublic, true)
+                    .isNull(Article::getDeletedAt)
+                    .eq(Article::getCategoryId, current.getCategoryId())
+                    .ne(Article::getId, articleId)
+                    .orderByDesc(Article::getCreatedAt)
+                    .last("LIMIT " + safeLimit)));
+        }
+
+        if (picked.size() < safeLimit) {
+            List<Long> tagIds = articleTagMapper.selectList(
+                    new LambdaQueryWrapper<ArticleTag>().eq(ArticleTag::getArticleId, articleId))
+                    .stream().map(ArticleTag::getTagId).collect(Collectors.toList());
+            if (!tagIds.isEmpty()) {
+                Set<Long> taggedArticleIds = articleTagMapper.selectList(
+                        new LambdaQueryWrapper<ArticleTag>().in(ArticleTag::getTagId, tagIds))
+                        .stream().map(ArticleTag::getArticleId)
+                        .filter(id -> !articleId.equals(id))
+                        .collect(Collectors.toSet());
+                if (!taggedArticleIds.isEmpty()) {
+                    LambdaQueryWrapper<Article> taggedQuery = base.clone()
+                            .in(Article::getId, taggedArticleIds)
+                            .orderByDesc(Article::getCreatedAt)
+                            .last("LIMIT " + (safeLimit - picked.size()));
+                    excludePicked(taggedQuery, picked);
+                    picked.addAll(articleMapper.selectList(taggedQuery));
+                }
+            }
+        }
+
+        if (picked.size() < safeLimit) {
+            LambdaQueryWrapper<Article> latestQuery = base.clone()
+                    .orderByDesc(Article::getCreatedAt)
+                    .last("LIMIT " + (safeLimit - picked.size()));
+            excludePicked(latestQuery, picked);
+            picked.addAll(articleMapper.selectList(latestQuery));
+        }
+
+        return picked.stream().limit(safeLimit).map(this::toSimpleResponse).collect(Collectors.toList());
+    }
+
+    private void excludePicked(LambdaQueryWrapper<Article> query, List<Article> picked) {
+        if (!picked.isEmpty()) {
+            query.notIn(Article::getId, picked.stream().map(Article::getId).collect(Collectors.toList()));
+        }
     }
 
     private ArticleResponse toSimpleResponse(Article article) {
