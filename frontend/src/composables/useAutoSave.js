@@ -7,6 +7,7 @@ export function useAutoSave(articleId, form) {
   const saving = ref(false)
   const storageKey = AUTO_SAVE_PREFIX + (articleId || 'new')
   let timer = null
+  let debounceTimer = null
 
   function saveToStorage() {
     try {
@@ -68,10 +69,21 @@ export function useAutoSave(articleId, form) {
     }
   }
 
-  watch(() => form.contentMd, () => { saveToStorage() }, { flush: 'sync' })
+  // 正文输入防抖，避免每击键都同步序列化整篇 Markdown 到 localStorage造成卡顿
+  watch(() => form.contentMd, () => {
+    if (debounceTimer) clearTimeout(debounceTimer)
+    debounceTimer = setTimeout(() => {
+      debounceTimer = null
+      saveToStorage()
+    }, 800)
+  })
 
   onUnmounted(() => {
     stop()
+    if (debounceTimer) {
+      clearTimeout(debounceTimer)
+      saveToStorage()
+    }
   })
 
   return { lastSaved, saving, saveToStorage, loadFromStorage, clearStorage, start, stop }
