@@ -30,6 +30,8 @@ public class AuthController {
 
     private static final String LOGIN_FAIL_PREFIX = "login:fail:";
     private static final String LOGIN_LOCK_PREFIX = "login:lock:";
+    private static final String LOGIN_USER_FAIL_PREFIX = "login:fail:user:";
+    private static final String LOGIN_USER_LOCK_PREFIX = "login:lock:user:";
     private static final int MAX_FAIL_ATTEMPTS = 5;
     private static final long LOCK_MINUTES = 15;
 
@@ -44,12 +46,14 @@ public class AuthController {
                                         HttpServletRequest servletRequest) {
         String ip = IpUtils.getClientIp(servletRequest);
         String ua = servletRequest.getHeader("User-Agent");
+        String username = request.getUsername() == null ? "" : request.getUsername().trim();
         String lockKey = LOGIN_LOCK_PREFIX + ip;
+        String userLockKey = LOGIN_USER_LOCK_PREFIX + username;
 
-        // 暴力破解防护：同一 IP 连续失败达到阈值后临时锁定
+        // 暴力破解防护：同一 IP 或同一账号连续失败达到阈值后临时锁定
         try {
-            Object locked = redisTemplate.opsForValue().get(lockKey);
-            if (locked != null) {
+            if (redisTemplate.opsForValue().get(lockKey) != null
+                    || redisTemplate.opsForValue().get(userLockKey) != null) {
                 return Result.error(429, "登录失败次数过多，请 " + LOCK_MINUTES + " 分钟后再试");
             }
         } catch (Exception ignore) {
@@ -69,12 +73,12 @@ public class AuthController {
             log.setFailReason("用户名或密码错误");
             loginLogMapper.insert(log);
 
-            recordFailure(ip);
+            recordFailure(username, ip);
             return Result.error(401, "用户名或密码错误");
         }
 
-        // 登录成功，清除该 IP 的失败计数
-        clearFailure(ip);
+        // 登录成功，清除该 IP 与该账号的失败计数
+        clearFailure(username, ip);
 
         String token = jwtUtil.generateToken(user.getId(), user.getUsername(),
                 JwtUtil.tokenVersion(user.getPasswordHash()));
@@ -135,27 +139,37 @@ public class AuthController {
         return Result.success();
     }
 
-    private void recordFailure(String ip) {
+    private void recordFailure(String username, String ip) {
         try {
-            String failKey = LOGIN_FAIL_PREFIX + ip;
-            Object val = redisTemplate.opsForValue().get(failKey);
-            int attempts = val instanceof Number ? ((Number) val).intValue() : 0;
-            attempts++;
-            if (attempts >= MAX_FAIL_ATTEMPTS) {
-                redisTemplate.opsForValue().set(lockKeyFor(ip), "1", LOCK_MINUTES, TimeUnit.MINUTES);
-                redisTemplate.delete(failKey);
-            } else {
-                redisTemplate.opsForValue().set(failKey, attempts, LOCK_MINUTES, TimeUnit.MINUTES);
+            recordFailureForKey(LOGIN_FAIL_PREFIX + ip, lockKeyFor(ip));
+            if (!username.isEmpty()) {
+                recordFailureForKey(LOGIN_USER_FAIL_PREFIX + username, LOGIN_USER_LOCK_PREFIX + username);
             }
         } catch (Exception ignore) {
             // Redis 不可用时跳过限流
         }
     }
 
-    private void clearFailure(String ip) {
+    private void recordFailureForKey(String failKey, String lockKey) {
+        Object val = redisTemplate.opsForValue().get(failKey);
+        int attempts = val instanceof Number ? ((Number) val).intValue() : 0;
+        attempts++;
+        if (attempts >= MAX_FAIL_ATTEMPTS) {
+            redisTemplate.opsForValue().set(lockKey, "1", LOCK_MINUTES, TimeUnit.MINUTES);
+            redisTemplate.delete(failKey);
+        } else {
+            redisTemplate.opsForValue().set(failKey, attempts, LOCK_MINUTES, TimeUnit.MINUTES);
+        }
+    }
+
+    private void clearFailure(String username, String ip) {
         try {
             redisTemplate.delete(LOGIN_FAIL_PREFIX + ip);
             redisTemplate.delete(lockKeyFor(ip));
+            if (!username.isEmpty()) {
+                redisTemplate.delete(LOGIN_USER_FAIL_PREFIX + username);
+                redisTemplate.delete(LOGIN_USER_LOCK_PREFIX + username);
+            }
         } catch (Exception ignore) {
             // Redis 不可用时跳过
         }
