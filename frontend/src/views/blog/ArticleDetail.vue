@@ -160,7 +160,7 @@ import ArticleToc from '../../components/blog/ArticleToc.vue'
 import CommentSection from '../../components/blog/CommentSection.vue'
 import { Calendar, View, Document, HomeFilled, Pointer, Star, StarFilled } from '@element-plus/icons-vue'
 import { estimateReadingTime, stripMarkdown } from '../../utils/readingTime'
-import { updateSeoMeta } from '../../utils/seo'
+import { updateSeoMeta, setJsonLd } from '../../utils/seo'
 import { useSiteStore } from '../../stores/site'
 
 const route = useRoute()
@@ -304,12 +304,25 @@ function applyArticleSeo() {
   const a = article.value
   if (!a) return
   const description = a.summary || stripMarkdown(a.contentMd || '').replace(/\s+/g, ' ').slice(0, 150)
+  const canonical = window.location.origin + articlePath(a)
   updateSeoMeta({
     title: `${a.title} - ${siteStore.siteTitle || '个人博客'}`,
     description,
     image: a.coverImage || '',
-    url: window.location.origin + articlePath(a),
+    url: canonical,
     type: 'article'
+  })
+  setJsonLd({
+    '@context': 'https://schema.org',
+    '@type': 'BlogPosting',
+    headline: a.title,
+    description,
+    datePublished: a.createdAt,
+    dateModified: a.updatedAt || a.createdAt,
+    mainEntityOfPage: { '@type': 'WebPage', '@id': canonical },
+    author: { '@type': 'Person', name: siteStore.siteTitle || '个人博客' },
+    publisher: { '@type': 'Organization', name: siteStore.siteTitle || '个人博客' },
+    ...(a.coverImage ? { image: [a.coverImage] } : {})
   })
 }
 
