@@ -75,11 +75,13 @@ public class AdminMediaController {
     @GetMapping
     public Result<Page<MediaAsset>> list(@RequestParam(defaultValue = "1") int page,
                                          @RequestParam(defaultValue = "20") int size,
-                                         @RequestParam(required = false) String type) {
+                                         @RequestParam(required = false) String type,
+                                         @RequestParam(required = false) String keyword) {
         return Result.success(mediaAssetMapper.selectPage(
                 new Page<>(page, size),
                 new LambdaQueryWrapper<MediaAsset>()
                         .eq(type != null && !type.isEmpty(), MediaAsset::getMediaType, type)
+                        .like(keyword != null && !keyword.isBlank(), MediaAsset::getFileName, keyword.trim())
                         .orderByDesc(MediaAsset::getCreatedAt)
         ));
     }
@@ -100,8 +102,9 @@ public class AdminMediaController {
         if (!fileName.matches("^[0-9a-fA-F-]{36}\\.[a-zA-Z0-9]+$")) return;
 
         Path imagePath = Paths.get(uploadDir).toAbsolutePath().normalize();
+        Path parent = imagePath.getParent() != null ? imagePath.getParent() : imagePath;
         Path baseDir = "audio".equals(asset.getMediaType())
-                ? imagePath.getParent().resolve("audio").normalize()
+                ? parent.resolve("audio").normalize()
                 : imagePath;
         Path target = baseDir.resolve(fileName).normalize();
         if (!target.startsWith(baseDir)) return;

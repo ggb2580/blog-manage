@@ -5,11 +5,14 @@
         <h2 class="page-title">素材库</h2>
         <p class="page-sub">已上传的图片与音频，可复制链接复用或删除</p>
       </div>
-      <el-radio-group v-model="typeFilter" size="small" @change="loadMedia(1)">
-        <el-radio-button value="">全部</el-radio-button>
-        <el-radio-button value="image">图片</el-radio-button>
-        <el-radio-button value="audio">音频</el-radio-button>
-      </el-radio-group>
+      <div class="media-tools">
+        <el-input v-model="keyword" size="small" placeholder="搜索文件名" clearable style="width: 180px" @keyup.enter="loadMedia(1)" @clear="loadMedia(1)" />
+        <el-radio-group v-model="typeFilter" size="small" @change="loadMedia(1)">
+          <el-radio-button value="">全部</el-radio-button>
+          <el-radio-button value="image">图片</el-radio-button>
+          <el-radio-button value="audio">音频</el-radio-button>
+        </el-radio-group>
+      </div>
     </div>
 
     <div v-if="showLoading" class="page-loading">加载中...</div>
@@ -58,6 +61,7 @@ import { useDelayedShow } from '../../composables/useDelayedShow'
 
 const typeFilter = ref('')
 const items = ref([])
+const keyword = ref('')
 const page = ref(1)
 const size = ref(24)
 const total = ref(0)
@@ -69,7 +73,7 @@ async function loadMedia(p = page.value) {
   loading.value = true
   try {
     const res = await request.get('/api/admin/media', {
-      params: { page: p, size: size.value, type: typeFilter.value || undefined }
+      params: { page: p, size: size.value, type: typeFilter.value || undefined, keyword: keyword.value.trim() || undefined }
     })
     if (res.code === 200) {
       items.value = res.data.records || []
@@ -152,5 +156,6 @@ onMounted(() => loadMedia(1))
 }
 .media-size { font-size: 11px; color: var(--color-text-tertiary); margin: 3px 0 8px; }
 .media-actions { display: flex; gap: 6px; }
+.media-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .pagination-wrap { display: flex; justify-content: center; margin-top: 20px; }
 </style>
