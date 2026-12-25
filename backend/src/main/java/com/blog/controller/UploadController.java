@@ -129,13 +129,14 @@ public class UploadController {
 
     /** 通过文件头魔数校验真实图片类型，避免把脚本/HTML 改名为 .png 上传 */
     static boolean matchesImageMagic(byte[] bytes, String lowerExt) {
-        if (bytes == null || bytes.length < 12) return false;
+        if (bytes == null || bytes.length < 2) return false;
         byte[] png = {(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A};
         return switch (lowerExt) {
-            case ".png" -> startsWith(bytes, png);
-            case ".jpg", ".jpeg" -> (bytes[0] & 0xFF) == 0xFF && (bytes[1] & 0xFF) == 0xD8 && (bytes[2] & 0xFF) == 0xFF;
-            case ".gif" -> bytes[0] == 'G' && bytes[1] == 'I' && bytes[2] == 'F' && bytes[3] == '8';
-            case ".webp" -> bytes[0] == 'R' && bytes[1] == 'I' && bytes[2] == 'F' && bytes[3] == 'F'
+            case ".png" -> bytes.length >= 8 && startsWith(bytes, png);
+            case ".jpg", ".jpeg" -> bytes.length >= 3
+                    && (bytes[0] & 0xFF) == 0xFF && (bytes[1] & 0xFF) == 0xD8 && (bytes[2] & 0xFF) == 0xFF;
+            case ".gif" -> bytes.length >= 4 && bytes[0] == 'G' && bytes[1] == 'I' && bytes[2] == 'F' && bytes[3] == '8';
+            case ".webp" -> bytes.length >= 12 && bytes[0] == 'R' && bytes[1] == 'I' && bytes[2] == 'F' && bytes[3] == 'F'
                     && bytes[8] == 'W' && bytes[9] == 'E' && bytes[10] == 'B' && bytes[11] == 'P';
             case ".bmp" -> bytes[0] == 'B' && bytes[1] == 'M';
             default -> false;
