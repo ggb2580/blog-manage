@@ -38,7 +38,13 @@ public class SeoController {
         StringBuilder xml = new StringBuilder();
         xml.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
         xml.append("<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n");
-        xml.append("  <url><loc>").append(escapeXml(base)).append("/</loc></url>\n");
+        // 静态栏目页同样需要被收录
+        for (String path : List.of("/", "/blog", "/categories", "/tags", "/archives", "/about", "/guestbook", "/links")) {
+            xml.append("  <url><loc>").append(escapeXml(base)).append(path)
+                    .append("</loc><changefreq>weekly</changefreq><priority>")
+                    .append(path.equals("/") ? "1.0" : "0.6")
+                    .append("</priority></url>\n");
+        }
         for (Article a : articles) {
             String path = a.getSlug() != null && !a.getSlug().isBlank()
                     ? "/posts/" + a.getSlug() : "/articles/" + a.getId();
@@ -46,7 +52,7 @@ public class SeoController {
             if (a.getUpdatedAt() != null) {
                 xml.append("<lastmod>").append(a.getUpdatedAt().format(DATE_FORMAT)).append("</lastmod>");
             }
-            xml.append("</url>\n");
+            xml.append("<changefreq>monthly</changefreq><priority>0.8</priority></url>\n");
         }
         xml.append("</urlset>\n");
         return xml.toString();
@@ -56,7 +62,9 @@ public class SeoController {
     public String robots() {
         return "User-agent: *\n"
                 + "Allow: /\n"
+                + "Allow: /api/rss\n"
                 + "Disallow: /api/admin/\n"
+                + "Disallow: /api/auth/\n"
                 + "\nSitemap: " + normalizeBaseUrl() + "/sitemap.xml\n";
     }
 
