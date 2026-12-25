@@ -1,5 +1,7 @@
 package com.blog.config;
 
+import com.blog.entity.User;
+import com.blog.mapper.UserMapper;
 import com.blog.utils.JwtUtil;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -20,6 +22,7 @@ import java.util.Collections;
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtUtil jwtUtil;
+    private final UserMapper userMapper;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request,
@@ -29,9 +32,20 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         if (StringUtils.hasText(token) && jwtUtil.validateToken(token)) {
             Long userId = jwtUtil.getUserId(token);
-            UsernamePasswordAuthenticationToken authentication =
-                    new UsernamePasswordAuthenticationToken(userId, null, Collections.emptyList());
-            SecurityContextHolder.getContext().setAuthentication(authentication);
+            String ver = jwtUtil.getTokenVersion(token);
+            // 修改密码后密码哈希变化，旧令牌中的 ver 与库中不一致，拒绝认证
+            if (ver == null || ver.isEmpty()) {
+                SecurityContextHolder.clearContext();
+            } else {
+                User user = userMapper.selectById(userId);
+                if (user != null && ver.equals(JwtUtil.tokenVersion(user.getPasswordHash()))) {
+                    UsernamePasswordAuthenticationToken authentication =
+                            new UsernamePasswordAuthenticationToken(userId, null, Collections.emptyList());
+                    SecurityContextHolder.getContext().setAuthentication(authentication);
+                } else {
+                    SecurityContextHolder.clearContext();
+                }
+            }
         }
 
         filterChain.doFilter(request, response);

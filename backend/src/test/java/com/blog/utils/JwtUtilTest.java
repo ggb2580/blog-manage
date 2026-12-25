@@ -28,6 +28,18 @@ class JwtUtilTest {
     }
 
     @Test
+    void tokenVersionChangesWhenPasswordChanges() {
+        String v1 = JwtUtil.tokenVersion("$2a$10$oldHashValue");
+        String v2 = JwtUtil.tokenVersion("$2a$10$newHashValue");
+        assertNotEquals(v1, v2);
+        assertEquals(12, v1.length());
+
+        String token = jwtUtil.generateToken(1L, "admin", v1);
+        assertEquals(v1, jwtUtil.getTokenVersion(token));
+        assertTrue(jwtUtil.validateToken(token));
+    }
+
+    @Test
     void shouldRejectInvalidToken() {
         assertFalse(jwtUtil.validateToken("invalid-token"));
         assertFalse(jwtUtil.validateToken(""));

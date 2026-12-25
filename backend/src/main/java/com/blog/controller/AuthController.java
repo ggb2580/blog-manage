@@ -76,7 +76,8 @@ public class AuthController {
         // 登录成功，清除该 IP 的失败计数
         clearFailure(ip);
 
-        String token = jwtUtil.generateToken(user.getId(), user.getUsername());
+        String token = jwtUtil.generateToken(user.getId(), user.getUsername(),
+                JwtUtil.tokenVersion(user.getPasswordHash()));
         LoginResponse.UserInfo userInfo = new LoginResponse.UserInfo(
                 user.getId(), user.getUsername(), user.getNickname(),
                 user.getAvatar(), user.getRole()
