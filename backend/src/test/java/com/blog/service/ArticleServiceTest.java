@@ -4,6 +4,7 @@ import com.blog.dto.ArticleRequest;
 import com.blog.dto.ArticleResponse;
 import com.blog.entity.Article;
 import com.blog.entity.ArticleContent;
+import com.blog.entity.ArticleRevision;
 import com.blog.mapper.ArticleMapper;
 import com.blog.mapper.ArticleRevisionMapper;
 import com.blog.mapper.ArticleTagMapper;
@@ -194,6 +195,24 @@ class ArticleServiceTest {
 
         assertEquals("published", due.getStatus());
         verify(articleMapper).updateById(due);
+    }
+
+    @Test
+    void restoreRevisionWritesBackMysqlContentMd() {
+        Article article = article(1L);
+        ArticleRevision rev = new ArticleRevision();
+        rev.setId(10L);
+        rev.setArticleId(1L);
+        rev.setTitle("旧标题");
+        rev.setContentMd("# 旧正文");
+        when(articleMapper.selectById(1L)).thenReturn(article);
+        when(articleRevisionMapper.selectById(10L)).thenReturn(rev);
+        when(articleContentRepository.findByArticleId(1L)).thenReturn(Optional.empty());
+
+        service.restoreRevision(1L, 10L);
+
+        verify(articleMapper).updateContentMd(1L, "# 旧正文");
+        assertEquals("旧标题", article.getTitle());
     }
 
     private static ArticleRequest request(String title, String contentMd) {

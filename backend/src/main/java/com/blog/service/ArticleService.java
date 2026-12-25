@@ -332,6 +332,9 @@ public class ArticleService {
         article.setStatus(rev.getStatus());
         article.setContentMd(rev.getContentMd());
         articleMapper.updateById(article);
+        // Article.contentMd 标注 select=false 且不参与常规 updateById，必须显式写回 MySQL 冗余副本，
+        // 否则 MongoDB 不可用或缺失文档时回滚后正文仍是旧版本
+        articleMapper.updateContentMd(articleId, rev.getContentMd());
         saveContentToMongo(articleId, rev.getContentMd());
         saveRevision(article, rev.getContentMd());
         syncToSearch(article);
