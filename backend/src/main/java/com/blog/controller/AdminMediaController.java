@@ -77,11 +77,12 @@ public class AdminMediaController {
                                          @RequestParam(defaultValue = "20") int size,
                                          @RequestParam(required = false) String type,
                                          @RequestParam(required = false) String keyword) {
+        String kw = keyword == null ? null : keyword.trim();
         return Result.success(mediaAssetMapper.selectPage(
                 new Page<>(page, size),
                 new LambdaQueryWrapper<MediaAsset>()
                         .eq(type != null && !type.isEmpty(), MediaAsset::getMediaType, type)
-                        .like(keyword != null && !keyword.isBlank(), MediaAsset::getFileName, keyword.trim())
+                        .like(kw != null && !kw.isEmpty(), MediaAsset::getFileName, kw)
                         .orderByDesc(MediaAsset::getCreatedAt)
         ));
     }
