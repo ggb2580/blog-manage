@@ -59,6 +59,7 @@ class CommentServiceTest {
         Article a = new Article();
         a.setId(1L);
         a.setStatus("published");
+        a.setIsPublic(true);
         return a;
     }
 
@@ -108,6 +109,37 @@ class CommentServiceTest {
 
         assertThrows(IllegalArgumentException.class, () -> service.create(request(), 1L, "1.2.3.4"));
         verifyNoInteractions(commentMapper);
+    }
+
+    @Test
+    void create_shouldRejectPrivateOrDeletedArticle() {
+        Article privateArticle = publishedArticle();
+        privateArticle.setIsPublic(false);
+        when(articleMapper.selectById(1L)).thenReturn(privateArticle);
+        assertThrows(IllegalArgumentException.class, () -> service.create(request(), 1L, "1.2.3.4"));
+
+        Article deleted = publishedArticle();
+        deleted.setDeletedAt(LocalDateTime.now());
+        when(articleMapper.selectById(1L)).thenReturn(deleted);
+        assertThrows(IllegalArgumentException.class, () -> service.create(request(), 1L, "1.2.3.4"));
+        verifyNoInteractions(commentMapper);
+    }
+
+    @Test
+    void getApprovedComments_promotesOrphanRepliesToTopLevel() {
+        Comment orphan = new Comment();
+        orphan.setId(20L);
+        orphan.setArticleId(1L);
+        orphan.setParentId(19L); // 父评论已被删除或拒绝
+        orphan.setAuthorName("孤儿回复");
+        orphan.setContent("仍然可见");
+        orphan.setStatus("approved");
+        when(commentMapper.selectList(any())).thenReturn(List.of(orphan));
+
+        List<CommentResponse> result = service.getApprovedComments(1L);
+        assertEquals(1, result.size());
+        assertNull(result.get(0).getParentId());
+        assertEquals("孤儿回复", result.get(0).getAuthorName());
     }
 
     @Test

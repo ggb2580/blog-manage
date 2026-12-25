@@ -41,17 +41,19 @@ public class CommentService {
                         .eq(Comment::getStatus, "approved")
                         .orderByAsc(Comment::getCreatedAt)
         );
-        // 将评论组织为 顶级评论 + 子回复，并转换为不含隐私字段的公开 DTO
+        // 仅已审核通过的顶级评论可作为父节点；父评论被删除/拒绝时子回复提升为顶层，避免内容丢失
+        Set<Long> visibleIds = all.stream().map(Comment::getId).collect(Collectors.toSet());
         List<CommentResponse> topLevel = new ArrayList<>();
         Map<Long, List<CommentResponse>> replies = new HashMap<>();
         for (Comment c : all) {
-            if (c.getParentId() != null) {
+            if (c.getParentId() != null && visibleIds.contains(c.getParentId())) {
                 replies.computeIfAbsent(c.getParentId(), k -> new ArrayList<>()).add(toPublicDto(c));
             }
         }
         for (Comment c : all) {
-            if (c.getParentId() == null) {
+            if (c.getParentId() == null || !visibleIds.contains(c.getParentId())) {
                 CommentResponse dto = toPublicDto(c);
+                dto.setParentId(null);
                 dto.setReplies(replies.getOrDefault(c.getId(), List.of()));
                 topLevel.add(dto);
             }
@@ -80,7 +82,8 @@ public class CommentService {
     @Transactional
     public CommentResponse create(CommentCreateRequest request, Long articleId, String ipAddress) {
         Article article = articleMapper.selectById(articleId);
-        if (article == null || !"published".equals(article.getStatus())) {
+        if (article == null || !"published".equals(article.getStatus())
+                || !Boolean.TRUE.equals(article.getIsPublic()) || article.getDeletedAt() != null) {
             throw new IllegalArgumentException("文章不存在或未发布");
         }
         if (request.getParentId() != null) {
