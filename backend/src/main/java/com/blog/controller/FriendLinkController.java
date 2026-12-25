@@ -7,6 +7,7 @@ import com.blog.entity.FriendLink;
 import com.blog.mapper.FriendLinkMapper;
 import com.blog.service.MailService;
 import com.blog.service.RateLimitService;
+import com.blog.service.SensitiveWordService;
 import com.blog.utils.IpUtils;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -23,6 +24,7 @@ public class FriendLinkController {
     private final FriendLinkMapper friendLinkMapper;
     private final RateLimitService rateLimitService;
     private final MailService mailService;
+    private final SensitiveWordService sensitiveWordService;
 
     @GetMapping
     public Result<List<FriendLink>> list() {
@@ -38,6 +40,8 @@ public class FriendLinkController {
                               HttpServletRequest servletRequest) {
         String ip = IpUtils.getClientIp(servletRequest);
         rateLimitService.check("friendlink:rate:hour:", ip, 3, 3600, "友链申请太频繁，请稍后再试");
+        sensitiveWordService.check(request.getName());
+        if (request.getDescription() != null) sensitiveWordService.check(request.getDescription());
 
         FriendLink link = new FriendLink();
         link.setName(request.getName().trim());
