@@ -76,7 +76,7 @@
           <div v-if="data.topArticles?.length" class="top-list">
             <div v-for="(a, i) in data.topArticles" :key="a.id" class="top-item">
               <span class="top-rank" :class="'rank-' + (i + 1)">{{ i + 1 }}</span>
-              <span class="top-title" @click="goArticle(a.id)">{{ a.title }}</span>
+              <span class="top-title" @click="goArticle(a)">{{ a.title }}</span>
               <span class="top-views">{{ a.viewCount }} 阅读</span>
             </div>
           </div>
@@ -112,6 +112,7 @@ import { ref, computed, onMounted } from 'vue'
 import { peekAdminDashboard, getAdminDashboardCached } from '../../api/adminData'
 import { useDelayedShow } from '../../composables/useDelayedShow'
 import { formatDateTime } from '../../utils/datetime'
+import { articlePath } from '../../utils/articlePath'
 import { Document, CircleCheck, Edit, View, FolderOpened, PriceTag, ChatLineSquare, Warning } from '@element-plus/icons-vue'
 
 // 路由守卫已预取好数据时，首帧直接用缓存渲染完整页面；未命中才走加载态
@@ -134,8 +135,8 @@ function barHeight(count) {
   return Math.max(4, (count / max) * 120) + 'px'
 }
 
-function goArticle(id) {
-  window.open(`/articles/${id}`, '_blank')
+function goArticle(article) {
+  window.open(articlePath(article), '_blank')
 }
 
 onMounted(async () => {

@@ -25,7 +25,7 @@
       <el-table-column type="selection" width="46" />
       <el-table-column label="文章" min-width="180" show-overflow-tooltip>
         <template #default="{ row }">
-          <span class="article-link" @click="goArticle(row.articleId)">{{ row.articleTitle || `#${row.articleId}` }}</span>
+          <span class="article-link" @click="goArticle(row)">{{ row.articleTitle || `#${row.articleId}` }}</span>
         </template>
       </el-table-column>
       <el-table-column prop="authorName" label="作者" width="100" />
@@ -76,6 +76,7 @@ import { approveComment, rejectComment, deleteComment, batchComments } from '../
 import { peekAdminComments, getAdminCommentsCached } from '../../api/adminData'
 import { useDelayedShow } from '../../composables/useDelayedShow'
 import { useRouter } from 'vue-router'
+import { articlePath } from '../../utils/articlePath'
 
 const router = useRouter()
 // 路由守卫/菜单悬停已预取评论数据时用缓存首帧直接渲染
@@ -119,8 +120,8 @@ async function load() {
   } finally { loading.value = false }
 }
 
-function goArticle(id) {
-  window.open(`/articles/${id}`, '_blank')
+function goArticle(row) {
+  window.open(articlePath(row), '_blank')
 }
 
 async function handleApprove(row) {
