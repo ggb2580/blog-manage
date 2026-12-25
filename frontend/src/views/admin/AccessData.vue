@@ -5,6 +5,7 @@
         <h2 class="page-title">访问数据</h2>
         <p class="page-sub">站点访问量、登录记录与访问明细</p>
       </div>
+      <el-button size="small" :loading="exporting" @click="exportVisitLogs">导出访问明细 CSV</el-button>
     </div>
 
     <div v-if="showLoading" class="page-loading">加载中...</div>
@@ -127,6 +128,8 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
+import { ElMessage } from 'element-plus'
+import request from '../../api/request'
 import { peekAdminAccess, getAdminAccessCached } from '../../api/adminData'
 import { useDelayedShow } from '../../composables/useDelayedShow'
 import { View, TopRight, UserFilled, Warning, User } from '@element-plus/icons-vue'
@@ -139,7 +142,28 @@ const cachedVisit = peekAdminAccess('visit-logs', { page: 1, size: 20 })
 
 const ready = ref(!!(cachedStats && cachedLogin && cachedVisit))
 const loading = ref(!ready.value)
+const exporting = ref(false)
 const showLoading = useDelayedShow(computed(() => loading.value))
+
+async function exportVisitLogs() {
+  exporting.value = true
+  try {
+    const blob = await request.get('/api/admin/access/visit-logs/export', { responseType: 'blob' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = 'visit-logs.csv'
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    URL.revokeObjectURL(url)
+    ElMessage.success('访问明细已导出')
+  } catch {
+    ElMessage.error('导出失败')
+  } finally {
+    exporting.value = false
+  }
+}
 const stats = ref(cachedStats || {})
 const analytics = ref({})
 

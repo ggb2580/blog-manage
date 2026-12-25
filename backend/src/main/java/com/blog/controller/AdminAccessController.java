@@ -11,7 +11,12 @@ import com.blog.mapper.LoginLogMapper;
 import com.blog.mapper.VisitLogMapper;
 import com.blog.service.VisitLogService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import java.nio.charset.StandardCharsets;
 
 import java.net.URI;
 import java.time.LocalDate;
@@ -116,5 +121,39 @@ public class AdminAccessController {
                 new LambdaQueryWrapper<VisitLog>().orderByDesc(VisitLog::getCreatedAt)
         );
         return Result.success(p);
+    }
+
+    /** 导出最近 5000 条访问明细为 UTF-8 BOM CSV（Excel 直接打开不乱码） */
+    @GetMapping(value = "/visit-logs/export", produces = "text/csv; charset=UTF-8")
+    public ResponseEntity<byte[]> exportVisitLogs() {
+        List<VisitLog> logs = visitLogMapper.selectList(
+                new LambdaQueryWrapper<VisitLog>().orderByDesc(VisitLog::getCreatedAt).last("LIMIT 5000"));
+        StringBuilder csv = new StringBuilder("\uFEFF");
+        csv.append("时间,页面,文章ID,IP,来源,User-Agent\n");
+        for (VisitLog l : logs) {
+            csv.append(escapeCsv(String.valueOf(l.getCreatedAt()))).append(',')
+                    .append(escapeCsv(l.getPageUrl())).append(',')
+                    .append(escapeCsv(l.getArticleId() == null ? "" : l.getArticleId().toString())).append(',')
+                    .append(escapeCsv(l.getIpAddress())).append(',')
+                    .append(escapeCsv(l.getReferer())).append(',')
+                    .append(escapeCsv(l.getUserAgent())).append('\n');
+        }
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"visit-logs.csv\"")
+                .contentType(MediaType.parseMediaType("text/csv; charset=UTF-8"))
+                .body(csv.toString().getBytes(StandardCharsets.UTF_8));
+    }
+
+    static String escapeCsv(String value) {
+        if (value == null) return "";
+        String v = value;
+        // 防止以公式字符开头的单元格在 Excel 中被当作公式执行
+        if (!v.isEmpty() && "=+-@\t\r".indexOf(v.charAt(0)) >= 0) {
+            v = "'" + v;
+        }
+        if (v.contains(",") || v.contains("\"") || v.contains("\n") || v.contains("\r")) {
+            return "\"" + v.replace("\"", "\"\"") + "\"";
+        }
+        return v;
     }
 }
