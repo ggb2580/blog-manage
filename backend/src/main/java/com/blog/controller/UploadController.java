@@ -11,6 +11,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import jakarta.annotation.PostConstruct;
 import java.io.IOException;
+import java.util.Arrays;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -24,7 +25,8 @@ public class UploadController {
 
     private final MediaAssetMapper mediaAssetMapper;
 
-    /** 单首音频上限 20MB */
+    /** 单张图片上限 10MB，单首音频上限 20MB */
+    private static final long MAX_IMAGE_SIZE = 10L * 1024 * 1024;
     private static final long MAX_AUDIO_SIZE = 20L * 1024 * 1024;
 
     @Value("${app.upload-dir:uploads/images}")
@@ -88,8 +90,17 @@ public class UploadController {
                                             String mediaType, String label) {
         String fileName = UUID.randomUUID().toString() + ext;
         try {
+            byte[] bytes = file.getBytes();
+            if ("image".equals(mediaType)) {
+                if (bytes.length > MAX_IMAGE_SIZE) {
+                    return Result.error("图片文件不能超过 10MB");
+                }
+                if (!matchesImageMagic(bytes, ext.toLowerCase())) {
+                    return Result.error("文件内容与图片格式不符，请上传真实图片");
+                }
+            }
             Path targetPath = dir.resolve(fileName);
-            Files.copy(file.getInputStream(), targetPath);
+            Files.write(targetPath, bytes);
 
             String url = urlPrefix + fileName;
             log.info("{}上传成功: {}", label, url);
@@ -114,6 +125,25 @@ public class UploadController {
             log.error("{}上传失败", label, e);
             return Result.error("上传失败，请稍后重试");
         }
+    }
+
+    /** 通过文件头魔数校验真实图片类型，避免把脚本/HTML 改名为 .png 上传 */
+    static boolean matchesImageMagic(byte[] bytes, String lowerExt) {
+        if (bytes == null || bytes.length < 12) return false;
+        byte[] png = {(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A};
+        return switch (lowerExt) {
+            case ".png" -> startsWith(bytes, png);
+            case ".jpg", ".jpeg" -> (bytes[0] & 0xFF) == 0xFF && (bytes[1] & 0xFF) == 0xD8 && (bytes[2] & 0xFF) == 0xFF;
+            case ".gif" -> bytes[0] == 'G' && bytes[1] == 'I' && bytes[2] == 'F' && bytes[3] == '8';
+            case ".webp" -> bytes[0] == 'R' && bytes[1] == 'I' && bytes[2] == 'F' && bytes[3] == 'F'
+                    && bytes[8] == 'W' && bytes[9] == 'E' && bytes[10] == 'B' && bytes[11] == 'P';
+            case ".bmp" -> bytes[0] == 'B' && bytes[1] == 'M';
+            default -> false;
+        };
+    }
+
+    private static boolean startsWith(byte[] bytes, byte[] prefix) {
+        return Arrays.equals(Arrays.copyOf(bytes, prefix.length), prefix);
     }
 
     private String extractExt(String originalName) {
