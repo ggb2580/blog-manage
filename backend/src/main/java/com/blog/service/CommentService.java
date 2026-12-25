@@ -180,4 +180,23 @@ public class CommentService {
     public void delete(Long id) {
         commentMapper.deleteById(id);
     }
+
+    /** 评论批量审核/删除，整体事务保证不出现部分成功 */
+    @Transactional
+    public void batchUpdate(List<Long> ids, String action) {
+        if (ids == null || ids.isEmpty()) {
+            throw new IllegalArgumentException("请先选择评论");
+        }
+        if (!List.of("approve", "reject", "delete").contains(action)) {
+            throw new IllegalArgumentException("不支持的批量操作");
+        }
+        for (Long id : ids) {
+            switch (action) {
+                case "approve" -> approve(id);
+                case "reject" -> reject(id);
+                case "delete" -> delete(id);
+                default -> throw new IllegalArgumentException("不支持的批量操作");
+            }
+        }
+    }
 }

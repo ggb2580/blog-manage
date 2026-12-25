@@ -23,3 +23,7 @@ export function rejectComment(id) {
 export function deleteComment(id) {
   return request.delete(`/api/admin/comments/${id}`)
 }
+
+export function batchComments(ids, action) {
+  return request.post('/api/admin/comments/batch', { ids, action })
+}

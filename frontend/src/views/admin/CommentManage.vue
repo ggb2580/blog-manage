@@ -5,16 +5,24 @@
         <h2 class="page-title">评论管理</h2>
         <p class="page-sub">审核读者评论，通过后将展示在文章下方</p>
       </div>
-      <el-radio-group v-model="statusFilter" @change="load" size="small">
-        <el-radio-button value="">全部</el-radio-button>
-        <el-radio-button value="pending">待审核</el-radio-button>
-        <el-radio-button value="approved">已通过</el-radio-button>
-        <el-radio-button value="rejected">已拒绝</el-radio-button>
-      </el-radio-group>
+      <div class="batch-actions">
+        <el-radio-group v-model="statusFilter" @change="load" size="small">
+          <el-radio-button value="">全部</el-radio-button>
+          <el-radio-button value="pending">待审核</el-radio-button>
+          <el-radio-button value="approved">已通过</el-radio-button>
+          <el-radio-button value="rejected">已拒绝</el-radio-button>
+        </el-radio-group>
+        <template v-if="selectedIds.length">
+          <el-button size="small" type="success" @click="handleBatch('approve')">批量通过</el-button>
+          <el-button size="small" type="warning" @click="handleBatch('reject')">批量拒绝</el-button>
+          <el-button size="small" type="danger" @click="handleBatch('delete')">批量删除</el-button>
+        </template>
+      </div>
     </div>
 
     <div class="admin-card table-card">
-    <el-table :data="comments" v-loading="showLoading" stripe max-height="600">
+    <el-table :data="comments" v-loading="showLoading" stripe max-height="600" @selection-change="onSelect">
+      <el-table-column type="selection" width="46" />
       <el-table-column label="文章" min-width="180" show-overflow-tooltip>
         <template #default="{ row }">
           <span class="article-link" @click="goArticle(row.articleId)">{{ row.articleTitle || `#${row.articleId}` }}</span>
@@ -64,7 +72,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { approveComment, rejectComment, deleteComment } from '../../api/comment'
+import { approveComment, rejectComment, deleteComment, batchComments } from '../../api/comment'
 import { peekAdminComments, getAdminCommentsCached } from '../../api/adminData'
 import { useDelayedShow } from '../../composables/useDelayedShow'
 import { useRouter } from 'vue-router'
@@ -79,6 +87,11 @@ const page = ref(1)
 const size = ref(20)
 const total = ref(cached?.total || 0)
 const statusFilter = ref('')
+const selectedIds = ref([])
+
+function onSelect(rows) {
+  selectedIds.value = rows.map(r => r.id)
+}
 
 function statusType(s) {
   return s === 'approved' ? 'success' : s === 'rejected' ? 'danger' : 'warning'
@@ -129,12 +142,24 @@ async function handleDelete(row) {
   load()
 }
 
+async function handleBatch(action) {
+  const ids = selectedIds.value
+  if (!ids.length) return
+  const label = action === 'delete' ? '删除' : action === 'approve' ? '通过' : '拒绝'
+  await ElMessageBox.confirm(`确定批量${label}选中的 ${ids.length} 条评论？`, '提示', { type: 'warning' })
+  await batchComments(ids, action)
+  ElMessage.success(`已批量${label} ${ids.length} 条评论`)
+  selectedIds.value = []
+  load()
+}
+
 onMounted(() => {
   if (!cached) load()
 })
 </script>
 
 <style scoped>
+.batch-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .article-link { color: var(--el-color-primary); font-weight: 500; cursor: pointer; }
 .article-link:hover { text-decoration: underline; text-underline-offset: 2px; }
 .comment-content { display: flex; align-items: center; gap: 6px; }

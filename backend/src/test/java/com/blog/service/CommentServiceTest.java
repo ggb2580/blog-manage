@@ -152,6 +152,13 @@ class CommentServiceTest {
     }
 
     @Test
+    void batchUpdateShouldValidateInputs() {
+        assertThrows(IllegalArgumentException.class, () -> service.batchUpdate(List.of(), "approve"));
+        assertThrows(IllegalArgumentException.class, () -> service.batchUpdate(List.of(1L), "invalid"));
+        verifyNoInteractions(commentMapper);
+    }
+
+    @Test
     void create_shouldSavePendingCommentAndReturnSanitizedDto() {
         when(articleMapper.selectById(1L)).thenReturn(publishedArticle());
         when(valueOperations.increment(anyString())).thenReturn(1L);

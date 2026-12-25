@@ -2,6 +2,7 @@ package com.blog.controller;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.blog.common.Result;
+import com.blog.dto.BatchCommentRequest;
 import com.blog.entity.Comment;
 import com.blog.service.CommentService;
 import lombok.RequiredArgsConstructor;
@@ -36,6 +37,12 @@ public class AdminCommentController {
     @DeleteMapping("/{id}")
     public Result<Void> delete(@PathVariable Long id) {
         commentService.delete(id);
+        return Result.success();
+    }
+
+    @PostMapping("/batch")
+    public Result<Void> batch(@RequestBody BatchCommentRequest request) {
+        commentService.batchUpdate(request.getIds(), request.getAction());
         return Result.success();
     }
 }
