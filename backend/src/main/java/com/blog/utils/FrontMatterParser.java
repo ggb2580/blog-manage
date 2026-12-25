@@ -10,7 +10,6 @@ public class FrontMatterParser {
 
     private static final Pattern FRONT_MATTER_PATTERN =
             Pattern.compile("^---\\s*\\n(.*?)\\n---\\s*\\n(.*)", Pattern.DOTALL);
-    private static final Pattern TAG_PATTERN = Pattern.compile("^\\s*-\\s*(.+)", Pattern.MULTILINE);
 
     @Data
     public static class ParsedResult {
@@ -71,18 +70,33 @@ public class FrontMatterParser {
 
     private static List<String> extractList(String yaml, String currentLine) {
         List<String> list = new ArrayList<>();
-        // Inline format: tags: [tag1, tag2]
+        // Inline format: tags: [tag1, tag2]（缺少右括号时不再抛越界异常）
         if (currentLine.contains("[")) {
-            String inner = currentLine.substring(currentLine.indexOf('[') + 1, currentLine.indexOf(']'));
+            int start = currentLine.indexOf('[') + 1;
+            int end = currentLine.indexOf(']');
+            String inner = end > start ? currentLine.substring(start, end) : currentLine.substring(start);
             for (String s : inner.split(",")) {
-                list.add(s.trim().replaceAll("[\"']", ""));
+                String tag = s.trim().replaceAll("[\"']", "");
+                if (!tag.isEmpty()) list.add(tag);
             }
             return list;
         }
         // List format: tags:\n  - tag1\n  - tag2
-        Matcher m = TAG_PATTERN.matcher(yaml);
-        while (m.find()) {
-            list.add(m.group(1).trim().replaceAll("[\"']", ""));
+        // 仅扫描 tags 段内的 "- xxx"，避免把其他 YAML 数组（如 categories）误当作标签
+        boolean inTags = false;
+        for (String line : yaml.split("\\n")) {
+            String trimmed = line.trim();
+            if (trimmed.startsWith("tags:")) {
+                inTags = true;
+                continue;
+            }
+            if (!inTags) continue;
+            if (trimmed.startsWith("- ")) {
+                String tag = trimmed.substring(2).trim().replaceAll("[\"']", "");
+                if (!tag.isEmpty()) list.add(tag);
+            } else if (!trimmed.isEmpty()) {
+                break;
+            }
         }
         return list;
     }

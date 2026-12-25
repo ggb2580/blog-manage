@@ -51,4 +51,18 @@ class FrontMatterParserTest {
         assertEquals(3, result.getTags().size());
         assertTrue(result.getTags().contains("Vue"));
     }
+
+    @Test
+    void shouldNotTreatOtherYamlListsAsTags() {
+        String md = "---\ntitle: 多列表\ncategories:\n  - 不应算作标签\ntags:\n  - Java\n  - Vite\n---\n\n内容";
+        FrontMatterParser.ParsedResult result = FrontMatterParser.parse(md);
+        assertEquals(java.util.List.of("Java", "Vite"), result.getTags());
+    }
+
+    @Test
+    void shouldHandleMalformedInlineTagsWithoutException() {
+        String md = "---\ntitle: 容错\ntags: [Java, Spring\n---\n\n内容";
+        FrontMatterParser.ParsedResult result = FrontMatterParser.parse(md);
+        assertEquals(java.util.List.of("Java", "Spring"), result.getTags());
+    }
 }
