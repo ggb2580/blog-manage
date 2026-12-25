@@ -65,6 +65,7 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { deleteArticle } from '../../api/article'
 import request from '../../api/request'
 import { peekAdminArticles, getAdminArticlesCached } from '../../api/adminData'

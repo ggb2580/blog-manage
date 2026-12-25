@@ -109,6 +109,7 @@
 
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
+import { ElMessage } from 'element-plus'
 import { useRoute } from 'vue-router'
 import { getArticleCached, getRelatedCached, peekArticle, peekRelated } from '../../api/content'
 import { getArticleNeighbors, getReactions, toggleReaction } from '../../api/article'

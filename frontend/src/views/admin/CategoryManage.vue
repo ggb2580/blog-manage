@@ -43,6 +43,7 @@
 
 <script setup>
 import { ref, reactive, computed, onMounted } from 'vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { createCategory, updateCategory, deleteCategory } from '../../api/category'
 import { peekCategories, getCategoriesCached } from '../../api/content'
 import { useDelayedShow } from '../../composables/useDelayedShow'

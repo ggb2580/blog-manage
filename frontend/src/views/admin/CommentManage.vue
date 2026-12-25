@@ -63,6 +63,7 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { approveComment, rejectComment, deleteComment } from '../../api/comment'
 import { peekAdminComments, getAdminCommentsCached } from '../../api/adminData'
 import { useDelayedShow } from '../../composables/useDelayedShow'

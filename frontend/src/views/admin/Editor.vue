@@ -121,6 +121,7 @@
 
 <script setup>
 import { ref, reactive, computed, onMounted } from 'vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { useRoute, useRouter } from 'vue-router'
 import { marked } from 'marked'
 import { createArticle, updateArticle } from '../../api/article'

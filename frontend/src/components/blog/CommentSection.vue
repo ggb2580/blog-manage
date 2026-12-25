@@ -52,6 +52,7 @@
 
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
+import { ElMessage } from 'element-plus'
 import { getComments, createComment } from '../../api/comment'
 
 const props = defineProps({

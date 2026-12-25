@@ -39,6 +39,7 @@
 
 <script setup>
 import { ref, reactive, computed, onMounted } from 'vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { createTag, updateTag, deleteTag } from '../../api/tag'
 import { peekTags, getTagsCached } from '../../api/content'
 import { useDelayedShow } from '../../composables/useDelayedShow'
