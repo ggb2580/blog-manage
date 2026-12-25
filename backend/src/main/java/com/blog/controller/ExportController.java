@@ -40,7 +40,9 @@ public class ExportController {
 
     @GetMapping("/markdown")
     public ResponseEntity<byte[]> exportMarkdown() {
-        List<Article> articles = articleMapper.selectList(null);
+        // 回收站中的文章不应被导出
+        List<Article> articles = articleMapper.selectList(
+                new LambdaQueryWrapper<Article>().isNull(Article::getDeletedAt));
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
 
         try (ZipOutputStream zos = new ZipOutputStream(baos)) {
@@ -60,7 +62,11 @@ public class ExportController {
                         .collect(Collectors.toList());
 
                 ArticleContent content = articleContentRepository.findByArticleId(a.getId()).orElse(null);
-                String md = content != null ? content.getContentMd() : "";
+                // MongoDB 无正文时回退 MySQL 冗余副本，避免导出空文件
+                String md = content != null && content.getContentMd() != null
+                        ? content.getContentMd()
+                        : articleMapper.selectContentMdById(a.getId());
+                if (md == null) md = "";
 
                 StringBuilder sb = new StringBuilder();
                 sb.append("---\n");
@@ -72,9 +78,11 @@ public class ExportController {
                 sb.append("---\n\n");
                 sb.append(md);
 
-                String filename = a.getCreatedAt() != null
-                        ? a.getCreatedAt().toLocalDate().toString() + "-" + a.getTitle().replaceAll("[\\\\/:*?\"<>|]", "_") + ".md"
-                        : a.getTitle().replaceAll("[\\\\/:*?\"<>|]", "_") + ".md";
+                // 加 id 前缀避免同名文章在 zip 中重名导致 ZipException
+                String safeTitle = (a.getTitle() == null ? "untitled" : a.getTitle())
+                        .replaceAll("[\\\\/:*?\"<>|]", "_");
+                String datePrefix = a.getCreatedAt() != null ? a.getCreatedAt().toLocalDate().toString() + "-" : "";
+                String filename = a.getId() + "-" + datePrefix + safeTitle + ".md";
 
                 zos.putNextEntry(new ZipEntry(filename));
                 zos.write(sb.toString().getBytes("UTF-8"));
