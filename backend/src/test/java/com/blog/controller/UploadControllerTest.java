@@ -20,7 +20,7 @@ class UploadControllerTest {
         byte[] webp = "RIFF____WEBP".getBytes(StandardCharsets.US_ASCII);
         assertTrue(UploadController.matchesImageMagic(webp, ".webp"));
 
-        byte[] gif = "GIF89a_____".getBytes(StandardCharsets.US_ASCII);
+        byte[] gif = "GIF89a______".getBytes(StandardCharsets.US_ASCII);
         assertTrue(UploadController.matchesImageMagic(gif, ".gif"));
 
         byte[] bmp = "BM_________".getBytes(StandardCharsets.US_ASCII);
