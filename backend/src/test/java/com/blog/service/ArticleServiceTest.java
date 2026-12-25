@@ -22,6 +22,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -197,6 +198,21 @@ class ArticleServiceTest {
 
         assertEquals("published", due.getStatus());
         verify(articleMapper).updateById(due);
+    }
+
+    @Test
+    void publicArticleListDoesNotLoadContent() {
+        com.baomidou.mybatisplus.extension.plugins.pagination.Page<Article> page =
+                new com.baomidou.mybatisplus.extension.plugins.pagination.Page<>(1, 10, 1);
+        page.setRecords(java.util.List.of(article(1L)));
+        when(articleMapper.selectPage(any(), any())).thenReturn(page);
+
+        var result = service.getPublicArticles(1, 10, null, null);
+
+        assertEquals(1, result.getRecords().size());
+        assertNull(result.getRecords().get(0).getContentMd());
+        verifyNoInteractions(articleContentRepository);
+        verify(articleMapper, never()).selectContentMdById(anyLong());
     }
 
     @Test

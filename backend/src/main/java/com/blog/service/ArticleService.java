@@ -60,8 +60,9 @@ public class ArticleService {
         Page<Article> articlePage = articleMapper.selectPage(new Page<>(page, size), wrapper);
 
         Page<ArticleResponse> responsePage = new Page<>(articlePage.getCurrent(), articlePage.getSize(), articlePage.getTotal());
+        // 列表页只需要元数据，不加载正文，避免每篇文章触发一次 MongoDB/MySQL 正文查询
         responsePage.setRecords(articlePage.getRecords().stream()
-                .map(this::toResponse)
+                .map(a -> toResponse(a, false))
                 .collect(Collectors.toList()));
         return responsePage;
     }
@@ -77,7 +78,7 @@ public class ArticleService {
 
         Page<ArticleResponse> responsePage = new Page<>(articlePage.getCurrent(), articlePage.getSize(), articlePage.getTotal());
         responsePage.setRecords(articlePage.getRecords().stream()
-                .map(this::toResponse)
+                .map(a -> toResponse(a, false))
                 .collect(Collectors.toList()));
         return responsePage;
     }
@@ -257,7 +258,7 @@ public class ArticleService {
         );
         Page<ArticleResponse> responsePage = new Page<>(articlePage.getCurrent(), articlePage.getSize(), articlePage.getTotal());
         responsePage.setRecords(articlePage.getRecords().stream()
-                .map(this::toResponse).collect(Collectors.toList()));
+                .map(a -> toResponse(a, false)).collect(Collectors.toList()));
         return responsePage;
     }
 
@@ -512,6 +513,10 @@ public class ArticleService {
     }
 
     private ArticleResponse toResponse(Article article) {
+        return toResponse(article, true);
+    }
+
+    private ArticleResponse toResponse(Article article, boolean includeContent) {
         ArticleResponse resp = new ArticleResponse();
         resp.setId(article.getId());
         resp.setTitle(article.getTitle());
@@ -546,8 +551,9 @@ public class ArticleService {
         }
 
         // 正文读取：MongoDB 优先，缺失或不可用（连接异常）时回退 MySQL 冗余副本
-        String contentMd = resolveContentMd(article.getId());
-        resp.setContentMd(contentMd);
+        if (includeContent) {
+            resp.setContentMd(resolveContentMd(article.getId()));
+        }
 
         return resp;
     }
