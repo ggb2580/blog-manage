@@ -52,6 +52,20 @@
                   <el-icon><StarFilled v-if="reactions.favorited" /><Star v-else /></el-icon>
                   <span>{{ reactions.favorited ? '已收藏' : '收藏' }} {{ reactions.favorites }}</span>
                 </button>
+                <el-dropdown trigger="click" @command="onShare">
+                  <button type="button" class="reaction-btn">
+                    <el-icon><Share /></el-icon>
+                    <span>分享</span>
+                  </button>
+                  <template #dropdown>
+                    <el-dropdown-menu>
+                      <el-dropdown-item command="copy">复制链接</el-dropdown-item>
+                      <el-dropdown-item command="weibo">分享到微博</el-dropdown-item>
+                      <el-dropdown-item command="qq">分享到 QQ</el-dropdown-item>
+                      <el-dropdown-item command="x">分享到 X</el-dropdown-item>
+                    </el-dropdown-menu>
+                  </template>
+                </el-dropdown>
               </div>
             </article>
 
@@ -158,7 +172,7 @@ hljs.registerLanguage('diff', diff)
 hljs.registerLanguage('plaintext', plaintext)
 import ArticleToc from '../../components/blog/ArticleToc.vue'
 import CommentSection from '../../components/blog/CommentSection.vue'
-import { Calendar, View, Document, HomeFilled, Pointer, Star, StarFilled } from '@element-plus/icons-vue'
+import { Calendar, View, Document, HomeFilled, Pointer, Star, StarFilled, Share } from '@element-plus/icons-vue'
 import { estimateReadingTime, stripMarkdown } from '../../utils/readingTime'
 import { updateSeoMeta, setJsonLd } from '../../utils/seo'
 import { useSiteStore } from '../../stores/site'
@@ -298,6 +312,40 @@ async function onReaction(type) {
   } catch {
     ElMessage.error('操作失败，请稍后再试')
   }
+}
+
+async function copyText(text) {
+  if (navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text)
+      return true
+    } catch { /* 回退到 execCommand */ }
+  }
+  const input = document.createElement('textarea')
+  input.value = text
+  input.style.position = 'fixed'
+  input.style.opacity = '0'
+  document.body.appendChild(input)
+  input.select()
+  const ok = document.execCommand('copy')
+  input.remove()
+  return ok
+}
+
+async function onShare(command) {
+  if (!article.value) return
+  const url = window.location.origin + articlePath(article.value)
+  const title = article.value.title
+  if (command === 'copy') {
+    ElMessage.success(await copyText(url) ? '文章链接已复制' : '复制失败，请手动复制地址栏链接')
+    return
+  }
+  const targets = {
+    weibo: `https://service.weibo.com/share/share.php?url=${encodeURIComponent(url)}&title=${encodeURIComponent(title)}`,
+    qq: `https://connect.qq.com/widget/shareqq/index.html?url=${encodeURIComponent(url)}&title=${encodeURIComponent(title)}`,
+    x: `https://twitter.com/intent/tweet?url=${encodeURIComponent(url)}&text=${encodeURIComponent(title)}`
+  }
+  if (targets[command]) window.open(targets[command], '_blank', 'noopener,noreferrer')
 }
 
 function applyArticleSeo() {
