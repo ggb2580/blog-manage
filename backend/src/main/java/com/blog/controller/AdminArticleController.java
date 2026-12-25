@@ -60,29 +60,16 @@ public class AdminArticleController {
 
     @PutMapping("/{id}/pin")
     public Result<Void> pin(@PathVariable Long id, @RequestParam boolean isPinned) {
-        articleService.setPinned(id, isPinned);
+        if (!articleService.setPinned(id, isPinned)) {
+            return Result.error(404, "文章不存在");
+        }
         return Result.success();
     }
 
     /** 文章批量操作：批量删除(移入回收站)、置顶/取消置顶、发布/转草稿 */
     @PostMapping("/batch")
     public Result<Void> batch(@RequestBody BatchArticleRequest request) {
-        if (request.getIds() == null || request.getIds().isEmpty()) {
-            return Result.error(400, "请先选择文章");
-        }
-        String action = request.getAction();
-        if (!List.of("delete", "pin", "unpin", "publish", "draft").contains(action)) {
-            return Result.error(400, "不支持的批量操作");
-        }
-        for (Long id : request.getIds()) {
-            switch (action) {
-                case "delete" -> articleService.softDelete(id);
-                case "pin" -> articleService.setPinned(id, true);
-                case "unpin" -> articleService.setPinned(id, false);
-                case "publish" -> articleService.setStatus(id, "published");
-                case "draft" -> articleService.setStatus(id, "draft");
-            }
-        }
+        articleService.batchUpdate(request.getIds(), request.getAction());
         return Result.success();
     }
 

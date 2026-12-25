@@ -342,20 +342,47 @@ public class ArticleService {
     }
 
     @Transactional
-    public void setPinned(Long id, boolean pinned) {
+    public boolean setPinned(Long id, boolean pinned) {
         Article article = articleMapper.selectById(id);
-        if (article == null) return;
+        if (article == null) return false;
         article.setIsPinned(pinned);
         articleMapper.updateById(article);
+        return true;
     }
 
     @Transactional
-    public void setStatus(Long id, String status) {
+    public boolean setStatus(Long id, String status) {
         Article article = articleMapper.selectById(id);
-        if (article == null) return;
+        if (article == null) return false;
         article.setStatus(status);
         articleMapper.updateById(article);
         syncToSearch(article);
+        return true;
+    }
+
+    /** 批量操作整体事务：任一文章不存在或同步失败时全部回滚，避免部分生效 */
+    @Transactional
+    public void batchUpdate(List<Long> ids, String action) {
+        if (ids == null || ids.isEmpty()) {
+            throw new IllegalArgumentException("请先选择文章");
+        }
+        if (!List.of("delete", "pin", "unpin", "publish", "draft").contains(action)) {
+            throw new IllegalArgumentException("不支持的批量操作");
+        }
+        for (Long id : ids) {
+            switch (action) {
+                case "delete" -> softDelete(id);
+                case "pin" -> requireExists(setPinned(id, true), id);
+                case "unpin" -> requireExists(setPinned(id, false), id);
+                case "publish" -> requireExists(setStatus(id, "published"), id);
+                case "draft" -> requireExists(setStatus(id, "draft"), id);
+                default -> throw new IllegalArgumentException("不支持的批量操作");
+            }
+        }
+    }
+
+    private void requireExists(boolean exists, Long id) {
+        if (!exists) throw new IllegalArgumentException("文章不存在：" + id);
     }
 
     private String resolveSlug(String input, Long articleId) {

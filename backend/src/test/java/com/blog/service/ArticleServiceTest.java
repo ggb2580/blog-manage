@@ -198,6 +198,13 @@ class ArticleServiceTest {
     }
 
     @Test
+    void batchUpdateRejectsEmptyOrInvalidAction() {
+        assertThrows(IllegalArgumentException.class, () -> service.batchUpdate(java.util.List.of(), "pin"));
+        assertThrows(IllegalArgumentException.class, () -> service.batchUpdate(java.util.List.of(1L), "unknown"));
+        verifyNoInteractions(articleMapper);
+    }
+
+    @Test
     void restoreRevisionWritesBackMysqlContentMd() {
         Article article = article(1L);
         ArticleRevision rev = new ArticleRevision();
