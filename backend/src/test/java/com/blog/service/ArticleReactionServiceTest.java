@@ -39,6 +39,7 @@ class ArticleReactionServiceTest {
         Article a = new Article();
         a.setId(1L);
         a.setStatus("published");
+        a.setIsPublic(true);
         return a;
     }
 
@@ -82,6 +83,20 @@ class ArticleReactionServiceTest {
         draft.setStatus("draft");
         when(articleMapper.selectById(1L)).thenReturn(draft);
 
+        assertThrows(IllegalArgumentException.class, () -> service.toggle(1L, VISITOR, "favorite"));
+        verifyNoInteractions(reactionMapper);
+    }
+
+    @Test
+    void toggle_shouldRejectPrivateOrDeletedArticle() {
+        Article privateArticle = publishedArticle();
+        privateArticle.setIsPublic(false);
+        when(articleMapper.selectById(1L)).thenReturn(privateArticle);
+        assertThrows(IllegalArgumentException.class, () -> service.toggle(1L, VISITOR, "like"));
+
+        Article deleted = publishedArticle();
+        deleted.setDeletedAt(java.time.LocalDateTime.now());
+        when(articleMapper.selectById(1L)).thenReturn(deleted);
         assertThrows(IllegalArgumentException.class, () -> service.toggle(1L, VISITOR, "favorite"));
         verifyNoInteractions(reactionMapper);
     }

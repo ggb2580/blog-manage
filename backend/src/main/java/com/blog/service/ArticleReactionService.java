@@ -44,7 +44,8 @@ public class ArticleReactionService {
             throw new IllegalArgumentException("不支持的操作类型");
         }
         Article article = articleMapper.selectById(articleId);
-        if (article == null || !"published".equals(article.getStatus())) {
+        if (article == null || !"published".equals(article.getStatus())
+                || !Boolean.TRUE.equals(article.getIsPublic()) || article.getDeletedAt() != null) {
             throw new IllegalArgumentException("文章不存在或未发布");
         }
         LambdaQueryWrapper<ArticleReaction> wrapper = new LambdaQueryWrapper<ArticleReaction>()
