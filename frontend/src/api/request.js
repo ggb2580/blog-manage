@@ -58,9 +58,13 @@ request.interceptors.response.use(
   },
   (error) => {
     const status = error.response?.status
-    // 后台接口未登录/令牌失效时后端返回 401（无权限时 403），统一按登录失效处理
-    if (status === 401 || status === 403) {
+    // 401 表示未登录/令牌失效，清理登录态；403 是权限不足，不应误判为会话过期把用户踢出
+    if (status === 401) {
       handleSessionExpired()
+      return Promise.reject(error)
+    }
+    if (status === 403) {
+      ElMessage.error('没有访问权限')
       return Promise.reject(error)
     }
     if (error.response) {

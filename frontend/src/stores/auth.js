@@ -3,10 +3,19 @@ import request from '../api/request'
 import { invalidateContentCache } from '../api/contentCache'
 
 export const useAuthStore = defineStore('auth', {
-  state: () => ({
-    token: localStorage.getItem('token') || '',
-    user: JSON.parse(localStorage.getItem('user') || 'null')
-  }),
+  state: () => {
+    let user = null
+    try {
+      user = JSON.parse(localStorage.getItem('user') || 'null')
+    } catch {
+      // 本地缓存损坏时不应阻塞应用启动
+      localStorage.removeItem('user')
+    }
+    return {
+      token: localStorage.getItem('token') || '',
+      user
+    }
+  },
   getters: {
     isLoggedIn: (state) => !!state.token,
     isAdmin: (state) => state.user?.role === 'admin'
