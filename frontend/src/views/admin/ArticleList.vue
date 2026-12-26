@@ -285,7 +285,7 @@ onMounted(async () => {
   padding: 10px 14px;
   border-radius: 12px;
   background: var(--admin-tint);
-  border: 1px solid rgba(0, 113, 227, 0.18);
+  border: 1px solid var(--admin-border-strong);
 }
 .batch-count { font-size: 13px; font-weight: 600; color: var(--el-color-primary); }
 .batch-btns { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }

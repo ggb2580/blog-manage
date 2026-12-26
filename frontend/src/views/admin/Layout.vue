@@ -234,7 +234,7 @@ const commands = computed(() => [
     label: isDark.value ? '切换到亮色模式' : '切换到深色模式',
     keywords: ['theme', 'dark', 'light', '主题'],
     icon: isDark.value ? Sunny : Moon,
-    action: () => toggle()
+    action: (event) => toggle(event)
   },
   {
     id: 'open-site',
@@ -338,9 +338,9 @@ function handleLogout() {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #fff;
-  background: var(--admin-gradient);
-  box-shadow: 0 4px 12px rgba(0, 113, 227, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  color: var(--admin-ink-contrast);
+  background: var(--admin-ink);
+  box-shadow: none;
   flex-shrink: 0;
 }
 
