@@ -32,8 +32,31 @@ public class SiteSettingService {
         return s != null ? s.getSettingValue() : null;
     }
 
+    private static final int MAX_SETTINGS_PER_UPDATE = 100;
+    private static final int MAX_VALUE_LENGTH = 20000;
+    private static final java.util.regex.Pattern KEY_PATTERN = java.util.regex.Pattern.compile("^[a-z][a-z0-9_]{1,60}$");
+
+    /** 校验设置项：键名只允许小写字母/数字/下划线，限制单值与单次提交数量，避免写入脏数据 */
+    static void validate(Map<String, String> settings) {
+        if (settings == null) return;
+        if (settings.size() > MAX_SETTINGS_PER_UPDATE) {
+            throw new IllegalArgumentException("单次最多保存 " + MAX_SETTINGS_PER_UPDATE + " 项设置");
+        }
+        for (Map.Entry<String, String> entry : settings.entrySet()) {
+            String key = entry.getKey();
+            if (key == null || !KEY_PATTERN.matcher(key).matches()) {
+                throw new IllegalArgumentException("非法的设置项名称：" + key);
+            }
+            String value = entry.getValue();
+            if (value != null && value.length() > MAX_VALUE_LENGTH) {
+                throw new IllegalArgumentException("设置项 " + key + " 内容过长（最多 " + MAX_VALUE_LENGTH + " 字符）");
+            }
+        }
+    }
+
     @Transactional
     public void updateSettings(Map<String, String> settings) {
+        validate(settings);
         for (Map.Entry<String, String> entry : settings.entrySet()) {
             SiteSetting existing = siteSettingMapper.selectOne(
                     new LambdaQueryWrapper<SiteSetting>().eq(SiteSetting::getSettingKey, entry.getKey()));
