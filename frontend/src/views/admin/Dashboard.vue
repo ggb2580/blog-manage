@@ -91,20 +91,21 @@
               <span class="card-head-hint">最新创建或更新</span>
             </div>
           </template>
-          <el-table :data="data.recentArticles" v-if="data.recentArticles?.length" size="small">
-            <el-table-column prop="title" label="标题" min-width="160" show-overflow-tooltip />
-            <el-table-column label="状态" width="80">
-              <template #default="{ row }">
-                <el-tag :type="row.status === 'published' ? 'success' : row.status === 'private' ? 'warning' : 'info'" size="small">
-                  {{ row.status === 'published' ? '发布' : row.status === 'private' ? '私密' : '草稿' }}
-                </el-tag>
-              </template>
-            </el-table-column>
-            <el-table-column prop="viewCount" label="阅读" width="60" align="center" />
-            <el-table-column prop="createdAt" label="时间" width="128">
-              <template #default="{ row }"><span class="col-nowrap">{{ formatDateTime(row.createdAt, { seconds: false }) }}</span></template>
-            </el-table-column>
-          </el-table>
+          <div v-if="data.recentArticles?.length" class="recent-list">
+            <button
+              v-for="a in data.recentArticles"
+              :key="a.id"
+              type="button"
+              class="recent-item"
+              :title="`编辑：${a.title}`"
+              @click="goEdit(a)"
+            >
+              <span class="recent-title">{{ a.title }}</span>
+              <span class="status-pill" :class="'is-' + (a.status || 'draft')">{{ statusLabel(a.status) }}</span>
+              <span class="recent-views">{{ a.viewCount ?? 0 }} 阅读</span>
+              <span class="recent-time">{{ formatDateTime(a.createdAt, { seconds: false }) }}</span>
+            </button>
+          </div>
           <el-empty v-else description="暂无文章" />
         </el-card>
       </div>
@@ -170,6 +171,15 @@ function barHeight(count) {
 
 function goArticle(article) {
   window.open(articlePath(article), '_blank')
+}
+function goEdit(article) {
+  router.push({ name: 'ArticleEdit', params: { id: article.id } })
+}
+function statusLabel(status) {
+  if (status === 'published') return '发布'
+  if (status === 'private') return '私密'
+  if (status === 'scheduled') return '定时'
+  return '草稿'
 }
 function goCreate() {
   router.push({ name: 'ArticleNew' })
@@ -318,6 +328,52 @@ onMounted(async () => {
 .top-title { flex: 1; font-size: 13px; color: var(--color-text-primary); cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: opacity 0.15s ease; }
 .top-title:hover { opacity: 0.65; }
 .top-views { font-size: 11.5px; color: var(--color-text-tertiary); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* Recent list */
+.recent-list { display: flex; flex-direction: column; }
+.recent-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 0;
+  border: none;
+  border-bottom: 1px solid var(--admin-border);
+  background: transparent;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.recent-item:last-child { border-bottom: none; }
+.recent-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--color-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: opacity 0.15s ease;
+}
+.recent-item:hover .recent-title { opacity: 0.62; }
+.recent-item:focus-visible { outline: 2px solid var(--admin-ink); outline-offset: -2px; border-radius: 6px; }
+.status-pill {
+  font-size: 11px;
+  font-weight: 550;
+  line-height: 1;
+  padding: 3px 7px;
+  border-radius: 999px;
+  white-space: nowrap;
+  background: var(--admin-surface-2);
+  color: var(--color-text-secondary);
+}
+.status-pill.is-published { background: var(--admin-tint); color: var(--color-text-primary); }
+.status-pill.is-private,
+.status-pill.is-scheduled { background: rgba(217, 119, 6, 0.1); color: #b45309; }
+html[data-theme='dark'] .status-pill.is-private,
+html[data-theme='dark'] .status-pill.is-scheduled { color: #fbbf24; }
+.recent-views,
+.recent-time { font-size: 11.5px; color: var(--color-text-tertiary); white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 @media (max-width: 640px) {
   .dash-hero { padding: 16px; }
