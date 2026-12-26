@@ -1,10 +1,26 @@
 package com.blog.controller;
 
+import com.baomidou.mybatisplus.core.MybatisConfiguration;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
+import com.blog.entity.LoginLog;
+import com.blog.entity.VisitLog;
+import org.apache.ibatis.builder.MapperBuilderAssistant;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+
+import java.time.LocalDate;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class AdminAccessControllerTest {
+
+    @BeforeAll
+    static void initTableInfo() {
+        MapperBuilderAssistant assistant = new MapperBuilderAssistant(new MybatisConfiguration(), "");
+        TableInfoHelper.initTableInfo(assistant, VisitLog.class);
+        TableInfoHelper.initTableInfo(assistant, LoginLog.class);
+    }
 
     @Test
     void escapeCsvProtectsAgainstFormulaInjection() {
@@ -14,5 +30,37 @@ class AdminAccessControllerTest {
         assertEquals("\"say \"\"hi\"\"\"", AdminAccessController.escapeCsv("say \"hi\""));
         assertEquals("", AdminAccessController.escapeCsv(null));
         assertEquals("normal", AdminAccessController.escapeCsv("normal"));
+    }
+
+    @Test
+    void parseDateHandlesValidInvalidAndBlank() {
+        assertEquals(LocalDate.of(2026, 12, 1), AdminAccessController.parseDate("2026-12-01"));
+        assertEquals(LocalDate.of(2026, 12, 1), AdminAccessController.parseDate(" 2026-12-01 "));
+        assertNull(AdminAccessController.parseDate(""));
+        assertNull(AdminAccessController.parseDate(null));
+        assertNull(AdminAccessController.parseDate("2026-13-99"));
+        assertNull(AdminAccessController.parseDate("not-a-date"));
+    }
+
+    @Test
+    void buildVisitLogQueryAppliesInclusiveDateRangeAndKeyword() {
+        LambdaQueryWrapper<VisitLog> wrapper = AdminAccessController.buildVisitLogQuery("2026-12-01", "2026-12-07", "  /posts/  ");
+        String sql = wrapper.getSqlSegment();
+        assertTrue(sql.contains("created_at >="));
+        assertTrue(sql.contains("created_at <"));
+        assertTrue(sql.contains("LIKE"));
+        String params = wrapper.getParamNameValuePairs().values().toString();
+        assertTrue(params.contains("2026-12-01T00:00"));
+        // 结束日期按次日零点开区间，保证包含 12-07 全天
+        assertTrue(params.contains("2026-12-08T00:00"));
+        assertTrue(params.contains("%/posts/%"));
+    }
+
+    @Test
+    void buildLoginLogQueryIgnoresEmptyFilters() {
+        LambdaQueryWrapper<LoginLog> wrapper = AdminAccessController.buildLoginLogQuery(null, "  ", " ");
+        String sql = wrapper.getSqlSegment();
+        assertFalse(sql.contains("created_at"));
+        assertFalse(sql.contains("LIKE"));
     }
 }

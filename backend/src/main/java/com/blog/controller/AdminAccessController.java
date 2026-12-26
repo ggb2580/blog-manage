@@ -105,29 +105,79 @@ public class AdminAccessController {
 
     @GetMapping("/login-logs")
     public Result<Page<LoginLog>> loginLogs(@RequestParam(defaultValue = "1") int page,
-                                             @RequestParam(defaultValue = "20") int size) {
+                                             @RequestParam(defaultValue = "20") int size,
+                                             @RequestParam(required = false) String start,
+                                             @RequestParam(required = false) String end,
+                                             @RequestParam(required = false) String keyword) {
         Page<LoginLog> p = loginLogMapper.selectPage(
                 new Page<>(page, size),
-                new LambdaQueryWrapper<LoginLog>().orderByDesc(LoginLog::getCreatedAt)
+                buildLoginLogQuery(start, end, keyword).orderByDesc(LoginLog::getCreatedAt)
         );
         return Result.success(p);
     }
 
     @GetMapping("/visit-logs")
     public Result<Page<VisitLog>> visitLogs(@RequestParam(defaultValue = "1") int page,
-                                             @RequestParam(defaultValue = "20") int size) {
+                                             @RequestParam(defaultValue = "20") int size,
+                                             @RequestParam(required = false) String start,
+                                             @RequestParam(required = false) String end,
+                                             @RequestParam(required = false) String keyword) {
         Page<VisitLog> p = visitLogMapper.selectPage(
                 new Page<>(page, size),
-                new LambdaQueryWrapper<VisitLog>().orderByDesc(VisitLog::getCreatedAt)
+                buildVisitLogQuery(start, end, keyword).orderByDesc(VisitLog::getCreatedAt)
         );
         return Result.success(p);
     }
 
-    /** 导出最近 5000 条访问明细为 UTF-8 BOM CSV（Excel 直接打开不乱码） */
+    /** 解析 yyyy-MM-dd 日期，非法或空值返回 null（忽略该筛选条件） */
+    static LocalDate parseDate(String value) {
+        if (value == null || value.isBlank()) return null;
+        try {
+            return LocalDate.parse(value.trim());
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    static LambdaQueryWrapper<VisitLog> buildVisitLogQuery(String start, String end, String keyword) {
+        LocalDate from = parseDate(start);
+        LocalDate to = parseDate(end);
+        String kw = keyword == null ? null : keyword.trim();
+        LambdaQueryWrapper<VisitLog> q = new LambdaQueryWrapper<>();
+        if (from != null) q.ge(VisitLog::getCreatedAt, from.atStartOfDay());
+        if (to != null) q.lt(VisitLog::getCreatedAt, to.plusDays(1).atStartOfDay());
+        if (kw != null && !kw.isEmpty()) {
+            q.and(w -> w.like(VisitLog::getPageUrl, kw)
+                    .or().like(VisitLog::getIpAddress, kw)
+                    .or().like(VisitLog::getReferer, kw));
+        }
+        return q;
+    }
+
+    static LambdaQueryWrapper<LoginLog> buildLoginLogQuery(String start, String end, String keyword) {
+        LocalDate from = parseDate(start);
+        LocalDate to = parseDate(end);
+        String kw = keyword == null ? null : keyword.trim();
+        LambdaQueryWrapper<LoginLog> q = new LambdaQueryWrapper<>();
+        if (from != null) q.ge(LoginLog::getCreatedAt, from.atStartOfDay());
+        if (to != null) q.lt(LoginLog::getCreatedAt, to.plusDays(1).atStartOfDay());
+        if (kw != null && !kw.isEmpty()) {
+            q.and(w -> w.like(LoginLog::getUsername, kw)
+                    .or().like(LoginLog::getIpAddress, kw)
+                    .or().like(LoginLog::getUserAgent, kw));
+        }
+        return q;
+    }
+
+    /** 导出访问明细为 UTF-8 BOM CSV（Excel 直接打开不乱码），支持与列表一致的日期/关键词筛选 */
     @GetMapping(value = "/visit-logs/export", produces = "text/csv; charset=UTF-8")
-    public ResponseEntity<byte[]> exportVisitLogs() {
+    public ResponseEntity<byte[]> exportVisitLogs(@RequestParam(required = false) String start,
+                                                   @RequestParam(required = false) String end,
+                                                   @RequestParam(required = false) String keyword) {
         List<VisitLog> logs = visitLogMapper.selectList(
-                new LambdaQueryWrapper<VisitLog>().orderByDesc(VisitLog::getCreatedAt).last("LIMIT 5000"));
+                buildVisitLogQuery(start, end, keyword)
+                        .orderByDesc(VisitLog::getCreatedAt)
+                        .last("LIMIT 5000"));
         StringBuilder csv = new StringBuilder("\uFEFF");
         csv.append("时间,页面,文章ID,IP,来源,User-Agent\n");
         for (VisitLog l : logs) {
