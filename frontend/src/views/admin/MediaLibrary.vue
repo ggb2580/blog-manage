@@ -121,16 +121,7 @@
       </template>
       <el-empty v-else :description="keyword || typeFilter ? '没有匹配的素材' : '暂无上传记录，拖拽文件即可开始上传'" />
 
-      <div class="pagination-wrap" v-if="total > size">
-        <el-pagination
-          v-model:current-page="page"
-          :page-size="size"
-          :total="total"
-          layout="prev, pager, next"
-          size="small"
-          @current-change="loadMedia"
-        />
-      </div>
+      <AdminPagination v-model:page="page" v-model:size="size" :total="total" :page-sizes="[12, 24, 48]" @change="loadMedia" />
     </template>
   </div>
 </template>
@@ -143,6 +134,7 @@ import request from '../../api/request'
 import { useDelayedShow } from '../../composables/useDelayedShow'
 import { toast } from '../../composables/useToast'
 import UploadZone from '../../components/common/UploadZone.vue'
+import AdminPagination from '../../components/common/AdminPagination.vue'
 
 const typeFilter = ref('')
 const items = ref([])

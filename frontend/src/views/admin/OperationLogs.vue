@@ -60,15 +60,7 @@
       </AdminTable>
     </div>
 
-    <div class="pagination-wrap" v-if="total > size">
-      <el-pagination
-        v-model:current-page="page"
-        :page-size="size"
-        :total="total"
-        layout="prev, pager, next"
-        @current-change="loadLogs"
-      />
-    </div>
+    <AdminPagination v-model:page="page" v-model:size="size" :total="total" :page-sizes="[20, 50, 100]" @change="loadLogs" />
   </div>
 </template>
 
@@ -77,6 +69,7 @@ import { ref, computed, onMounted } from 'vue'
 import { Download, Search } from '@element-plus/icons-vue'
 import request from '../../api/request'
 import AdminTable from '../../components/common/AdminTable.vue'
+import AdminPagination from '../../components/common/AdminPagination.vue'
 import { useDelayedShow } from '../../composables/useDelayedShow'
 import { toast } from '../../composables/useToast'
 import { formatDateTime } from '../../utils/datetime'

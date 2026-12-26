@@ -58,10 +58,7 @@
           </div>
         </template>
       </AdminTable>
-      <div class="pagination-wrap" v-if="total > size">
-        <el-pagination v-model:current-page="page" :page-size="size" :total="total"
-          layout="prev, pager, next" size="small" @current-change="load" />
-      </div>
+      <AdminPagination v-model:page="page" v-model:size="size" :total="total" :page-sizes="[20, 50]" @change="load" />
     </div>
 
     <el-dialog v-model="dialogVisible" title="新增友链" width="440px">
@@ -86,6 +83,7 @@ import { formatDateTime } from '../../utils/datetime'
 import { toast } from '../../composables/useToast'
 import { Search } from '@element-plus/icons-vue'
 import AdminTable from '../../components/common/AdminTable.vue'
+import AdminPagination from '../../components/common/AdminPagination.vue'
 
 const items = ref([])
 const page = ref(1)

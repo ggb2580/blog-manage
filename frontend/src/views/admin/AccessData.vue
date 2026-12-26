@@ -124,9 +124,7 @@
           </el-table-column>
         </el-table>
         <el-empty v-else description="暂无数据" />
-        <div class="pagination-wrap" v-if="loginTotal > loginSize">
-          <el-pagination v-model:current-page="loginPage" :page-size="loginSize" :total="loginTotal" layout="prev, pager, next" @current-change="loadLoginLogs" size="small" />
-        </div>
+        <AdminPagination v-model:page="loginPage" v-model:size="loginSize" :total="loginTotal" :page-sizes="[20, 50]" @change="loadLoginLogs" />
       </el-card>
 
       <!-- Visit logs -->
@@ -147,9 +145,7 @@
           </el-table-column>
         </el-table>
         <el-empty v-else description="暂无数据" />
-        <div class="pagination-wrap" v-if="visitTotal > visitSize">
-          <el-pagination v-model:current-page="visitPage" :page-size="visitSize" :total="visitTotal" layout="prev, pager, next" @current-change="loadVisitLogs" size="small" />
-        </div>
+        <AdminPagination v-model:page="visitPage" v-model:size="visitSize" :total="visitTotal" :page-sizes="[20, 50]" @change="loadVisitLogs" />
       </el-card>
     </template>
   </div>
@@ -165,6 +161,7 @@ import { View, TopRight, UserFilled, Warning, User } from '@element-plus/icons-v
 import { formatDateTime } from '../../utils/datetime'
 import DateRangePicker from '../../components/common/DateRangePicker.vue'
 import NumberFlow from '../../components/common/NumberFlow.vue'
+import AdminPagination from '../../components/common/AdminPagination.vue'
 
 // 路由守卫/菜单悬停已预取访问数据时用缓存首帧直接渲染
 const cachedStats = peekAdminAccess('stats')

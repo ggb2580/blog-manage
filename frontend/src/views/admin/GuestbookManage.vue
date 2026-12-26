@@ -69,10 +69,7 @@
         </el-table-column>
       </el-table>
       <el-empty v-else :description="keyword || statusFilter ? '没有匹配的留言' : '暂无留言'" />
-      <div class="pagination-wrap" v-if="total > size">
-        <el-pagination v-model:current-page="page" :page-size="size" :total="total"
-          layout="prev, pager, next" size="small" @current-change="load" />
-      </div>
+      <AdminPagination v-model:page="page" v-model:size="size" :total="total" :page-sizes="[10, 20, 50]" @change="load" />
     </div>
 
     <el-dialog v-model="replyVisible" title="回复留言" width="520px" append-to-body>
@@ -100,6 +97,7 @@
 import { ref, onMounted } from 'vue'
 import { ElMessageBox } from 'element-plus'
 import { Search } from '@element-plus/icons-vue'
+import AdminPagination from '../../components/common/AdminPagination.vue'
 import { getAdminGuestbook, updateGuestbookStatus, deleteGuestbook, replyGuestbook } from '../../api/interaction'
 import { formatDateTime } from '../../utils/datetime'
 import { toast } from '../../composables/useToast'

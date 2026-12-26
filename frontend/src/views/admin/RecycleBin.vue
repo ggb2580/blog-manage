@@ -43,10 +43,7 @@
           </div>
         </template>
       </AdminTable>
-      <div class="pagination-wrap" v-if="total > size">
-        <el-pagination v-model:current-page="page" :page-size="size" :total="total"
-          layout="prev, pager, next" size="small" @current-change="load" />
-      </div>
+      <AdminPagination v-model:page="page" v-model:size="size" :total="total" :page-sizes="[10, 20, 50]" @change="load" />
     </div>
   </div>
 </template>
@@ -58,6 +55,7 @@ import request from '../../api/request'
 import { formatDateTime } from '../../utils/datetime'
 import { toast } from '../../composables/useToast'
 import AdminTable from '../../components/common/AdminTable.vue'
+import AdminPagination from '../../components/common/AdminPagination.vue'
 
 const items = ref([])
 const page = ref(1)
