@@ -8,6 +8,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpHeaders;
 
 import java.util.List;
 
@@ -30,7 +31,7 @@ class AdminOperationLogControllerTest {
         entry.setAction("POST /api/auth/login");
         when(operationLogMapper.selectCount(any())).thenReturn(5L);
         when(loginLogMapper.selectCount(any())).thenReturn(3L);
-        when(operationLogMapper.selectCombinedLogs(20, 10)).thenReturn(List.of(entry));
+        when(operationLogMapper.selectCombinedLogsFiltered(20, 10, null)).thenReturn(List.of(entry));
 
         var page = controller.list(3, 10).getData();
 
@@ -38,6 +39,37 @@ class AdminOperationLogControllerTest {
         assertEquals(1, page.getRecords().size());
         verify(operationLogMapper, never()).selectList(any());
         verify(loginLogMapper, never()).selectList(any());
-        verify(operationLogMapper).selectCombinedLogs(20, 10);
+        verify(operationLogMapper).selectCombinedLogsFiltered(20, 10, null);
+    }
+
+    @Test
+    void keywordSearchUsesCombinedCountAndFilteredQuery() {
+        when(operationLogMapper.countCombinedLogs("登录")).thenReturn(2L);
+        when(operationLogMapper.selectCombinedLogsFiltered(0, 20, "登录")).thenReturn(List.of());
+
+        var page = controller.list(1, 20, "  登录  ").getData();
+
+        assertEquals(2L, page.getTotal());
+        verify(operationLogMapper).countCombinedLogs("登录");
+        verify(operationLogMapper).selectCombinedLogsFiltered(0, 20, "登录");
+    }
+
+    @Test
+    void exportProducesUtf8BomCsvWithEscapedFields() {
+        OperationLog log = new OperationLog();
+        log.setUsername("admin");
+        log.setAction("DELETE /api/admin/articles/1");
+        log.setTarget("=cmd|calc");
+        log.setIpAddress("127.0.0.1");
+        log.setStatus(200);
+        when(operationLogMapper.selectCombinedLogsFiltered(0, 5000, null)).thenReturn(List.of(log));
+
+        var resp = controller.export(null);
+        String body = new String(resp.getBody(), java.nio.charset.StandardCharsets.UTF_8);
+
+        assertTrue(resp.getStatusCode().is2xxSuccessful());
+        assertTrue(body.startsWith("\uFEFF"));
+        assertTrue(body.contains("'=cmd|calc"));
+        assertTrue(resp.getHeaders().getFirst(HttpHeaders.CONTENT_DISPOSITION).contains("operation-logs.csv"));
     }
 }
