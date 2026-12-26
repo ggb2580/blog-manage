@@ -116,3 +116,31 @@ html.ribbons-global[data-theme='dark'] .glass {
     right: 72px !important;
   }
 }
+
+/* 主题切换：View Transitions 圆形扩散（从触发点向外展开） */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-old(root) { z-index: 1; }
+::view-transition-new(root) {
+  z-index: 2;
+  animation: theme-reveal 0.42s cubic-bezier(0.22, 0.85, 0.25, 1);
+}
+@keyframes theme-reveal {
+  from { clip-path: circle(0 at var(--vt-x, 50%) var(--vt-y, 50%)); }
+  to { clip-path: circle(var(--vt-r, 150vmax) at var(--vt-x, 50%) var(--vt-y, 50%)); }
+}
+
+/* 不支持 View Transitions 时：短暂全局色彩过渡，避免生硬跳变 */
+html.theme-switching,
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+  transition: background-color 0.28s ease, color 0.28s ease, border-color 0.28s ease,
+    fill 0.28s ease, stroke 0.28s ease, box-shadow 0.28s ease !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-new(root) { animation: none; }
+}

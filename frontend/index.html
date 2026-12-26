@@ -5,7 +5,26 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="分享技术与生活" />
-    <meta name="theme-color" content="#667eea" />
+    <meta name="theme-color" content="#f7f7f8" />
+    <script>
+      // 首屏渲染前应用主题与后台作用域，避免亮暗切换/进入后台时闪烁
+      (function () {
+        try {
+          var el = document.documentElement
+          var saved = localStorage.getItem('theme')
+          var dark = saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches)
+          if (dark) {
+            el.setAttribute('data-theme', 'dark')
+            el.classList.add('dark')
+          } else {
+            el.classList.add('light')
+          }
+          if (/^\/k9x2m7q4w8z3p6d1(?!\/login(?:$|[/?#]))/.test(location.pathname)) {
+            el.classList.add('admin-theme')
+          }
+        } catch (e) {}
+      })()
+    </script>
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="个人博客" />
     <title>个人博客</title>
