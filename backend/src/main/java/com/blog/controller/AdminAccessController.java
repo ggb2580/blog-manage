@@ -201,6 +201,35 @@ public class AdminAccessController {
                 .body(csv.toString().getBytes(StandardCharsets.UTF_8));
     }
 
+    /** 导出登录记录为 UTF-8 BOM CSV，支持与登录记录列表一致的日期/关键词筛选 */
+    @GetMapping(value = "/login-logs/export", produces = "text/csv; charset=UTF-8")
+    public ResponseEntity<byte[]> exportLoginLogs(@RequestParam(required = false) String start,
+                                                  @RequestParam(required = false) String end,
+                                                  @RequestParam(required = false) String keyword) {
+        List<LoginLog> logs = loginLogMapper.selectList(
+                buildLoginLogQuery(start, end, keyword)
+                        .orderByDesc(LoginLog::getCreatedAt)
+                        .last("LIMIT 5000"));
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"login-logs.csv\"")
+                .contentType(MediaType.parseMediaType("text/csv; charset=UTF-8"))
+                .body(buildLoginLogsCsv(logs).getBytes(StandardCharsets.UTF_8));
+    }
+
+    static String buildLoginLogsCsv(List<LoginLog> logs) {
+        StringBuilder csv = new StringBuilder("\uFEFF");
+        csv.append("时间,用户名,IP,结果,失败原因,User-Agent\n");
+        for (LoginLog l : logs) {
+            csv.append(escapeCsv(l.getCreatedAt() == null ? "" : l.getCreatedAt().toString())).append(',')
+                    .append(escapeCsv(l.getUsername())).append(',')
+                    .append(escapeCsv(l.getIpAddress())).append(',')
+                    .append(escapeCsv(Boolean.TRUE.equals(l.getSuccess()) ? "成功" : "失败")).append(',')
+                    .append(escapeCsv(l.getFailReason())).append(',')
+                    .append(escapeCsv(l.getUserAgent())).append('\n');
+        }
+        return csv.toString();
+    }
+
     static String escapeCsv(String value) {
         if (value == null) return "";
         String v = value;

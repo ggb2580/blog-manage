@@ -71,4 +71,31 @@ class AdminAccessControllerTest {
         assertFalse(sql.contains("created_at"));
         assertFalse(sql.contains("LIKE"));
     }
+
+    @Test
+    void loginLogsCsvIncludesHeaderStatusAndEscapesSuspiciousValues() {
+        LoginLog ok = new LoginLog();
+        ok.setCreatedAt(java.time.LocalDateTime.of(2026, 12, 26, 9, 30));
+        ok.setUsername("admin");
+        ok.setIpAddress("127.0.0.1");
+        ok.setSuccess(true);
+        ok.setUserAgent("Mozilla/5.0 (Windows NT 10.0)");
+
+        LoginLog bad = new LoginLog();
+        bad.setCreatedAt(java.time.LocalDateTime.of(2026, 12, 26, 9, 31));
+        bad.setUsername("=HYPERLINK(\"http://evil\")");
+        bad.setIpAddress("10.0.0.2");
+        bad.setSuccess(false);
+        bad.setFailReason("密码错误");
+        bad.setUserAgent("curl, \"probe\"");
+
+        String csv = AdminAccessController.buildLoginLogsCsv(java.util.List.of(ok, bad));
+        assertTrue(csv.startsWith("\uFEFF时间,用户名,IP,结果,失败原因,User-Agent\n"));
+        assertTrue(csv.contains("2026-12-26T09:30,admin,127.0.0.1,成功,,"));
+        assertTrue(csv.contains(",失败,密码错误,"));
+        // 公式注入防护 + 引号/逗号转义
+        assertTrue(csv.contains("'=HYPERLINK("));
+        assertTrue(csv.contains("\"curl, \"\"probe\"\"\""));
+        assertEquals(3, csv.split("\n").length);
+    }
 }
