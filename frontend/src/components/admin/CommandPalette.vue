@@ -37,7 +37,7 @@
                   :class="{ 'is-active': entry.flatIndex === activeIndex }"
                   :data-index="entry.flatIndex"
                   @mousemove="activeIndex = entry.flatIndex"
-                  @click="run(entry.item)"
+                  @click="run(entry.item, $event)"
                 >
                   <span v-if="entry.item.icon" class="cmdk-item-icon"><component :is="entry.item.icon" /></span>
                   <span class="cmdk-item-label">{{ entry.item.label }}</span>
@@ -206,13 +206,13 @@ function close() {
   emit('update:modelValue', false)
 }
 
-async function run(item) {
+async function run(item, event) {
   if (!item) return
   saveRecent(item.id)
   emit('select', item)
   close()
   try {
-    await item.action?.()
+    await item.action?.(event)
   } catch (e) {
     console.error('[CommandPalette] action failed', e)
   }

@@ -57,7 +57,7 @@
             <th
               v-for="col in visibleColumns"
               :key="col.key"
-class="at-th"
+              class="at-th"
               :class="[col.align ? 'is-' + col.align : '', { 'is-sortable': col.sortable, 'is-sorted': sort?.key === col.key, 'at-th--sticky': col.sticky }]"
               :style="colStyle(col)"
               @click="col.sortable && toggleSort(col)"
