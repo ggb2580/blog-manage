@@ -94,6 +94,11 @@
           <span class="crumb-current">{{ route.meta.title || '仪表盘' }}</span>
         </div>
         <div class="header-right">
+          <button class="cmdk-trigger" type="button" title="打开命令面板" @click="paletteOpen = true">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.2-3.2" /></svg>
+            <span class="cmdk-trigger-text">搜索页面或操作…</span>
+            <kbd class="cmdk-trigger-kbd">{{ shortcutLabel }}</kbd>
+          </button>
           <button class="icon-btn" @click="toggle" :title="isDark ? '切换到亮色模式' : '切换到深色模式'">
             <svg v-if="!isDark" xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2M12 19.5v2M4.5 4.5l1.4 1.4M18.1 18.1l1.4 1.4M2.5 12h2M19.5 12h2M4.5 19.5l1.4-1.4M18.1 5.9l1.4-1.4"/></svg>
             <svg v-else xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
@@ -111,18 +116,21 @@
         <router-view />
       </el-main>
     </el-container>
+
+    <CommandPalette v-model="paletteOpen" :commands="commands" />
   </el-container>
 </template>
 
 <script setup>
 import { useRoute, useRouter } from 'vue-router'
-import { onMounted, onBeforeUnmount, computed } from 'vue'
+import { onMounted, onBeforeUnmount, computed, ref } from 'vue'
 import { useAuthStore } from '../../stores/auth'
 import { useDarkMode } from '../../composables/useDarkMode'
 import { preloadPathComponents, preloadAdminRoutes } from '../../router/preload'
 import { prefetchAdminPathData } from '../../api/adminData'
 import { ADMIN_ROOT, LOGIN_PATH, adminPath, adminSubPath } from '../../router/adminPath'
-import { DataBoard, Document, Collection, PriceTag, ChatLineSquare, TrendCharts, Setting, Back, SwitchButton, UserFilled, PictureFilled, EditPen, ChatDotSquare, Link, Delete } from '@element-plus/icons-vue'
+import CommandPalette from '../../components/admin/CommandPalette.vue'
+import { DataBoard, Document, Collection, PriceTag, ChatLineSquare, TrendCharts, Setting, Back, SwitchButton, UserFilled, PictureFilled, EditPen, ChatDotSquare, Link, Delete, Plus, Moon, Sunny } from '@element-plus/icons-vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -131,6 +139,77 @@ const { isDark, toggle } = useDarkMode()
 
 const username = computed(() => authStore.user?.username || 'admin')
 const userInitial = computed(() => (username.value || 'A').slice(0, 1).toUpperCase())
+
+const paletteOpen = ref(false)
+const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent || '')
+const shortcutLabel = isMac ? '⌘K' : 'Ctrl K'
+
+function pageCommand(id, label, path, icon, keywords = []) {
+  return {
+    id,
+    group: '页面',
+    label,
+    keywords,
+    icon,
+    action: () => router.push(path)
+  }
+}
+
+const commands = computed(() => [
+  pageCommand('dashboard', '仪表盘', ADMIN_ROOT, DataBoard, ['dashboard', 'home']),
+  pageCommand('articles', '文章管理', adminPath('/articles'), Document, ['articles', 'posts']),
+  {
+    id: 'article-new',
+    group: '操作',
+    label: '写新文章',
+    hint: '新建',
+    keywords: ['write', 'new', 'editor', '创作'],
+    icon: Plus,
+    action: () => router.push({ name: 'ArticleNew' })
+  },
+  pageCommand('categories', '分类管理', adminPath('/categories'), Collection, ['category']),
+  pageCommand('tags', '标签管理', adminPath('/tags'), PriceTag, ['tag']),
+  pageCommand('comments', '评论管理', adminPath('/comments'), ChatLineSquare, ['comment', 'review']),
+  pageCommand('guestbook', '留言板', adminPath('/guestbook'), ChatDotSquare, ['guestbook', 'message']),
+  pageCommand('friend-links', '友链管理', adminPath('/friend-links'), Link, ['links', 'friend']),
+  pageCommand('recycle-bin', '回收站', adminPath('/recycle-bin'), Delete, ['recycle', 'trash']),
+  pageCommand('access', '访问数据', adminPath('/access'), TrendCharts, ['analytics', 'visit', 'stats', '数据']),
+  pageCommand('settings', '系统设置', adminPath('/settings'), Setting, ['settings', 'config', '配置']),
+  pageCommand('media', '素材库', adminPath('/media'), PictureFilled, ['media', 'image', 'upload', '图片']),
+  pageCommand('operation-logs', '操作日志', adminPath('/operation-logs'), EditPen, ['logs', 'audit', '日志']),
+  pageCommand('profile', '个人设置', adminPath('/profile'), UserFilled, ['profile', 'account', '密码']),
+  {
+    id: 'toggle-theme',
+    group: '操作',
+    label: isDark.value ? '切换到亮色模式' : '切换到深色模式',
+    keywords: ['theme', 'dark', 'light', '主题'],
+    icon: isDark.value ? Sunny : Moon,
+    action: () => toggle()
+  },
+  {
+    id: 'open-site',
+    group: '操作',
+    label: '返回博客首页',
+    keywords: ['site', 'front', '前台'],
+    icon: Back,
+    action: () => window.open('/', '_blank')
+  },
+  {
+    id: 'logout',
+    group: '操作',
+    label: '退出登录',
+    keywords: ['logout', 'signout', '退出'],
+    icon: SwitchButton,
+    action: () => handleLogout()
+  }
+])
+
+function onGlobalKeydown(e) {
+  if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'k') {
+    e.preventDefault()
+    paletteOpen.value = !paletteOpen.value
+  }
+}
 
 // 悬停/聚焦后台菜单时提前加载对应页面代码并取好首屏数据，点击即可直接渲染完整内容
 function warm(path) {
@@ -142,10 +221,12 @@ function warm(path) {
 onMounted(() => {
   document.documentElement.classList.add('admin-theme')
   preloadAdminRoutes(router)
+  window.addEventListener('keydown', onGlobalKeydown)
 })
 
 onBeforeUnmount(() => {
   document.documentElement.classList.remove('admin-theme')
+  window.removeEventListener('keydown', onGlobalKeydown)
 })
 
 function handleLogout() {
@@ -352,6 +433,41 @@ function handleLogout() {
   gap: 10px;
 }
 
+.cmdk-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 8px 0 11px;
+  border-radius: 10px;
+  border: 1px solid var(--admin-border);
+  background: var(--admin-surface);
+  color: var(--color-text-tertiary);
+  font-size: 12.5px;
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease;
+}
+.cmdk-trigger:hover {
+  border-color: var(--admin-border-strong);
+  background: var(--admin-surface-2);
+  color: var(--color-text-secondary);
+}
+.cmdk-trigger-text { white-space: nowrap; }
+.cmdk-trigger-kbd {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 5px;
+  border: 1px solid var(--admin-border);
+  background: var(--admin-surface-2);
+  color: var(--color-text-tertiary);
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
 .icon-btn {
   width: 34px;
   height: 34px;
@@ -428,6 +544,16 @@ function handleLogout() {
 @media (max-width: 900px) {
   .admin-header {
     padding: 0 16px;
+  }
+  .cmdk-trigger-text, .cmdk-trigger-kbd {
+    display: none;
+  }
+  .cmdk-trigger {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    justify-content: center;
+    border-radius: 50%;
   }
   .admin-main {
     padding: 18px 16px 32px;
