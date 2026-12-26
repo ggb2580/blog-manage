@@ -8,6 +8,26 @@
       <el-button size="small" :loading="exporting" @click="exportVisitLogs">导出访问明细 CSV</el-button>
     </div>
 
+    <div class="filter-bar admin-card">
+      <div class="filter-left">
+        <DateRangePicker v-model="dateRange" @change="onFilterChange" />
+        <el-input
+          v-model="visitKeyword"
+          size="small"
+          clearable
+          placeholder="搜索页面 / IP / 来源"
+          class="filter-keyword"
+          @keyup.enter="onFilterChange"
+          @clear="onFilterChange"
+        >
+          <template #prefix>
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.2-3.2" /></svg>
+          </template>
+        </el-input>
+      </div>
+      <span class="filter-hint">日期与关键词同时作用于访问记录、登录记录与 CSV 导出</span>
+    </div>
+
     <div v-if="showLoading" class="page-loading">加载中...</div>
 
     <template v-else-if="ready">
@@ -15,34 +35,43 @@
       <div class="stats-grid">
         <el-card class="stat-card">
           <div class="stat-icon blue"><el-icon size="24"><View /></el-icon></div>
-          <div class="stat-value blue">{{ stats.totalVisits ?? '-' }}</div>
+          <div class="stat-value blue"><NumberFlow v-if="stats.totalVisits !== undefined && stats.totalVisits !== null" :value="stats.totalVisits" /><span v-else>-</span></div>
           <div class="stat-label">总访问</div>
         </el-card>
         <el-card class="stat-card">
           <div class="stat-icon success"><el-icon size="24"><TopRight /></el-icon></div>
-          <div class="stat-value success">{{ stats.todayVisits ?? '-' }}</div>
+          <div class="stat-value success"><NumberFlow v-if="stats.todayVisits !== undefined && stats.todayVisits !== null" :value="stats.todayVisits" /><span v-else>-</span></div>
           <div class="stat-label">今日访问</div>
         </el-card>
         <el-card class="stat-card">
           <div class="stat-icon primary"><el-icon size="24"><UserFilled /></el-icon></div>
-          <div class="stat-value primary">{{ stats.totalLogins ?? '-' }}</div>
+          <div class="stat-value primary"><NumberFlow v-if="stats.totalLogins !== undefined && stats.totalLogins !== null" :value="stats.totalLogins" /><span v-else>-</span></div>
           <div class="stat-label">登录次数</div>
         </el-card>
         <el-card class="stat-card" v-if="stats.failedLogins > 0">
           <div class="stat-icon danger"><el-icon size="24"><Warning /></el-icon></div>
-          <div class="stat-value danger">{{ stats.failedLogins }}</div>
+          <div class="stat-value danger"><NumberFlow :value="stats.failedLogins || 0" /></div>
           <div class="stat-label">失败登录</div>
         </el-card>
         <el-card class="stat-card" v-if="analytics.uniqueVisitors !== undefined">
           <div class="stat-icon primary"><el-icon size="24"><User /></el-icon></div>
-          <div class="stat-value primary">{{ analytics.uniqueVisitors }}</div>
+          <div class="stat-value primary"><NumberFlow :value="analytics.uniqueVisitors || 0" /></div>
           <div class="stat-label">独立访客</div>
         </el-card>
       </div>
 
       <!-- 访问趋势与排行 -->
       <el-card class="section-card">
-        <template #header><span class="section-title">访问趋势（近 14 天）</span></template>
+        <template #header>
+          <div class="section-head">
+            <span class="section-title">访问趋势（近 {{ trendDays }} 天）</span>
+            <el-radio-group v-model="trendDays" size="small" @change="loadAnalytics">
+              <el-radio-button :value="7">7 天</el-radio-button>
+              <el-radio-button :value="14">14 天</el-radio-button>
+              <el-radio-button :value="30">30 天</el-radio-button>
+            </el-radio-group>
+          </div>
+        </template>
         <div v-if="analytics.dailyVisits?.length" class="trend-chart">
           <div v-for="d in analytics.dailyVisits" :key="d.day" class="trend-col" :title="`${d.day}：${d.count} 次`">
             <span class="trend-num">{{ d.count || '' }}</span>
@@ -134,6 +163,8 @@ import { peekAdminAccess, getAdminAccessCached } from '../../api/adminData'
 import { useDelayedShow } from '../../composables/useDelayedShow'
 import { View, TopRight, UserFilled, Warning, User } from '@element-plus/icons-vue'
 import { formatDateTime } from '../../utils/datetime'
+import DateRangePicker from '../../components/common/DateRangePicker.vue'
+import NumberFlow from '../../components/common/NumberFlow.vue'
 
 // 路由守卫/菜单悬停已预取访问数据时用缓存首帧直接渲染
 const cachedStats = peekAdminAccess('stats')
@@ -145,10 +176,28 @@ const loading = ref(!ready.value)
 const exporting = ref(false)
 const showLoading = useDelayedShow(computed(() => loading.value))
 
+const dateRange = ref({ start: '', end: '' })
+const visitKeyword = ref('')
+const trendDays = ref(14)
+
+function dateParams() {
+  const start = dateRange.value?.start || undefined
+  const end = dateRange.value?.end || undefined
+  return { start, end }
+}
+
+function onFilterChange() {
+  visitPage.value = 1
+  loginPage.value = 1
+  loadVisitLogs()
+  loadLoginLogs()
+}
+
 async function exportVisitLogs() {
   exporting.value = true
   try {
-    const blob = await request.get('/api/admin/access/visit-logs/export', { responseType: 'blob' })
+    const params = { ...dateParams(), keyword: visitKeyword.value.trim() || undefined }
+    const blob = await request.get('/api/admin/access/visit-logs/export', { responseType: 'blob', params })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
@@ -174,7 +223,7 @@ function barHeight(count) {
 
 async function loadAnalytics() {
   try {
-    const res = await getAdminAccessCached('analytics')
+    const res = await getAdminAccessCached('analytics', { days: trendDays.value })
     if (res.code === 200) analytics.value = res.data || {}
   } catch { /* ignore */ }
 }
@@ -203,7 +252,7 @@ async function loadStats() {
 }
 
 async function loadLoginLogs() {
-  const params = { page: loginPage.value, size: loginSize.value }
+  const params = { page: loginPage.value, size: loginSize.value, ...dateParams() }
   const hit = peekAdminAccess('login-logs', params)
   if (hit) {
     loginLogs.value = hit.records || []
@@ -221,7 +270,7 @@ async function loadLoginLogs() {
 }
 
 async function loadVisitLogs() {
-  const params = { page: visitPage.value, size: visitSize.value }
+  const params = { page: visitPage.value, size: visitSize.value, ...dateParams(), keyword: visitKeyword.value.trim() || undefined }
   const hit = peekAdminAccess('visit-logs', params)
   if (hit) {
     visitLogs.value = hit.records || []
@@ -251,6 +300,20 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+.filter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  margin-bottom: 18px;
+  border-radius: 14px;
+}
+.filter-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.filter-keyword { width: 220px; }
+.filter-hint { font-size: 12px; color: var(--color-text-tertiary); }
+.section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .stats-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
 @media (max-width: 1000px) { .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .stat-card { border-radius: 16px; }

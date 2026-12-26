@@ -68,18 +68,22 @@ export function getAdminCommentsCached(params = {}) {
 
 /* ---------------- 访问数据 ---------------- */
 export function adminAccessKey(kind, params = {}) {
-  if (kind === 'stats' || kind === 'analytics') return 'admin:access:' + kind
+  if (kind === 'stats') return 'admin:access:stats'
+  if (kind === 'analytics') {
+    const key = paramKey(params)
+    return 'admin:access:analytics' + (key ? ':' + key : '')
+  }
   return `admin:access:${kind}:` + paramKey({ page: 1, size: 20, ...params })
 }
 export function peekAdminAccess(kind, params = {}) {
   return peekCache(adminAccessKey(kind, params), ADMIN_TTL)
 }
 export function getAdminAccessCached(kind, params = {}) {
-  const noParams = kind === 'stats' || kind === 'analytics'
-  const q = noParams ? undefined : { page: 1, size: 20, ...params }
+  const q = kind === 'stats' ? {} : kind === 'analytics' ? { ...params } : { page: 1, size: 20, ...params }
+  const hasQuery = Object.keys(q).length > 0
   return cachedLoad(
     adminAccessKey(kind, params),
-    () => request.get(`/api/admin/access/${kind}`, q ? { params: q } : undefined),
+    () => request.get(`/api/admin/access/${kind}`, hasQuery ? { params: q } : undefined),
     ADMIN_TTL
   )
 }
