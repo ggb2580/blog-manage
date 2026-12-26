@@ -5,7 +5,7 @@ import AdminPagination from '../components/common/AdminPagination.vue'
 // jsdom 下 Element Plus 的 sizes 下拉会触发递归更新，这里用轻量桩验证事件协议
 const PagerStub = {
   name: 'ElPagination',
-  props: ['currentPage', 'pageSize', 'total', 'pageSizes', 'pagerCount', 'small', 'layout'],
+  props: ['currentPage', 'pageSize', 'total', 'pageSizes', 'pagerCount', 'size', 'layout'],
   template: '<div class="pager-stub"><button class="go-2" @click="$emit(\'current-change\', 2)">2</button><button class="size-20" @click="$emit(\'size-change\', 20)">20</button></div>'
 }
 
@@ -29,6 +29,7 @@ describe('AdminPagination', () => {
     const pager = wrapper.findComponent(PagerStub)
     expect(pager.props('total')).toBe(60)
     expect(pager.props('pageSize')).toBe(10)
+    expect(pager.props('size')).toBe('small')
     await wrapper.find('.go-2').trigger('click')
     expect(wrapper.emitted('update:page')[0]).toEqual([2])
     expect(wrapper.emitted('change')[0][0]).toEqual({ page: 2, size: 10 })

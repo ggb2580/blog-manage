@@ -9,7 +9,7 @@
       :page-sizes="pageSizes"
       :total="total"
       :pager-count="pagerCount"
-      :small="compact"
+      :size="compact ? 'small' : 'default'"
       layout="sizes, prev, pager, next, jumper"
       @current-change="onPage"
       @size-change="onSize"
