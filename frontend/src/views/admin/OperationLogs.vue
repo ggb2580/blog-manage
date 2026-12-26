@@ -43,7 +43,10 @@
           <span class="user-cell">{{ row.username || '匿名' }}</span>
         </template>
         <template #cell-action="{ row }">
-          <span class="action-cell">{{ row.action }}</span>
+          <span class="action-cell" :title="row.action">
+            <span class="action-label">{{ describeOperation(row.action).label }}</span>
+            <span class="action-raw">{{ row.action }}</span>
+          </span>
         </template>
         <template #cell-target="{ row }">
           <span class="target-cell" :title="row.target || ''">{{ row.target || '-' }}</span>
@@ -73,6 +76,7 @@ import AdminPagination from '../../components/common/AdminPagination.vue'
 import { useDelayedShow } from '../../composables/useDelayedShow'
 import { toast } from '../../composables/useToast'
 import { formatDateTime } from '../../utils/datetime'
+import { describeOperation } from '../../utils/operationAction'
 
 const columns = [
   { key: 'username', label: '操作人', width: 100 },
@@ -149,7 +153,9 @@ onMounted(() => loadLogs(1))
 .filter-keyword { width: 260px; }
 .table-card { padding: 14px 18px 10px; }
 .user-cell { font-weight: 500; color: var(--color-text-primary); }
-.action-cell { font-family: var(--font-mono); font-size: 12px; color: var(--color-text-primary); background: var(--admin-surface-2); padding: 2px 6px; border-radius: 5px; }
+.action-cell { display: inline-flex; flex-direction: column; gap: 1px; min-width: 0; }
+.action-label { font-size: 13px; font-weight: 550; color: var(--color-text-primary); white-space: nowrap; }
+.action-raw { font-family: var(--font-mono); font-size: 11px; color: var(--color-text-tertiary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 240px; }
 .target-cell { color: var(--color-text-secondary); font-size: 12.5px; display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mono-cell { font-family: var(--font-mono); font-size: 12px; color: var(--color-text-secondary); }
 .time-cell { white-space: nowrap; color: var(--color-text-secondary); font-size: 12.5px; font-variant-numeric: tabular-nums; }
