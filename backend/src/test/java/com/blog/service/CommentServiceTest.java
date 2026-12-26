@@ -208,4 +208,57 @@ class CommentServiceTest {
                         && "1.2.3.4".equals(c.getIpAddress())
                         && "guest@example.com".equals(c.getAuthorEmail())));
     }
+
+    @Test
+    void adminReply_insertsApprovedAdminCommentUnderRoot() {
+        Comment parent = new Comment();
+        parent.setId(30L);
+        parent.setArticleId(8L);
+        parent.setAuthorName("访客");
+        parent.setContent("请问这个方案支持多租户吗");
+        parent.setStatus("approved");
+        when(commentMapper.selectById(30L)).thenReturn(parent);
+
+        Comment saved = service.adminReply(30L, "  支持的，配置文件里开启即可  ");
+
+        ArgumentCaptor<Comment> captor = ArgumentCaptor.forClass(Comment.class);
+        verify(commentMapper).insert(captor.capture());
+        Comment inserted = captor.getValue();
+        assertEquals(8L, inserted.getArticleId());
+        assertEquals(30L, inserted.getParentId());
+        assertEquals("站长", inserted.getAuthorName());
+        assertEquals("支持的，配置文件里开启即可", inserted.getContent());
+        assertEquals("approved", inserted.getStatus());
+        assertTrue(inserted.getIsAdmin());
+        assertSame(inserted, saved);
+    }
+
+    @Test
+    void adminReply_toChildComment_attachesToTopLevelParent() {
+        Comment child = new Comment();
+        child.setId(31L);
+        child.setArticleId(8L);
+        child.setParentId(30L);
+        child.setAuthorName("访客B");
+        child.setContent("同问");
+        when(commentMapper.selectById(31L)).thenReturn(child);
+
+        service.adminReply(31L, "一起回复");
+
+        ArgumentCaptor<Comment> captor = ArgumentCaptor.forClass(Comment.class);
+        verify(commentMapper).insert(captor.capture());
+        assertEquals(30L, captor.getValue().getParentId());
+    }
+
+    @Test
+    void adminReply_rejectsBlankTooLongOrMissingTarget() {
+        assertThrows(IllegalArgumentException.class, () -> service.adminReply(99L, "好的"));
+        Comment parent = new Comment();
+        parent.setId(32L);
+        parent.setArticleId(8L);
+        when(commentMapper.selectById(32L)).thenReturn(parent);
+        assertThrows(IllegalArgumentException.class, () -> service.adminReply(32L, "   "));
+        assertThrows(IllegalArgumentException.class, () -> service.adminReply(32L, "x".repeat(501)));
+        verify(commentMapper, never()).insert(any(Comment.class));
+    }
 }

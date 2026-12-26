@@ -24,6 +24,9 @@ public class Comment {
 
     private String status;
 
+    /** 是否为站长回复（后台回复自动通过并带站长标识） */
+    private Boolean isAdmin;
+
     private String ipAddress;
 
     @TableField(exist = false)

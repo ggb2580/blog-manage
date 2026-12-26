@@ -14,6 +14,7 @@ public class CommentResponse {
     private Long parentId;
     private String authorName;
     private String content;
+    private Boolean isAdmin;
     private LocalDateTime createdAt;
     private List<CommentResponse> replies;
 }

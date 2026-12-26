@@ -27,6 +27,7 @@ public class CommentService {
     private static final String RATE_HOUR_PREFIX = "comment:rate:hour:";
     private static final int MAX_PER_MINUTE = 1;
     private static final int MAX_PER_HOUR = 10;
+    private static final int MAX_REPLY_LENGTH = 500;
 
     private final CommentMapper commentMapper;
     private final ArticleMapper articleMapper;
@@ -153,8 +154,39 @@ public class CommentService {
         dto.setParentId(c.getParentId());
         dto.setAuthorName(c.getAuthorName());
         dto.setContent(c.getContent());
+        dto.setIsAdmin(Boolean.TRUE.equals(c.getIsAdmin()));
         dto.setCreatedAt(c.getCreatedAt());
         return dto;
+    }
+
+    /**
+     * 站长回复：直接以已通过状态写入，前台展示带「站长」标识。
+     * 评论只有两级结构，回复子评论时统一挂到其顶级父评论下。
+     */
+    @Transactional
+    public Comment adminReply(Long parentId, String content) {
+        Comment parent = commentMapper.selectById(parentId);
+        if (parent == null) {
+            throw new IllegalArgumentException("评论不存在或已删除");
+        }
+        String text = content == null ? "" : content.trim();
+        if (text.isEmpty()) {
+            throw new IllegalArgumentException("回复内容不能为空");
+        }
+        if (text.length() > MAX_REPLY_LENGTH) {
+            throw new IllegalArgumentException("回复内容不能超过 " + MAX_REPLY_LENGTH + " 字");
+        }
+        sensitiveWordService.check(text);
+
+        Comment reply = new Comment();
+        reply.setArticleId(parent.getArticleId());
+        reply.setParentId(parent.getParentId() != null ? parent.getParentId() : parent.getId());
+        reply.setAuthorName("站长");
+        reply.setContent(text);
+        reply.setStatus("approved");
+        reply.setIsAdmin(true);
+        commentMapper.insert(reply);
+        return reply;
     }
 
     @Transactional

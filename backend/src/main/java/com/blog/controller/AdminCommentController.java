@@ -8,6 +8,8 @@ import com.blog.service.CommentService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Map;
+
 @RestController
 @RequestMapping("/api/admin/comments")
 @RequiredArgsConstructor
@@ -40,6 +42,11 @@ public class AdminCommentController {
     public Result<Void> delete(@PathVariable Long id) {
         commentService.delete(id);
         return Result.success();
+    }
+
+    @PostMapping("/{id}/reply")
+    public Result<Comment> reply(@PathVariable Long id, @RequestBody Map<String, String> body) {
+        return Result.success(commentService.adminReply(id, body == null ? null : body.get("content")));
     }
 
     @PostMapping("/batch")
