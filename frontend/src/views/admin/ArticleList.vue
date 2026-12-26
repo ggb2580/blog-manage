@@ -84,7 +84,7 @@
           </div>
         </template>
         <template #cell-categoryName="{ row }">
-          <span :class="{ 'muted-cell': !row.categoryName }">{{ row.categoryName || '未分类' }}</span>
+          <span class="cell-nowrap" :class="{ 'muted-cell': !row.categoryName }">{{ row.categoryName || '未分类' }}</span>
         </template>
         <template #cell-viewCount="{ row }">
           <span class="num-cell">{{ row.viewCount ?? 0 }}</span>
@@ -311,4 +311,5 @@ onMounted(async () => {
   .filter-keyword { width: 100%; }
   .filter-controls { width: 100%; }
 }
+.cell-nowrap { white-space: nowrap; }
 </style>
