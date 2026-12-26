@@ -11,4 +11,7 @@ public class GuestbookResponse {
     private String authorName;
     private String content;
     private LocalDateTime createdAt;
+    /** 管理员回复（无回复为 null） */
+    private String replyContent;
+    private LocalDateTime repliedAt;
 }

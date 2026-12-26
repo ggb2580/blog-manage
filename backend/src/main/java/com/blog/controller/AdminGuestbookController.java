@@ -5,8 +5,12 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.blog.common.Result;
 import com.blog.entity.GuestbookMessage;
 import com.blog.mapper.GuestbookMessageMapper;
+import com.blog.service.SensitiveWordService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
+
+import java.time.LocalDateTime;
+import java.util.Map;
 
 @RestController
 @RequiredArgsConstructor
@@ -14,15 +18,20 @@ import org.springframework.web.bind.annotation.*;
 public class AdminGuestbookController {
 
     private final GuestbookMessageMapper guestbookMapper;
+    private final SensitiveWordService sensitiveWordService;
 
     @GetMapping
     public Result<Page<GuestbookMessage>> list(@RequestParam(defaultValue = "1") int page,
                                                @RequestParam(defaultValue = "20") int size,
-                                               @RequestParam(required = false) String status) {
+                                               @RequestParam(required = false) String status,
+                                               @RequestParam(required = false) String keyword) {
+        String kw = keyword == null ? null : keyword.trim();
         return Result.success(guestbookMapper.selectPage(
                 new Page<>(page, size),
                 new LambdaQueryWrapper<GuestbookMessage>()
                         .eq(status != null && !status.isEmpty(), GuestbookMessage::getStatus, status)
+                        .and(kw != null && !kw.isEmpty(), w -> w.like(GuestbookMessage::getAuthorName, kw)
+                                .or().like(GuestbookMessage::getContent, kw))
                         .orderByDesc(GuestbookMessage::getCreatedAt)
         ));
     }
@@ -37,6 +46,25 @@ public class AdminGuestbookController {
         message.setStatus(status);
         guestbookMapper.updateById(message);
         return Result.success();
+    }
+
+    /** 管理员回复留言（前台展示），空内容表示清除回复 */
+    @PutMapping("/{id}/reply")
+    public Result<GuestbookMessage> reply(@PathVariable Long id, @RequestBody Map<String, String> body) {
+        GuestbookMessage message = guestbookMapper.selectById(id);
+        if (message == null) return Result.error(404, "留言不存在");
+        String content = body == null || body.get("content") == null ? "" : body.get("content").trim();
+        if (content.length() > 500) return Result.error(400, "回复内容不能超过 500 字");
+        if (content.isEmpty()) {
+            message.setReplyContent(null);
+            message.setRepliedAt(null);
+        } else {
+            sensitiveWordService.check(content);
+            message.setReplyContent(content);
+            message.setRepliedAt(LocalDateTime.now());
+        }
+        guestbookMapper.updateById(message);
+        return Result.success(message);
     }
 
     @DeleteMapping("/{id}")

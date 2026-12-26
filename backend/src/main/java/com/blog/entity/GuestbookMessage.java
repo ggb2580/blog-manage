@@ -19,6 +19,9 @@ public class GuestbookMessage {
     private String content;
     private String status;
     private String ipAddress;
+    /** 管理员回复内容（前台展示） */
+    private String replyContent;
+    private LocalDateTime repliedAt;
 
     @TableField(fill = FieldFill.INSERT)
     private LocalDateTime createdAt;

@@ -264,3 +264,12 @@ PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
 SET @idx = (SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'article_revisions' AND INDEX_NAME = 'idx_revisions_article');
 SET @sql = IF(@idx = 0, 'CREATE INDEX idx_revisions_article ON article_revisions (article_id, id)', 'SELECT 1');
 PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+-- 迁移：留言支持管理员回复（前台展示）
+SET @col = (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'guestbook_messages' AND COLUMN_NAME = 'reply_content');
+SET @sql = IF(@col = 0, 'ALTER TABLE guestbook_messages ADD COLUMN reply_content TEXT DEFAULT NULL', 'SELECT 1');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @col = (SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'guestbook_messages' AND COLUMN_NAME = 'replied_at');
+SET @sql = IF(@col = 0, 'ALTER TABLE guestbook_messages ADD COLUMN replied_at DATETIME DEFAULT NULL', 'SELECT 1');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;

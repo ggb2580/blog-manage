@@ -41,6 +41,8 @@ public class GuestbookController {
             dto.setAuthorName(m.getAuthorName());
             dto.setContent(m.getContent());
             dto.setCreatedAt(m.getCreatedAt());
+            dto.setReplyContent(m.getReplyContent());
+            dto.setRepliedAt(m.getRepliedAt());
             return dto;
         }).toList());
     }
