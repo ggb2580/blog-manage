@@ -28,6 +28,7 @@
             <template v-if="sections.length">
               <div v-for="section in sections" :key="section.title" class="cmdk-group">
                 <div class="cmdk-group-title">{{ section.title }}</div>
+                <div v-if="section.loading" class="cmdk-loading">{{ searchPlaceholder }}</div>
                 <button
                   v-for="entry in section.items"
                   :key="entry.item.id"
@@ -71,7 +72,11 @@ const props = defineProps({
   modelValue: { type: Boolean, default: false },
   commands: { type: Array, default: () => [] },
   placeholder: { type: String, default: '搜索页面、操作…' },
-  recentKey: { type: String, default: 'admin.cmdk.recent' }
+  recentKey: { type: String, default: 'admin.cmdk.recent' },
+  // 可选远程搜索：async (query) => item[]，用于在命令面板中直接搜索文章等内容
+  search: { type: Function, default: null },
+  searchGroup: { type: String, default: '内容' },
+  searchPlaceholder: { type: String, default: '正在搜索…' }
 })
 const emit = defineEmits(['update:modelValue', 'select'])
 
@@ -80,6 +85,10 @@ const activeIndex = ref(0)
 const inputRef = ref(null)
 const bodyRef = ref(null)
 const recentIds = ref(loadRecent())
+const remoteItems = ref([])
+const remoteLoading = ref(false)
+let remoteTimer = null
+let remoteSeq = 0
 
 function loadRecent() {
   try {
@@ -110,6 +119,16 @@ const sections = computed(() => {
     groups.push({ title, items })
   }
 
+  if (q) {
+    if (props.search) {
+      if (remoteItems.value.length) {
+        groups.push({ title: props.searchGroup, items: remoteItems.value })
+      } else if (remoteLoading.value) {
+        groups.push({ title: props.searchGroup, loading: true, items: [] })
+      }
+    }
+  }
+
   if (!q) {
     const recentItems = recentIds.value
       .map((id) => props.commands.find((c) => c.id === id))
@@ -129,14 +148,44 @@ const sections = computed(() => {
   let flatIndex = 0
   return groups.map((group) => ({
     title: group.title,
+    loading: !!group.loading,
     items: group.items.map((item) => ({ item, flatIndex: flatIndex++ }))
   }))
 })
 
 const flatItems = computed(() => sections.value.flatMap((s) => s.items.map((e) => e.item)))
 
-watch(query, () => {
+function resetRemote() {
+  if (remoteTimer) clearTimeout(remoteTimer)
+  remoteTimer = null
+  remoteSeq++
+  remoteItems.value = []
+  remoteLoading.value = false
+}
+
+watch(query, (val) => {
   activeIndex.value = 0
+  if (!props.search) return
+  if (remoteTimer) clearTimeout(remoteTimer)
+  const q = (val || '').trim()
+  if (!q) {
+    resetRemote()
+    return
+  }
+  const seq = ++remoteSeq
+  remoteLoading.value = true
+  remoteTimer = setTimeout(async () => {
+    try {
+      const res = await props.search(q)
+      if (seq !== remoteSeq) return
+      remoteItems.value = Array.isArray(res) ? res : []
+    } catch {
+      if (seq !== remoteSeq) return
+      remoteItems.value = []
+    } finally {
+      if (seq === remoteSeq) remoteLoading.value = false
+    }
+  }, 160)
 })
 
 watch(
@@ -144,6 +193,7 @@ watch(
   async (open) => {
     if (open) {
       query.value = ''
+      resetRemote()
       activeIndex.value = 0
       recentIds.value = loadRecent()
       await nextTick()
@@ -266,6 +316,11 @@ html[data-theme='dark'] .cmdk-search { border-bottom-color: rgba(255, 255, 255, 
 html[data-theme='dark'] .cmdk-esc { border-color: rgba(255, 255, 255, 0.12); background: rgba(255, 255, 255, 0.06); color: #a1a1a6; }
 .cmdk-body { flex: 1; overflow-y: auto; padding: 8px; }
 .cmdk-group + .cmdk-group { margin-top: 4px; }
+.cmdk-loading {
+  padding: 9px 12px;
+  font-size: 12.5px;
+  color: var(--color-text-tertiary, #a1a1aa);
+}
 .cmdk-group-title {
   padding: 8px 10px 4px;
   font-size: 11px;

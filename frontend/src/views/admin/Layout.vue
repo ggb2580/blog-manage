@@ -156,7 +156,14 @@
       </el-main>
     </el-container>
 
-    <CommandPalette v-model="paletteOpen" :commands="commands" />
+    <CommandPalette
+      v-model="paletteOpen"
+      :commands="commands"
+      :search="searchArticles"
+      search-group="文章"
+      placeholder="搜索页面、文章或操作…"
+      search-placeholder="正在搜索文章…"
+    />
   </el-container>
 </template>
 
@@ -167,6 +174,7 @@ import { useAuthStore } from '../../stores/auth'
 import { useDarkMode } from '../../composables/useDarkMode'
 import { preloadPathComponents, preloadAdminRoutes } from '../../router/preload'
 import { prefetchAdminPathData } from '../../api/adminData'
+import { getAdminArticles } from '../../api/article'
 import { ADMIN_ROOT, LOGIN_PATH, adminPath, adminSubPath } from '../../router/adminPath'
 import CommandPalette from '../../components/admin/CommandPalette.vue'
 import FloatingPopover from '../../components/common/FloatingPopover.vue'
@@ -245,6 +253,24 @@ const commands = computed(() => [
     action: () => handleLogout()
   }
 ])
+
+// 命令面板内直接搜索文章：输入关键词后回车即可进入编辑
+async function searchArticles(query) {
+  try {
+    const res = await getAdminArticles({ page: 1, size: 6, keyword: query })
+    const records = res?.data?.records || []
+    return records.map((a) => ({
+      id: 'article-' + a.id,
+      group: '文章',
+      label: a.title,
+      hint: a.status === 'published' ? '已发布' : a.status === 'private' ? '私密' : a.status === 'scheduled' ? '定时' : '草稿',
+      icon: Document,
+      action: () => router.push({ name: 'ArticleEdit', params: { id: a.id } })
+    }))
+  } catch {
+    return []
+  }
+}
 
 function onGlobalKeydown(e) {
   if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'k') {

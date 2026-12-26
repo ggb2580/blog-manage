@@ -85,4 +85,36 @@ describe('CommandPalette (cmdk style)', () => {
     await flushPromises()
     expect(JSON.parse(localStorage.getItem('admin.cmdk.recent'))[0]).toBe('settings')
   })
+
+  it('supports async remote search with loading state and picks remote item', async () => {
+    const remoteAction = vi.fn()
+    const search = vi.fn(async (q) => [{ id: 'article-1', group: '文章', label: '搜索到：' + q, action: remoteAction }])
+    const wrapper = mount(CommandPalette, {
+      props: { modelValue: true, commands, search, searchGroup: '文章' },
+      global: { stubs: { teleport: true, transition: false } }
+    })
+    await nextTick()
+    const input = wrapper.find('.cmdk-input')
+    await input.setValue('Redis')
+    await nextTick()
+    expect(wrapper.find('.cmdk-loading').exists()).toBe(true)
+
+    await new Promise((r) => setTimeout(r, 240))
+    await flushPromises()
+    expect(search).toHaveBeenCalledWith('Redis')
+    expect(wrapper.find('.cmdk-loading').exists()).toBe(false)
+    const labels = wrapper.findAll('.cmdk-item-label').map((e) => e.text())
+    expect(labels[0]).toBe('搜索到：Redis')
+
+    await wrapper.find('.cmdk-item').trigger('click')
+    await flushPromises()
+    expect(wrapper.emitted('select')[0][0].id).toBe('article-1')
+    expect(remoteAction).toHaveBeenCalledTimes(1)
+
+    // 清空输入后远程结果应消失
+    await wrapper.setProps({ modelValue: true })
+    await input.setValue('')
+    await nextTick()
+    expect(wrapper.findAll('.cmdk-item-label').some((e) => e.text().startsWith('搜索到'))).toBe(false)
+  })
 })
