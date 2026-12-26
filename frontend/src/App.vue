@@ -2,6 +2,7 @@
   <DynamicBackground />
   <router-view />
   <Live2D />
+  <ToastHost />
 </template>
 
 <script setup>
@@ -10,6 +11,7 @@ import router from './router'
 import { useSiteStore } from './stores/site'
 import Live2D from './components/Live2D.vue'
 import DynamicBackground from './components/blog/DynamicBackground.vue'
+import ToastHost from './components/common/ToastHost.vue'
 import { prefetchNavData } from './api/content'
 import { preloadPublicRoutes } from './router/preload'
 import { isAdminPath } from './router/adminPath'
