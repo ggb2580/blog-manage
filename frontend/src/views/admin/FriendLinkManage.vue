@@ -8,65 +8,84 @@
       <el-button type="primary" size="small" @click="openAdd">新增友链</el-button>
     </div>
 
-    <el-card class="section-card" shadow="never">
-      <div class="toolbar">
-        <el-radio-group v-model="statusFilter" size="small" @change="load(1)">
-          <el-radio-button value="">全部</el-radio-button>
-          <el-radio-button value="pending">待审核</el-radio-button>
-          <el-radio-button value="approved">已通过</el-radio-button>
-          <el-radio-button value="rejected">已拒绝</el-radio-button>
-        </el-radio-group>
-      </div>
-      <el-table :data="items" stripe v-loading="loading" size="small" v-if="items.length">
-        <el-table-column prop="name" label="站点名称" width="140" />
-        <el-table-column prop="url" label="地址" min-width="220" show-overflow-tooltip />
-        <el-table-column prop="description" label="简介" min-width="160" show-overflow-tooltip>
-          <template #default="{ row }">{{ row.description || '-' }}</template>
-        </el-table-column>
-        <el-table-column label="状态" width="90" align="center">
-          <template #default="{ row }">
-            <el-tag :type="row.status === 'approved' ? 'success' : row.status === 'rejected' ? 'danger' : 'warning'" size="small">
-              {{ statusText(row.status) }}
-            </el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column label="时间" width="160">
-          <template #default="{ row }"><span class="col-nowrap">{{ formatDateTime(row.createdAt) }}</span></template>
-        </el-table-column>
-        <el-table-column label="操作" width="180">
-          <template #default="{ row }">
-            <el-button v-if="row.status !== 'approved'" link type="primary" size="small" @click="changeStatus(row, 'approved')">通过</el-button>
-            <el-button v-if="row.status !== 'rejected'" link type="warning" size="small" @click="changeStatus(row, 'rejected')">拒绝</el-button>
-            <el-button link type="danger" size="small" @click="remove(row)">删除</el-button>
-          </template>
-        </el-table-column>
-      </el-table>
-      <el-empty v-else description="暂无友链" />
+    <div class="admin-card table-card">
+      <AdminTable
+        :columns="columns"
+        :rows="items"
+        :loading="loading"
+        :loading-rows="5"
+        storage-key="admin.friend-links"
+        :empty-text="hasFilter ? '没有匹配的友链' : '暂无友链'"
+      >
+        <template #toolbar-left>
+          <el-radio-group v-model="statusFilter" size="small" @change="load(1)">
+            <el-radio-button value="">全部</el-radio-button>
+            <el-radio-button value="pending">待审核</el-radio-button>
+            <el-radio-button value="approved">已通过</el-radio-button>
+            <el-radio-button value="rejected">已拒绝</el-radio-button>
+          </el-radio-group>
+          <el-input
+            v-model="keyword"
+            class="fl-search"
+            placeholder="搜索名称 / 地址 / 简介，回车查询"
+            clearable
+            size="small"
+            @keyup.enter="load(1)"
+            @clear="load(1)"
+          >
+            <template #prefix><el-icon><Search /></el-icon></template>
+          </el-input>
+        </template>
+        <template #cell-name="{ row }">
+          <span class="fl-name">{{ row.name }}</span>
+        </template>
+        <template #cell-url="{ row }">
+          <a class="fl-url" :href="row.url" target="_blank" rel="noopener noreferrer">{{ row.url }}</a>
+        </template>
+        <template #cell-status="{ row }">
+          <el-tag :type="row.status === 'approved' ? 'success' : row.status === 'rejected' ? 'danger' : 'warning'" size="small">
+            {{ statusText(row.status) }}
+          </el-tag>
+        </template>
+        <template #cell-createdAt="{ row }">
+          <span class="col-nowrap">{{ formatDateTime(row.createdAt) }}</span>
+        </template>
+        <template #cell-actions="{ row }">
+          <div class="row-actions">
+            <el-button v-if="row.status !== 'approved'" link type="primary" size="small" :disabled="busyId === row.id" @click="changeStatus(row, 'approved')">通过</el-button>
+            <el-button v-if="row.status !== 'rejected'" link type="warning" size="small" :disabled="busyId === row.id" @click="changeStatus(row, 'rejected')">拒绝</el-button>
+            <el-button link type="danger" size="small" :loading="deletingId === row.id" @click="remove(row)">删除</el-button>
+          </div>
+        </template>
+      </AdminTable>
       <div class="pagination-wrap" v-if="total > size">
         <el-pagination v-model:current-page="page" :page-size="size" :total="total"
           layout="prev, pager, next" size="small" @current-change="load" />
       </div>
-    </el-card>
+    </div>
 
     <el-dialog v-model="dialogVisible" title="新增友链" width="440px">
-      <el-form :model="form" label-width="80px">
-        <el-form-item label="站点名称" required><el-input v-model="form.name" maxlength="50" /></el-form-item>
-        <el-form-item label="站点地址" required><el-input v-model="form.url" placeholder="https://..." maxlength="255" /></el-form-item>
+      <el-form :model="form" label-width="80px" @submit.prevent>
+        <el-form-item label="站点名称" required><el-input v-model="form.name" maxlength="50" @keyup.enter="save" /></el-form-item>
+        <el-form-item label="站点地址" required><el-input v-model="form.url" placeholder="https://..." maxlength="255" @keyup.enter="save" /></el-form-item>
         <el-form-item label="简介"><el-input v-model="form.description" type="textarea" :rows="2" maxlength="200" /></el-form-item>
       </el-form>
       <template #footer>
         <el-button @click="dialogVisible = false">取消</el-button>
-        <el-button type="primary" @click="save">确定</el-button>
+        <el-button type="primary" :loading="saving" @click="save">确定</el-button>
       </template>
     </el-dialog>
   </div>
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ref, reactive, computed, onMounted } from 'vue'
+import { ElMessageBox } from 'element-plus'
 import { getAdminFriendLinks, createFriendLink, updateFriendLinkStatus, deleteFriendLink } from '../../api/interaction'
 import { formatDateTime } from '../../utils/datetime'
+import { toast } from '../../composables/useToast'
+import { Search } from '@element-plus/icons-vue'
+import AdminTable from '../../components/common/AdminTable.vue'
 
 const items = ref([])
 const page = ref(1)
@@ -74,8 +93,23 @@ const size = ref(20)
 const total = ref(0)
 const loading = ref(false)
 const statusFilter = ref('')
+const keyword = ref('')
 const dialogVisible = ref(false)
+const saving = ref(false)
+const busyId = ref(null)
+const deletingId = ref(null)
 const form = reactive({ name: '', url: '', description: '' })
+
+const columns = [
+  { key: 'name', label: '站点名称', minWidth: 150 },
+  { key: 'url', label: '地址', minWidth: 220 },
+  { key: 'description', label: '简介', minWidth: 180 },
+  { key: 'status', label: '状态', width: 96, align: 'center' },
+  { key: 'createdAt', label: '时间', width: 168 },
+  { key: 'actions', label: '操作', width: 190, align: 'right', hideable: false }
+]
+
+const hasFilter = computed(() => Boolean(statusFilter.value || keyword.value.trim()))
 
 function statusText(s) {
   return s === 'approved' ? '已通过' : s === 'rejected' ? '已拒绝' : '待审核'
@@ -91,40 +125,84 @@ async function load(p = page.value) {
   page.value = p
   loading.value = true
   try {
-    const res = await getAdminFriendLinks({ page: p, size: size.value, status: statusFilter.value || undefined })
+    const res = await getAdminFriendLinks({
+      page: p,
+      size: size.value,
+      status: statusFilter.value || undefined,
+      keyword: keyword.value.trim() || undefined
+    })
     if (res.code === 200) {
       items.value = res.data.records || []
       total.value = res.data.total || 0
     }
+  } catch {
+    /* 请求拦截器已提示 */
   } finally {
     loading.value = false
   }
 }
 
 async function save() {
-  if (!form.name.trim() || !form.url.trim()) return ElMessage.warning('请填写名称与地址')
-  const res = await createFriendLink({ ...form })
-  if (res.code === 200) {
-    dialogVisible.value = false
-    ElMessage.success('已添加')
-    load(1)
+  if (!form.name.trim() || !form.url.trim()) {
+    toast.warning('请填写名称与地址')
+    return
+  }
+  saving.value = true
+  try {
+    const res = await createFriendLink({
+      name: form.name.trim(),
+      url: form.url.trim(),
+      description: form.description.trim()
+    })
+    if (res.code === 200) {
+      dialogVisible.value = false
+      toast.success('已添加友链')
+      await load(1)
+    }
+  } catch {
+    /* 拦截器已提示 */
+  } finally {
+    saving.value = false
   }
 }
 
 async function changeStatus(row, status) {
-  const res = await updateFriendLinkStatus(row.id, status)
-  if (res.code === 200) {
-    ElMessage.success('已更新')
-    load()
+  busyId.value = row.id
+  try {
+    const res = await updateFriendLinkStatus(row.id, status)
+    if (res.code === 200) {
+      toast.success(status === 'approved' ? `已通过「${row.name}」` : `已拒绝「${row.name}」`)
+      await load()
+    }
+  } catch {
+    /* 拦截器已提示 */
+  } finally {
+    busyId.value = null
   }
 }
 
 async function remove(row) {
-  await ElMessageBox.confirm('确定删除这条友链吗？', '提示', { type: 'warning' })
-  const res = await deleteFriendLink(row.id)
-  if (res.code === 200) {
-    ElMessage.success('已删除')
-    load()
+  try {
+    await ElMessageBox.confirm(`确定删除友链「${row.name}」吗？`, '删除友链', {
+      type: 'warning',
+      confirmButtonText: '删除',
+      cancelButtonText: '取消'
+    })
+  } catch {
+    return
+  }
+  deletingId.value = row.id
+  try {
+    const res = await deleteFriendLink(row.id)
+    if (res.code === 200) {
+      toast.success('已删除友链')
+      const nextPage = items.value.length === 1 && page.value > 1 ? page.value - 1 : page.value
+      await load(nextPage)
+    }
+  } catch {
+    /* 拦截器已提示 */
+  } finally {
+    deletingId.value = null
   }
 }
 
@@ -132,8 +210,20 @@ onMounted(() => load(1))
 </script>
 
 <style scoped>
-.section-card { border-radius: 16px; }
-.toolbar { margin-bottom: 14px; }
+.fl-search { width: 240px; }
+.fl-name { font-weight: 550; }
+.fl-url {
+  color: var(--el-color-primary, #0071e3);
+  text-decoration: none;
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+.fl-url:hover { text-decoration: underline; }
+.row-actions { display: inline-flex; gap: 6px; justify-content: flex-end; }
 .pagination-wrap { display: flex; justify-content: center; margin-top: 18px; }
 .col-nowrap { white-space: nowrap; }
 </style>
