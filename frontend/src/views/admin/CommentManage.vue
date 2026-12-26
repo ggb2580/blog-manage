@@ -6,22 +6,35 @@
         <p class="page-sub">审核读者评论，通过后将展示在文章下方</p>
       </div>
       <div class="batch-actions">
-        <el-radio-group v-model="statusFilter" @change="load" size="small">
+        <el-input
+          v-model="keyword"
+          size="small"
+          clearable
+          placeholder="搜索评论内容 / 作者"
+          class="comment-search"
+          @keyup.enter="applyFilter"
+          @clear="applyFilter"
+        >
+          <template #prefix><el-icon><Search /></el-icon></template>
+        </el-input>
+        <el-radio-group v-model="statusFilter" @change="applyFilter" size="small">
           <el-radio-button value="">全部</el-radio-button>
           <el-radio-button value="pending">待审核</el-radio-button>
           <el-radio-button value="approved">已通过</el-radio-button>
           <el-radio-button value="rejected">已拒绝</el-radio-button>
         </el-radio-group>
         <template v-if="selectedIds.length">
+          <span class="selected-tip">已选 {{ selectedIds.length }} 条</span>
           <el-button size="small" type="success" @click="handleBatch('approve')">批量通过</el-button>
           <el-button size="small" type="warning" @click="handleBatch('reject')">批量拒绝</el-button>
           <el-button size="small" type="danger" @click="handleBatch('delete')">批量删除</el-button>
+          <el-button size="small" text @click="clearSelection">取消</el-button>
         </template>
       </div>
     </div>
 
     <div class="admin-card table-card">
-    <el-table :data="comments" v-loading="showLoading" stripe max-height="600" @selection-change="onSelect">
+    <el-table ref="tableRef" :data="comments" v-loading="showLoading" stripe max-height="600" @selection-change="onSelect">
       <el-table-column type="selection" width="46" />
       <el-table-column label="文章" min-width="180" show-overflow-tooltip>
         <template #default="{ row }">
@@ -71,7 +84,9 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessageBox } from 'element-plus'
+import { toast } from '../../composables/useToast'
+import { Search } from '@element-plus/icons-vue'
 import { approveComment, rejectComment, deleteComment, batchComments } from '../../api/comment'
 import { peekAdminComments, getAdminCommentsCached } from '../../api/adminData'
 import { useDelayedShow } from '../../composables/useDelayedShow'
@@ -88,7 +103,9 @@ const page = ref(1)
 const size = ref(20)
 const total = ref(cached?.total || 0)
 const statusFilter = ref('')
+const keyword = ref('')
 const selectedIds = ref([])
+const tableRef = ref(null)
 
 function onSelect(rows) {
   selectedIds.value = rows.map(r => r.id)
@@ -101,9 +118,20 @@ function statusLabel(s) {
   return s === 'approved' ? '已通过' : s === 'rejected' ? '已拒绝' : '待审核'
 }
 
+function applyFilter() {
+  page.value = 1
+  load()
+}
+
+function clearSelection() {
+  selectedIds.value = []
+  tableRef.value?.clearSelection?.()
+}
+
 async function load() {
   const params = { page: page.value, size: size.value }
   if (statusFilter.value) params.status = statusFilter.value
+  if (keyword.value.trim()) params.keyword = keyword.value.trim()
   const hit = peekAdminComments(params)
   if (hit) {
     comments.value = hit.records || []
@@ -126,20 +154,20 @@ function goArticle(row) {
 
 async function handleApprove(row) {
   await approveComment(row.id)
-  ElMessage.success('已通过')
+  toast.success('评论已通过')
   load()
 }
 
 async function handleReject(row) {
   await rejectComment(row.id)
-  ElMessage.success('已拒绝')
+  toast.success('评论已拒绝')
   load()
 }
 
 async function handleDelete(row) {
   await ElMessageBox.confirm(`确定删除「${row.authorName}」的评论？`, '提示')
   await deleteComment(row.id)
-  ElMessage.success('已删除')
+  toast.success('评论已删除')
   load()
 }
 
@@ -149,8 +177,8 @@ async function handleBatch(action) {
   const label = action === 'delete' ? '删除' : action === 'approve' ? '通过' : '拒绝'
   await ElMessageBox.confirm(`确定批量${label}选中的 ${ids.length} 条评论？`, '提示', { type: 'warning' })
   await batchComments(ids, action)
-  ElMessage.success(`已批量${label} ${ids.length} 条评论`)
-  selectedIds.value = []
+  toast.success(`已批量${label} ${ids.length} 条评论`)
+  clearSelection()
   load()
 }
 
@@ -161,6 +189,8 @@ onMounted(() => {
 
 <style scoped>
 .batch-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.comment-search { width: 210px; }
+.selected-tip { font-size: 12.5px; font-weight: 600; color: var(--el-color-primary); }
 .article-link { color: var(--el-color-primary); font-weight: 500; cursor: pointer; }
 .article-link:hover { text-decoration: underline; text-underline-offset: 2px; }
 .comment-content { display: flex; align-items: center; gap: 6px; }
