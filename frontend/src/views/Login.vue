@@ -54,7 +54,7 @@
 
 <script setup>
 import { ref, reactive } from 'vue'
-import { ElMessage } from 'element-plus'
+import { toast } from '../composables/useToast'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 import { ADMIN_ROOT } from '../router/adminPath'
@@ -78,7 +78,7 @@ async function handleLogin() {
     if (res.code === 200) {
       router.push(ADMIN_ROOT)
     } else {
-      ElMessage.error(res.message || '登录失败')
+      toast.error(res.message || '登录失败')
     }
   } catch (e) {
     // 网络异常/服务未启动时拦截器已统一提示，这里不重复弹窗

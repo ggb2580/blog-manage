@@ -52,7 +52,7 @@
 
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
-import { ElMessage } from 'element-plus'
+import { toast } from '../../composables/useToast'
 import { getComments, createComment } from '../../api/comment'
 
 const props = defineProps({
@@ -108,7 +108,7 @@ async function submitComment() {
       form.content = ''
       replyTarget.value = null
       replyRootId.value = null
-      ElMessage.success('评论已提交，审核通过后显示')
+      toast.success('评论已提交，审核通过后显示')
       await loadComments()
     }
   } finally {

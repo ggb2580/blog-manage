@@ -123,7 +123,7 @@
 
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
-import { ElMessage } from 'element-plus'
+import { toast } from '../../composables/useToast'
 import { useRoute } from 'vue-router'
 import { getArticleCached, getRelatedCached, peekArticle, peekRelated } from '../../api/content'
 import { getArticleNeighbors, getReactions, toggleReaction } from '../../api/article'
@@ -253,7 +253,7 @@ async function handleContentClick(e) {
       copyBtn.textContent = '已复制'
       setTimeout(() => { copyBtn.textContent = '复制' }, 1800)
     } catch {
-      ElMessage.error('复制失败，请手动选中复制')
+      toast.error('复制失败，请手动选中复制')
     }
     return
   }
@@ -310,7 +310,7 @@ async function onReaction(type) {
     const res = await toggleReaction(article.value.id, type)
     if (res.code === 200) reactions.value = res.data
   } catch {
-    ElMessage.error('操作失败，请稍后再试')
+    toast.error('操作失败，请稍后再试')
   }
 }
 
@@ -337,7 +337,7 @@ async function onShare(command) {
   const url = window.location.origin + articlePath(article.value)
   const title = article.value.title
   if (command === 'copy') {
-    ElMessage.success(await copyText(url) ? '文章链接已复制' : '复制失败，请手动复制地址栏链接')
+    toast.success(await copyText(url) ? '文章链接已复制' : '复制失败，请手动复制地址栏链接')
     return
   }
   const targets = {

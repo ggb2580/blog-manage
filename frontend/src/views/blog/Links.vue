@@ -32,7 +32,7 @@
 
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
-import { ElMessage } from 'element-plus'
+import { toast } from '../../composables/useToast'
 import { getFriendLinks, applyFriendLink } from '../../api/interaction'
 
 const links = ref([])
@@ -57,7 +57,7 @@ async function submit() {
       form.name = ''
       form.url = ''
       form.description = ''
-      ElMessage.success('申请已提交，审核通过后展示')
+      toast.success('申请已提交，审核通过后展示')
     }
   } finally {
     submitting.value = false
