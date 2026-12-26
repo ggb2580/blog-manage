@@ -28,6 +28,10 @@ export function deleteGuestbook(id) {
   return request.delete(`/api/admin/guestbook/${id}`)
 }
 
+export function replyGuestbook(id, content) {
+  return request.put(`/api/admin/guestbook/${id}/reply`, { content })
+}
+
 export function getAdminFriendLinks(params) {
   return request.get('/api/admin/friend-links', { params })
 }

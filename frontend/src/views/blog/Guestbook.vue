@@ -30,6 +30,13 @@
               <span class="time">{{ formatDate(m.createdAt) }}</span>
             </div>
             <p class="content">{{ m.content }}</p>
+            <div v-if="m.replyContent" class="admin-reply">
+              <div class="admin-reply-head">
+                <span class="admin-reply-badge">站长回复</span>
+                <span v-if="m.repliedAt" class="admin-reply-time">{{ formatDate(m.repliedAt) }}</span>
+              </div>
+              <p class="admin-reply-text">{{ m.replyContent }}</p>
+            </div>
           </div>
         </div>
       </div>
@@ -40,8 +47,8 @@
 
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
-import { ElMessage } from 'element-plus'
 import { getGuestbook, postGuestbook } from '../../api/interaction'
+import { toast } from '../../composables/useToast'
 import { formatDateTime } from '../../utils/datetime'
 
 const items = ref([])
@@ -68,7 +75,7 @@ async function submit() {
     })
     if (res.code === 200) {
       form.content = ''
-      ElMessage.success('留言已提交，审核通过后显示')
+      toast.success('留言已提交', { description: '审核通过后将展示在留言板' })
     }
   } finally {
     submitting.value = false
@@ -118,6 +125,17 @@ onMounted(load)
   cursor: pointer;
 }
 .submit-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.admin-reply {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--color-bg-secondary, rgba(0, 0, 0, 0.03));
+  border-left: 3px solid var(--color-primary);
+}
+.admin-reply-head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.admin-reply-badge { font-size: 12px; font-weight: 600; color: var(--color-primary); }
+.admin-reply-time { font-size: 11.5px; color: var(--color-text-tertiary); }
+.admin-reply-text { margin: 0; font-size: var(--font-size-sm); line-height: 1.6; color: var(--color-text-secondary); white-space: pre-wrap; }
 .message-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 24px; }
 .message-item { display: flex; gap: 12px; }
 .avatar {

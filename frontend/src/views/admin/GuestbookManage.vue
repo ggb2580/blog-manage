@@ -3,12 +3,23 @@
     <div class="page-head">
       <div>
         <h2 class="page-title">留言板</h2>
-        <p class="page-sub">审核前台访客留言，通过后展示在留言板</p>
+        <p class="page-sub">审核前台访客留言，回复内容会展示在留言板对应留言下方</p>
       </div>
     </div>
 
-    <el-card class="section-card" shadow="never">
+    <div class="admin-card table-card">
       <div class="toolbar">
+        <el-input
+          v-model="keyword"
+          size="small"
+          clearable
+          placeholder="搜索昵称 / 留言内容"
+          class="gb-search"
+          @keyup.enter="load(1)"
+          @clear="load(1)"
+        >
+          <template #prefix><el-icon><Search /></el-icon></template>
+        </el-input>
         <el-radio-group v-model="statusFilter" size="small" @change="load(1)">
           <el-radio-button value="">全部</el-radio-button>
           <el-radio-button value="pending">待审核</el-radio-button>
@@ -16,44 +27,82 @@
           <el-radio-button value="rejected">已拒绝</el-radio-button>
         </el-radio-group>
       </div>
-      <el-table :data="items" stripe v-loading="loading" size="small" v-if="items.length">
-        <el-table-column prop="authorName" label="昵称" width="110" />
-        <el-table-column prop="content" label="留言内容" min-width="240" show-overflow-tooltip />
-        <el-table-column prop="authorEmail" label="邮箱" min-width="140" show-overflow-tooltip>
-          <template #default="{ row }">{{ row.authorEmail || '-' }}</template>
+
+      <el-table :data="items" v-loading="loading" v-if="items.length">
+        <el-table-column label="访客" width="150">
+          <template #default="{ row }">
+            <div class="gb-author">
+              <span class="gb-avatar">{{ (row.authorName || '?').charAt(0) }}</span>
+              <div class="gb-author-meta">
+                <div class="gb-name">{{ row.authorName }}</div>
+                <div class="gb-email" :title="row.authorEmail || ''">{{ row.authorEmail || '未留邮箱' }}</div>
+              </div>
+            </div>
+          </template>
         </el-table-column>
-        <el-table-column label="状态" width="90" align="center">
+        <el-table-column label="留言内容" min-width="280">
+          <template #default="{ row }">
+            <div class="gb-content">{{ row.content }}</div>
+            <div v-if="row.replyContent" class="gb-reply-preview">
+              <span class="gb-reply-tag">站长回复</span>
+              <span class="gb-reply-text">{{ row.replyContent }}</span>
+            </div>
+          </template>
+        </el-table-column>
+        <el-table-column label="状态" width="92" align="center">
           <template #default="{ row }">
             <el-tag :type="row.status === 'approved' ? 'success' : row.status === 'rejected' ? 'danger' : 'warning'" size="small">
               {{ statusText(row.status) }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="时间" width="160">
-          <template #default="{ row }"><span class="col-nowrap">{{ formatDateTime(row.createdAt) }}</span></template>
+        <el-table-column label="时间" width="156">
+          <template #default="{ row }"><span class="col-nowrap">{{ formatDateTime(row.createdAt, { seconds: false }) }}</span></template>
         </el-table-column>
-        <el-table-column label="操作" width="180">
+        <el-table-column label="操作" width="200" align="right">
           <template #default="{ row }">
             <el-button v-if="row.status !== 'approved'" link type="primary" size="small" @click="changeStatus(row, 'approved')">通过</el-button>
             <el-button v-if="row.status !== 'rejected'" link type="warning" size="small" @click="changeStatus(row, 'rejected')">拒绝</el-button>
+            <el-button link type="primary" size="small" @click="openReply(row)">{{ row.replyContent ? '编辑回复' : '回复' }}</el-button>
             <el-button link type="danger" size="small" @click="remove(row)">删除</el-button>
           </template>
         </el-table-column>
       </el-table>
-      <el-empty v-else description="暂无留言" />
+      <el-empty v-else :description="keyword || statusFilter ? '没有匹配的留言' : '暂无留言'" />
       <div class="pagination-wrap" v-if="total > size">
         <el-pagination v-model:current-page="page" :page-size="size" :total="total"
           layout="prev, pager, next" size="small" @current-change="load" />
       </div>
-    </el-card>
+    </div>
+
+    <el-dialog v-model="replyVisible" title="回复留言" width="520px" append-to-body>
+      <div class="reply-quote">
+        <div class="reply-quote-name">{{ replyTarget?.authorName }} 的留言</div>
+        <div class="reply-quote-content">{{ replyTarget?.content }}</div>
+      </div>
+      <el-input
+        v-model="replyText"
+        type="textarea"
+        :rows="4"
+        maxlength="500"
+        show-word-limit
+        placeholder="输入回复内容，留空保存可清除回复"
+      />
+      <template #footer>
+        <el-button @click="replyVisible = false">取消</el-button>
+        <el-button type="primary" :loading="replying" @click="submitReply">保存回复</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
 <script setup>
 import { ref, onMounted } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import { getAdminGuestbook, updateGuestbookStatus, deleteGuestbook } from '../../api/interaction'
+import { ElMessageBox } from 'element-plus'
+import { Search } from '@element-plus/icons-vue'
+import { getAdminGuestbook, updateGuestbookStatus, deleteGuestbook, replyGuestbook } from '../../api/interaction'
 import { formatDateTime } from '../../utils/datetime'
+import { toast } from '../../composables/useToast'
 
 const items = ref([])
 const page = ref(1)
@@ -61,6 +110,12 @@ const size = ref(20)
 const total = ref(0)
 const loading = ref(false)
 const statusFilter = ref('')
+const keyword = ref('')
+
+const replyVisible = ref(false)
+const replyTarget = ref(null)
+const replyText = ref('')
+const replying = ref(false)
 
 function statusText(s) {
   return s === 'approved' ? '已通过' : s === 'rejected' ? '已拒绝' : '待审核'
@@ -70,7 +125,12 @@ async function load(p = page.value) {
   page.value = p
   loading.value = true
   try {
-    const res = await getAdminGuestbook({ page: p, size: size.value, status: statusFilter.value || undefined })
+    const res = await getAdminGuestbook({
+      page: p,
+      size: size.value,
+      status: statusFilter.value || undefined,
+      keyword: keyword.value.trim() || undefined
+    })
     if (res.code === 200) {
       items.value = res.data.records || []
       total.value = res.data.total || 0
@@ -83,8 +143,29 @@ async function load(p = page.value) {
 async function changeStatus(row, status) {
   const res = await updateGuestbookStatus(row.id, status)
   if (res.code === 200) {
-    ElMessage.success('已更新')
+    toast.success(status === 'approved' ? '留言已通过审核' : '留言已拒绝')
     load()
+  }
+}
+
+function openReply(row) {
+  replyTarget.value = row
+  replyText.value = row.replyContent || ''
+  replyVisible.value = true
+}
+
+async function submitReply() {
+  if (!replyTarget.value) return
+  replying.value = true
+  try {
+    const res = await replyGuestbook(replyTarget.value.id, replyText.value.trim())
+    if (res.code === 200) {
+      replyVisible.value = false
+      toast.success(replyText.value.trim() ? '回复已保存，前台已展示' : '已清除回复')
+      load()
+    }
+  } finally {
+    replying.value = false
   }
 }
 
@@ -92,7 +173,7 @@ async function remove(row) {
   await ElMessageBox.confirm('确定删除这条留言吗？', '提示', { type: 'warning' })
   const res = await deleteGuestbook(row.id)
   if (res.code === 200) {
-    ElMessage.success('已删除')
+    toast.success('留言已删除')
     load()
   }
 }
@@ -101,8 +182,42 @@ onMounted(() => load(1))
 </script>
 
 <style scoped>
-.section-card { border-radius: 16px; }
-.toolbar { margin-bottom: 14px; }
+.toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.gb-search { width: 220px; }
+.gb-author { display: flex; align-items: center; gap: 9px; }
+.gb-avatar {
+  width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 700; color: #fff;
+  background: linear-gradient(135deg, #0a84ff, #5856d6);
+}
+.gb-author-meta { min-width: 0; }
+.gb-name { font-size: 13px; font-weight: 600; color: var(--color-text-primary); }
+.gb-email { font-size: 11.5px; color: var(--color-text-tertiary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 110px; }
+.gb-content { font-size: 13px; line-height: 1.55; color: var(--color-text-primary); white-space: pre-wrap; word-break: break-word; }
+.gb-reply-preview {
+  margin-top: 6px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--admin-tint);
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+}
+.gb-reply-tag { font-weight: 600; color: var(--el-color-primary); flex-shrink: 0; font-size: 11px; }
+.gb-reply-text { overflow-wrap: anywhere; }
+.reply-quote {
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  border-radius: 10px;
+  background: var(--admin-surface-2);
+  border: 1px solid var(--admin-border);
+  font-size: 12.5px;
+}
+.reply-quote-name { font-weight: 600; margin-bottom: 4px; color: var(--color-text-secondary); }
+.reply-quote-content { color: var(--color-text-primary); line-height: 1.55; white-space: pre-wrap; }
+.col-nowrap { white-space: nowrap; color: var(--color-text-secondary); font-size: 12.5px; }
 .pagination-wrap { display: flex; justify-content: center; margin-top: 18px; }
-.col-nowrap { white-space: nowrap; }
 </style>
