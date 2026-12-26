@@ -28,8 +28,12 @@ public class AdminArticleController {
     public Result<Page<ArticleResponse>> list(
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "10") int size,
-            @RequestParam(required = false) String status) {
-        return Result.success(articleService.getAllArticles(page, size, status));
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) Long categoryId,
+            @RequestParam(required = false) String sort,
+            @RequestParam(required = false) String order) {
+        return Result.success(articleService.getAllArticles(page, size, status, keyword, categoryId, sort, order));
     }
 
     @GetMapping("/{id}")

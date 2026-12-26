@@ -1,5 +1,13 @@
 package com.blog.service;
 
+import com.baomidou.mybatisplus.core.MybatisConfiguration;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import org.apache.ibatis.builder.MapperBuilderAssistant;
+import org.junit.jupiter.api.BeforeAll;
+import org.mockito.ArgumentCaptor;
+
 import com.blog.dto.ArticleRequest;
 import com.blog.dto.ArticleResponse;
 import com.blog.entity.Article;
@@ -24,6 +32,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -57,6 +66,28 @@ class ArticleServiceTest {
     private ViewCountService viewCountService;
 
     private ArticleService service;
+
+    @BeforeAll
+    static void initTableInfo() {
+        TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), ""), Article.class);
+    }
+
+    @Test
+    void adminArticleListSupportsKeywordCategoryAndSort() {
+        when(articleMapper.selectPage(any(Page.class), any())).thenReturn(new Page<>());
+
+        service.getAllArticles(1, 10, "published", "  Spring ", 3L, "viewCount", "asc");
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<LambdaQueryWrapper<Article>> captor = ArgumentCaptor.forClass(LambdaQueryWrapper.class);
+        verify(articleMapper).selectPage(any(Page.class), captor.capture());
+        String sql = captor.getValue().getSqlSegment();
+        assertTrue(sql.contains("LIKE"));
+        assertTrue(sql.contains("category_id"));
+        assertTrue(sql.toLowerCase().contains("order by view_count asc"));
+        assertTrue(captor.getValue().getParamNameValuePairs().values().stream()
+                .anyMatch(v -> String.valueOf(v).contains("%Spring%")));
+    }
 
     @BeforeEach
     void setUp() {

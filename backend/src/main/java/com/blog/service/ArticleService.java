@@ -70,13 +70,28 @@ public class ArticleService {
     }
 
     public Page<ArticleResponse> getAllArticles(int page, int size, String status) {
-        Page<Article> articlePage = articleMapper.selectPage(
-                new Page<>(page, size),
-                new LambdaQueryWrapper<Article>()
-                        .isNull(Article::getDeletedAt)
-                        .eq(status != null && !status.isEmpty(), Article::getStatus, status)
-                        .orderByDesc(Article::getCreatedAt)
-        );
+        return getAllArticles(page, size, status, null, null, null, null);
+    }
+
+    public Page<ArticleResponse> getAllArticles(int page, int size, String status, String keyword,
+                                                Long categoryId, String sort, String order) {
+        String kw = keyword == null ? null : keyword.trim();
+        boolean asc = "asc".equalsIgnoreCase(order);
+        LambdaQueryWrapper<Article> query = new LambdaQueryWrapper<Article>()
+                .isNull(Article::getDeletedAt)
+                .eq(status != null && !status.isEmpty(), Article::getStatus, status)
+                .eq(categoryId != null, Article::getCategoryId, categoryId)
+                .and(kw != null && !kw.isEmpty(), w -> w.like(Article::getTitle, kw)
+                        .or().like(Article::getSummary, kw)
+                        .or().like(Article::getSlug, kw));
+        // 排序字段白名单，避免任意列名注入
+        switch (sort == null ? "" : sort) {
+            case "viewCount" -> query.orderBy(true, asc, Article::getViewCount);
+            case "updatedAt" -> query.orderBy(true, asc, Article::getUpdatedAt);
+            case "createdAt" -> query.orderBy(true, asc, Article::getCreatedAt);
+            default -> query.orderByDesc(Article::getCreatedAt);
+        }
+        Page<Article> articlePage = articleMapper.selectPage(new Page<>(page, size), query);
 
         Page<ArticleResponse> responsePage = new Page<>(articlePage.getCurrent(), articlePage.getSize(), articlePage.getTotal());
         responsePage.setRecords(articlePage.getRecords().stream()
