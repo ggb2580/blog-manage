@@ -1,6 +1,6 @@
 import axios from 'axios'
-import { ElMessage } from 'element-plus'
 import router from '../router'
+import { toast } from '../composables/useToast'
 import { invalidateContentCache } from './contentCache'
 
 const request = axios.create({
@@ -19,7 +19,7 @@ function handleSessionExpired() {
   const current = router.currentRoute.value
   if (current.name === 'Login' || sessionExpiring) return
   sessionExpiring = true
-  ElMessage.warning({ message: '登录已过期，请重新登录', duration: 2500 })
+  toast.warning('登录已过期', { description: '请重新登录后继续操作', duration: 3000 })
   router.push({ name: 'Login' }).finally(() => {
     setTimeout(() => { sessionExpiring = false }, 1000)
   })
@@ -64,14 +64,17 @@ request.interceptors.response.use(
       return Promise.reject(error)
     }
     if (status === 403) {
-      ElMessage.error('没有访问权限')
+      toast.error('没有访问权限', { description: '当前账号无权执行此操作' })
       return Promise.reject(error)
     }
     if (error.response) {
       const data = error.response.data || {}
-      ElMessage.error(data.message || '请求失败')
+      const message = data.message || `请求失败（${status}）`
+      toast.error(message)
+    } else if (error.code === 'ECONNABORTED') {
+      toast.error('请求超时', { description: '服务响应较慢，请稍后重试' })
     } else {
-      ElMessage.error('网络错误，请确认后端服务已启动')
+      toast.error('网络错误', { description: '无法连接服务，请确认后端服务已启动' })
     }
     return Promise.reject(error)
   }
