@@ -43,6 +43,14 @@ class AdminAccessControllerTest {
     }
 
     @Test
+    void safeDaysClampsToSupportedRange() {
+        assertEquals(1, AdminAccessController.safeDays(0));
+        assertEquals(1, AdminAccessController.safeDays(-30));
+        assertEquals(14, AdminAccessController.safeDays(14));
+        assertEquals(90, AdminAccessController.safeDays(365));
+    }
+
+    @Test
     void buildVisitLogQueryAppliesInclusiveDateRangeAndKeyword() {
         LambdaQueryWrapper<VisitLog> wrapper = AdminAccessController.buildVisitLogQuery("2026-12-01", "2026-12-07", "  /posts/  ");
         String sql = wrapper.getSqlSegment();

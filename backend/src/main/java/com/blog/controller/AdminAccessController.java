@@ -45,23 +45,25 @@ public class AdminAccessController {
         return Result.success(stats);
     }
 
-    /** 访问趋势（近 14 天）、热门文章、来源域名与独立访客数 */
+    /** 访问趋势（默认近 14 天，可用 days 指定 7~90 天）、热门文章、来源域名与独立访客数 */
     @GetMapping("/analytics")
-    public Result<Map<String, Object>> analytics() {
+    public Result<Map<String, Object>> analytics(@RequestParam(defaultValue = "14") int days) {
         Map<String, Object> data = new HashMap<>();
+        int safeDays = safeDays(days);
 
-        // 近 14 天按日统计，缺失日期补 0
+        // 按日统计，缺失日期补 0
         Map<String, Long> dayCounts = new HashMap<>();
-        for (Map<String, Object> row : visitLogMapper.selectDailyVisits()) {
+        for (Map<String, Object> row : visitLogMapper.selectDailyVisits(safeDays - 1)) {
             dayCounts.put(String.valueOf(row.get("day")), ((Number) row.get("count")).longValue());
         }
         LocalDate today = LocalDate.now();
         List<Map<String, Object>> daily = new ArrayList<>();
-        for (int i = 13; i >= 0; i--) {
+        for (int i = safeDays - 1; i >= 0; i--) {
             String day = today.minusDays(i).format(DateTimeFormatter.ISO_LOCAL_DATE);
             daily.add(Map.of("day", day, "count", dayCounts.getOrDefault(day, 0L)));
         }
         data.put("dailyVisits", daily);
+        data.put("days", safeDays);
 
         // 热门文章：按访问记录聚合后补全标题
         List<Map<String, Object>> topIds = visitLogMapper.selectTopArticleIds();
@@ -92,6 +94,11 @@ public class AdminAccessController {
         data.put("topReferers", topReferers);
         data.put("uniqueVisitors", visitLogMapper.countDistinctIps());
         return Result.success(data);
+    }
+
+    /** 趋势天数限制在 1~90 天，避免一次查询过大范围 */
+    static int safeDays(int days) {
+        return Math.min(Math.max(days, 1), 90);
     }
 
     private static String extractHost(String url) {
