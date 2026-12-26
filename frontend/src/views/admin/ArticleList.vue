@@ -3,7 +3,7 @@
     <div class="page-head">
       <div>
         <h2 class="page-title">文章管理</h2>
-        <p class="page-sub">共 {{ total }} 篇文章 · 支持导出、导入与 Markdown 批量迁移</p>
+        <p class="page-sub">共 {{ total }} 篇文章 · 支持检索、排序、批量操作与 Markdown 迁移</p>
       </div>
       <div class="header-actions">
         <el-button @click="handleExport" :loading="exporting"><el-icon style="margin-right: 5px;"><Download /></el-icon>导出 Markdown</el-button>
@@ -13,44 +13,103 @@
     </div>
 
     <MarkdownImport v-model:visible="importVisible" @imported="loadArticles" />
-    <div v-if="selected.length" class="batch-bar">
-      <span class="batch-count">已选 {{ selected.length }} 篇</span>
-      <el-button size="small" @click="batchAction('pin')">批量置顶</el-button>
-      <el-button size="small" @click="batchAction('unpin')">取消置顶</el-button>
-      <el-button size="small" @click="batchAction('publish')">批量发布</el-button>
-      <el-button size="small" @click="batchAction('draft')">转为草稿</el-button>
-      <el-button size="small" type="danger" @click="batchAction('delete')">移入回收站</el-button>
+
+    <div v-if="selectedIds.length" class="batch-bar">
+      <span class="batch-count">已选 {{ selectedIds.length }} 篇</span>
+      <div class="batch-btns">
+        <el-button size="small" @click="batchAction('pin')">置顶</el-button>
+        <el-button size="small" @click="batchAction('unpin')">取消置顶</el-button>
+        <el-button size="small" @click="batchAction('publish')">发布</el-button>
+        <el-button size="small" @click="batchAction('draft')">转草稿</el-button>
+        <el-button size="small" @click="batchAction('private')">设为私密</el-button>
+        <el-button size="small" @click="batchAction('feature')">设为精选</el-button>
+        <el-button size="small" @click="batchAction('unfeature')">取消精选</el-button>
+        <el-button size="small" type="danger" @click="batchAction('delete')">移入回收站</el-button>
+        <el-button size="small" text @click="selectedIds = []">取消选择</el-button>
+      </div>
     </div>
+
     <div class="admin-card table-card">
-    <el-table :data="articles" v-loading="showLoading" stripe style="width: 100%" @selection-change="onSelectionChange">
-      <el-table-column type="selection" width="46" />
-      <el-table-column prop="title" label="标题" min-width="250" show-overflow-tooltip>
-        <template #default="{ row }">
-          <el-tag v-if="row.isPinned" type="danger" size="small" effect="plain" style="margin-right: 6px;">置顶</el-tag>
-          <span>{{ row.title }}</span>
+      <AdminTable
+        :columns="columns"
+        :rows="articles"
+        :loading="showLoading"
+        :selectable="true"
+        :selected-keys="selectedIds"
+        :manual-sorting="true"
+        :sort="sortState"
+        :empty-text="keyword || categoryId || statusFilter ? '没有找到匹配的文章' : '还没有文章，点击右上角开始创作'"
+        storage-key="admin.articles"
+        @update:selected-keys="selectedIds = $event"
+        @update:sort="onSortChange"
+      >
+        <template #toolbar-left>
+          <div class="filter-controls">
+            <el-input
+              v-model="keyword"
+              size="small"
+              clearable
+              placeholder="搜索标题 / 摘要 / 链接"
+              class="filter-keyword"
+              @keyup.enter="applyFilters"
+              @clear="applyFilters"
+            >
+              <template #prefix><el-icon><Search /></el-icon></template>
+            </el-input>
+            <el-select
+              v-model="categoryId"
+              size="small"
+              clearable
+              placeholder="全部分类"
+              class="filter-select"
+              @change="applyFilters"
+            >
+              <el-option v-for="c in categories" :key="c.id" :label="c.name" :value="c.id" />
+            </el-select>
+            <el-radio-group v-model="statusFilter" size="small" @change="applyFilters">
+              <el-radio-button value="">全部</el-radio-button>
+              <el-radio-button value="published">已发布</el-radio-button>
+              <el-radio-button value="draft">草稿</el-radio-button>
+              <el-radio-button value="private">私密</el-radio-button>
+            </el-radio-group>
+            <el-button v-if="hasFilters" size="small" text @click="resetFilters">重置筛选</el-button>
+          </div>
         </template>
-      </el-table-column>
-      <el-table-column prop="categoryName" label="分类" width="120" />
-      <el-table-column prop="viewCount" label="阅读" width="80" align="center" />
-      <el-table-column label="状态" width="100">
-        <template #default="{ row }">
+
+        <template #cell-title="{ row }">
+          <div class="title-cell">
+            <el-tag v-if="row.isPinned" type="danger" size="small" effect="plain">置顶</el-tag>
+            <el-tag v-if="row.isFeatured" type="warning" size="small" effect="plain">精选</el-tag>
+            <span class="title-text" :title="row.title">{{ row.title }}</span>
+          </div>
+        </template>
+        <template #cell-categoryName="{ row }">
+          <span :class="{ 'muted-cell': !row.categoryName }">{{ row.categoryName || '未分类' }}</span>
+        </template>
+        <template #cell-viewCount="{ row }">
+          <span class="num-cell">{{ row.viewCount ?? 0 }}</span>
+        </template>
+        <template #cell-status="{ row }">
           <el-tag :type="row.status === 'published' ? 'success' : row.status === 'scheduled' ? 'warning' : row.status === 'private' ? 'warning' : 'info'" size="small">
             {{ row.status === 'published' ? '已发布' : row.status === 'scheduled' ? '定时' : row.status === 'private' ? '私密' : '草稿' }}
           </el-tag>
         </template>
-      </el-table-column>
-      <el-table-column prop="createdAt" label="创建时间" width="170">
-        <template #default="{ row }"><span class="col-nowrap">{{ formatDateTime(row.createdAt, { seconds: false }) }}</span></template>
-      </el-table-column>
-      <el-table-column label="操作" width="240" fixed="right">
-        <template #default="{ row }">
-          <el-button size="small" @click="$router.push({ name: 'ArticleEdit', params: { id: row.id } })">编辑</el-button>
-          <el-button size="small" @click="togglePin(row)">{{ row.isPinned ? '取消置顶' : '置顶' }}</el-button>
-          <el-button size="small" type="danger" @click="handleDelete(row)">删除</el-button>
+        <template #cell-createdAt="{ row }">
+          <span class="time-cell">{{ formatDateTime(row.createdAt, { seconds: false }) }}</span>
         </template>
-      </el-table-column>
-    </el-table>
+        <template #cell-updatedAt="{ row }">
+          <span class="time-cell">{{ formatDateTime(row.updatedAt, { seconds: false }) }}</span>
+        </template>
+        <template #cell-actions="{ row }">
+          <div class="row-actions">
+            <el-button size="small" @click="$router.push({ name: 'ArticleEdit', params: { id: row.id } })">编辑</el-button>
+            <el-button size="small" @click="togglePin(row)">{{ row.isPinned ? '取消置顶' : '置顶' }}</el-button>
+            <el-button size="small" type="danger" @click="handleDelete(row)">删除</el-button>
+          </div>
+        </template>
+      </AdminTable>
     </div>
+
     <div class="pagination-wrap">
       <el-pagination
         v-model:current-page="current"
@@ -65,14 +124,27 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessageBox } from 'element-plus'
 import { deleteArticle } from '../../api/article'
 import request from '../../api/request'
+import { getCategoriesCached } from '../../api/content'
 import { peekAdminArticles, getAdminArticlesCached } from '../../api/adminData'
 import { useDelayedShow } from '../../composables/useDelayedShow'
+import { toast } from '../../composables/useToast'
 import MarkdownImport from '../../components/admin/MarkdownImport.vue'
+import AdminTable from '../../components/common/AdminTable.vue'
 import { formatDateTime } from '../../utils/datetime'
-import { Upload, Plus, Download } from '@element-plus/icons-vue'
+import { Upload, Plus, Download, Search } from '@element-plus/icons-vue'
+
+const columns = [
+  { key: 'title', label: '标题', minWidth: 250 },
+  { key: 'categoryName', label: '分类', width: 110 },
+  { key: 'viewCount', label: '阅读', width: 88, align: 'center', sortable: true },
+  { key: 'status', label: '状态', width: 96 },
+  { key: 'createdAt', label: '创建时间', width: 156, sortable: true },
+  { key: 'updatedAt', label: '更新时间', width: 156, sortable: true },
+  { key: 'actions', label: '操作', width: 230, hideable: false, align: 'right' }
+]
 
 // 路由守卫/菜单悬停已预取首屏数据时用缓存首帧直接渲染
 const cached = peekAdminArticles({ page: 1, size: 10 })
@@ -84,14 +156,29 @@ const pageSize = ref(10)
 const total = ref(cached?.total || 0)
 const importVisible = ref(false)
 const exporting = ref(false)
-const selected = ref([])
+const selectedIds = ref([])
 
-function onSelectionChange(rows) {
-  selected.value = rows || []
+const keyword = ref('')
+const categoryId = ref(null)
+const statusFilter = ref('')
+const categories = ref([])
+const sortState = ref({ key: '', order: '' })
+const hasFilters = computed(() => !!(keyword.value.trim() || categoryId.value || statusFilter.value))
+
+function filterParams() {
+  return {
+    page: current.value,
+    size: pageSize.value,
+    status: statusFilter.value || undefined,
+    keyword: keyword.value.trim() || undefined,
+    categoryId: categoryId.value || undefined,
+    sort: sortState.value.key || undefined,
+    order: sortState.value.key ? sortState.value.order : undefined
+  }
 }
 
 async function loadArticles() {
-  const params = { page: current.value, size: pageSize.value }
+  const params = filterParams()
   // 缓存命中（含刚预取/刚加载过的页）直接同步渲染，不出现加载遮罩
   const hit = peekAdminArticles(params)
   if (hit) {
@@ -111,23 +198,43 @@ async function loadArticles() {
   }
 }
 
+function applyFilters() {
+  current.value = 1
+  selectedIds.value = []
+  loadArticles()
+}
+
+function resetFilters() {
+  keyword.value = ''
+  categoryId.value = null
+  statusFilter.value = ''
+  applyFilters()
+}
+
+function onSortChange(next) {
+  sortState.value = next || { key: '', order: '' }
+  current.value = 1
+  loadArticles()
+}
+
 async function handleDelete(row) {
   await ElMessageBox.confirm(`确定将「${row.title}」移入回收站？之后可恢复。`, '提示')
   await deleteArticle(row.id)
-  ElMessage.success('已移入回收站')
+  toast.success('已移入回收站')
+  selectedIds.value = []
   loadArticles()
 }
 
 async function batchAction(action) {
-  const ids = selected.value.map(a => a.id)
+  const ids = selectedIds.value
   if (!ids.length) return
   if (action === 'delete') {
     await ElMessageBox.confirm(`确定将选中的 ${ids.length} 篇文章移入回收站？`, '提示', { type: 'warning' })
   }
   const res = await request.post('/api/admin/articles/batch', { ids, action })
   if (res.code === 200) {
-    ElMessage.success('批量操作完成')
-    selected.value = []
+    toast.success(`已批量处理 ${ids.length} 篇文章`)
+    selectedIds.value = []
     loadArticles()
   }
 }
@@ -137,7 +244,7 @@ async function togglePin(row) {
     params: { isPinned: !row.isPinned }
   })
   if (res.code === 200) {
-    ElMessage.success(row.isPinned ? '已取消置顶' : '已置顶')
+    toast.success(row.isPinned ? '已取消置顶' : '已置顶')
     loadArticles()
   }
 }
@@ -158,16 +265,20 @@ async function handleExport() {
     a.download = 'blog-export.zip'
     a.click()
     URL.revokeObjectURL(url)
-    ElMessage.success('导出成功')
+    toast.success('导出成功', { description: 'Markdown 压缩包已开始下载' })
   } catch {
-    ElMessage.error('导出失败')
+    toast.error('导出失败', { description: '请稍后重试' })
   } finally {
     exporting.value = false
   }
 }
 
-onMounted(() => {
+onMounted(async () => {
   if (!cached) loadArticles()
+  try {
+    const res = await getCategoriesCached()
+    if (res.code === 200) categories.value = res.data || []
+  } catch { /* 分类加载失败不影响列表 */ }
 })
 </script>
 
@@ -175,13 +286,29 @@ onMounted(() => {
 .batch-bar {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   flex-wrap: wrap;
   margin-bottom: 12px;
   padding: 10px 14px;
   border-radius: 12px;
-  background: var(--admin-bg-card, #fff);
-  border: 1px solid var(--admin-border, #e5e7eb);
+  background: var(--admin-tint);
+  border: 1px solid rgba(0, 113, 227, 0.18);
 }
-.batch-count { font-size: 13px; font-weight: 600; color: var(--admin-text-primary, #1f2937); margin-right: 6px; }
+.batch-count { font-size: 13px; font-weight: 600; color: var(--el-color-primary); }
+.batch-btns { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.batch-btns .el-button + .el-button { margin-left: 0; }
+.filter-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.filter-keyword { width: 220px; }
+.filter-select { width: 130px; }
+.title-cell { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.title-text { font-weight: 500; color: var(--color-text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.muted-cell { color: var(--color-text-tertiary); }
+.num-cell { font-variant-numeric: tabular-nums; font-weight: 500; }
+.time-cell { color: var(--color-text-secondary); font-size: 12.5px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.row-actions { display: flex; justify-content: flex-end; gap: 6px; }
+.table-card { padding: 14px 18px 10px; }
+@media (max-width: 640px) {
+  .filter-keyword { width: 100%; }
+  .filter-controls { width: 100%; }
+}
 </style>
