@@ -90,18 +90,24 @@
       <div class="analytics-grid">
         <el-card class="section-card">
           <template #header><span class="section-title">热门文章</span></template>
-          <el-table v-if="analytics.topArticles?.length" :data="analytics.topArticles" stripe size="small">
-            <el-table-column prop="title" label="标题" min-width="160" show-overflow-tooltip />
-            <el-table-column prop="views" label="访问" width="80" align="center" />
-          </el-table>
+          <div v-if="analytics.topArticles?.length" class="mini-list">
+            <div v-for="(a, i) in analytics.topArticles" :key="a.title" class="mini-row">
+              <span class="mini-rank" :class="{ 'is-top': i === 0 }">{{ i + 1 }}</span>
+              <span class="mini-title" :title="a.title">{{ a.title }}</span>
+              <span class="mini-count">{{ a.views }} 次</span>
+            </div>
+          </div>
           <el-empty v-else description="暂无数据" />
         </el-card>
         <el-card class="section-card">
           <template #header><span class="section-title">来源域名</span></template>
-          <el-table v-if="analytics.topReferers?.length" :data="analytics.topReferers" stripe size="small">
-            <el-table-column prop="host" label="域名" min-width="160" show-overflow-tooltip />
-            <el-table-column prop="count" label="次数" width="80" align="center" />
-          </el-table>
+          <div v-if="analytics.topReferers?.length" class="mini-list">
+            <div v-for="(r, i) in analytics.topReferers" :key="r.host" class="mini-row">
+              <span class="mini-rank" :class="{ 'is-top': i === 0 }">{{ i + 1 }}</span>
+              <span class="mini-title" :title="r.host">{{ r.host }}</span>
+              <span class="mini-count">{{ r.count }} 次</span>
+            </div>
+          </div>
           <el-empty v-else description="暂无数据" />
         </el-card>
       </div>
@@ -419,6 +425,19 @@ onMounted(async () => {
 }
 .trend-day { font-size: 11px; color: var(--color-text-tertiary); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .analytics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.mini-list { display: flex; flex-direction: column; }
+.mini-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--admin-border); }
+.mini-row:last-child { border-bottom: none; }
+.mini-rank {
+  width: 20px; height: 20px; flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 5px; font-size: 11px; font-weight: 650;
+  background: var(--admin-surface-2); color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.mini-rank.is-top { background: var(--admin-ink); color: var(--admin-ink-contrast); }
+.mini-title { flex: 1; min-width: 0; font-size: 13px; color: var(--color-text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mini-count { font-size: 11.5px; color: var(--color-text-tertiary); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .fail-reason { color: var(--color-danger); }
 .muted { color: var(--color-text-tertiary); }
 .cell-ellipsis { display: inline-block; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
