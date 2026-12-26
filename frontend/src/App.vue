@@ -1,12 +1,16 @@
 <template>
-  <DynamicBackground />
-  <router-view />
-  <Live2D />
-  <ToastHost />
+  <ElConfigProvider :locale="zhCn">
+    <DynamicBackground />
+    <router-view />
+    <Live2D />
+    <ToastHost />
+  </ElConfigProvider>
 </template>
 
 <script setup>
 import { onMounted } from 'vue'
+import { ElConfigProvider } from 'element-plus'
+import zhCn from 'element-plus/es/locale/lang/zh-cn'
 import router from './router'
 import { useSiteStore } from './stores/site'
 import Live2D from './components/Live2D.vue'
