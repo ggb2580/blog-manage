@@ -110,13 +110,37 @@
             <svg v-if="!isDark" xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2M12 19.5v2M4.5 4.5l1.4 1.4M18.1 18.1l1.4 1.4M2.5 12h2M19.5 12h2M4.5 19.5l1.4-1.4M18.1 5.9l1.4-1.4"/></svg>
             <svg v-else xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
           </button>
-          <div class="user-chip" :title="username">
-            <span class="user-avatar">{{ userInitial }}</span>
-            <span class="user-name">{{ username }}</span>
-          </div>
-          <button class="icon-btn icon-btn--danger" @click="handleLogout" title="退出登录">
-            <el-icon><SwitchButton /></el-icon>
-          </button>
+          <FloatingPopover placement="bottom-end">
+            <template #trigger>
+              <button class="user-chip user-chip--btn" type="button" :title="username" aria-label="账号菜单">
+                <span class="user-avatar">{{ userInitial }}</span>
+                <span class="user-name">{{ username }}</span>
+                <svg class="user-chip-caret" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6" /></svg>
+              </button>
+            </template>
+            <template #default="{ close }">
+              <div class="user-menu">
+                <div class="user-menu-head">
+                  <span class="user-avatar user-avatar--lg">{{ userInitial }}</span>
+                  <div class="user-menu-meta">
+                    <div class="user-menu-name">{{ username }}</div>
+                    <div class="user-menu-role">管理员账号</div>
+                  </div>
+                </div>
+                <div class="user-menu-sep" />
+                <button class="user-menu-item" role="menuitem" type="button" @click="close(); router.push(adminPath('/profile'))">
+                  <el-icon><UserFilled /></el-icon><span>个人设置</span>
+                </button>
+                <button class="user-menu-item" role="menuitem" type="button" @click="close(); window.open('/', '_blank')">
+                  <el-icon><Back /></el-icon><span>返回博客首页</span>
+                </button>
+                <div class="user-menu-sep" />
+                <button class="user-menu-item user-menu-item--danger" role="menuitem" type="button" @click="close(); handleLogout()">
+                  <el-icon><SwitchButton /></el-icon><span>退出登录</span>
+                </button>
+              </div>
+            </template>
+          </FloatingPopover>
         </div>
       </el-header>
       <el-main class="admin-main">
@@ -137,6 +161,7 @@ import { preloadPathComponents, preloadAdminRoutes } from '../../router/preload'
 import { prefetchAdminPathData } from '../../api/adminData'
 import { ADMIN_ROOT, LOGIN_PATH, adminPath, adminSubPath } from '../../router/adminPath'
 import CommandPalette from '../../components/admin/CommandPalette.vue'
+import FloatingPopover from '../../components/common/FloatingPopover.vue'
 import { DataBoard, Document, Collection, PriceTag, ChatLineSquare, TrendCharts, Setting, Back, SwitchButton, UserFilled, PictureFilled, EditPen, ChatDotSquare, Link, Delete, Plus, Moon, Sunny } from '@element-plus/icons-vue'
 
 const route = useRoute()
@@ -518,6 +543,66 @@ function handleLogout() {
   border: 1px solid var(--admin-border);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
 }
+.user-chip--btn {
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+.user-chip--btn:hover {
+  border-color: var(--admin-border-strong);
+  background: var(--admin-surface-2);
+}
+.user-chip-caret {
+  color: var(--color-text-tertiary);
+  margin-left: -2px;
+  flex-shrink: 0;
+}
+.user-avatar--lg {
+  width: 34px;
+  height: 34px;
+  font-size: 14px;
+}
+.user-menu { min-width: 212px; }
+.user-menu-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 8px 10px;
+}
+.user-menu-meta { min-width: 0; }
+.user-menu-name {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.user-menu-role { font-size: 11.5px; color: var(--color-text-tertiary); margin-top: 1px; }
+.user-menu-sep { height: 1px; margin: 5px 4px; background: var(--admin-border); }
+.user-menu-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 36px;
+  padding: 0 9px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text-primary);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+.user-menu-item:hover { background: var(--admin-hover); }
+.user-menu-item .el-icon { font-size: 15px; color: var(--color-text-secondary); }
+.user-menu-item--danger { color: #d92d20; }
+.user-menu-item--danger .el-icon { color: #d92d20; }
+.user-menu-item--danger:hover { background: rgba(255, 59, 48, 0.09); }
 
 .user-avatar {
   width: 26px;
