@@ -134,7 +134,7 @@ async function upload() {
 <style scoped>
 .file-list { margin-top: 14px; }
 .file-list-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; font-size: 12.5px; color: var(--color-text-secondary, #6e6e73); }
-.link-btn { border: none; background: transparent; color: var(--el-color-primary, #0071e3); font-size: 12px; cursor: pointer; padding: 0; }
+.link-btn { border: none; background: transparent; color: var(--el-color-primary, #18181b); font-size: 12px; cursor: pointer; padding: 0; }
 .link-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .file-chip {
   display: flex;

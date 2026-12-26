@@ -186,8 +186,9 @@ onMounted(() => load(1))
 .gb-avatar {
   width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0;
   display: inline-flex; align-items: center; justify-content: center;
-  font-size: 12px; font-weight: 700; color: #fff;
-  background: linear-gradient(135deg, #0a84ff, #5856d6);
+  font-size: 12px; font-weight: 700;
+  color: var(--admin-ink-contrast, #fff);
+  background: var(--admin-ink, #18181b);
 }
 .gb-author-meta { min-width: 0; }
 .gb-name { font-size: 13px; font-weight: 600; color: var(--color-text-primary); }

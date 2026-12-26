@@ -171,6 +171,6 @@ onMounted(() => {
 <style scoped>
 .manage-search { width: 220px; }
 .manage-count { font-size: 12px; color: var(--color-text-tertiary, #86868b); }
-.tag-name { font-weight: 550; color: var(--el-color-primary, #0071e3); }
+.tag-name { font-weight: 550; color: var(--el-color-primary, #18181b); }
 .row-actions { display: inline-flex; gap: 6px; justify-content: flex-end; }
 </style>

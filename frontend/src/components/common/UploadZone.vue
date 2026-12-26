@@ -117,12 +117,12 @@ defineExpose({ openPicker })
   transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.16s ease;
 }
 .uz-zone:hover, .uz-zone:focus-visible {
-  border-color: var(--el-color-primary, #0071e3);
-  background: var(--admin-tint, rgba(0, 113, 227, 0.06));
+  border-color: var(--el-color-primary, #18181b);
+  background: var(--admin-tint, rgba(24, 24, 27, 0.06));
 }
 .uz-zone.is-dragging {
-  border-color: var(--el-color-primary, #0071e3);
-  background: var(--admin-tint-strong, rgba(0, 113, 227, 0.12));
+  border-color: var(--el-color-primary, #18181b);
+  background: var(--admin-tint-strong, rgba(24, 24, 27, 0.1));
   transform: scale(1.005);
 }
 .uz-zone.is-disabled { opacity: 0.55; cursor: not-allowed; }
@@ -136,8 +136,8 @@ defineExpose({ openPicker })
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: var(--admin-tint, rgba(0, 113, 227, 0.09));
-  color: var(--el-color-primary, #0071e3);
+  background: var(--admin-tint, rgba(24, 24, 27, 0.06));
+  color: var(--el-color-primary, #18181b);
 }
 .is-compact .uz-icon { width: 36px; height: 36px; border-radius: 10px; }
 .uz-copy { flex: 1; min-width: 0; }

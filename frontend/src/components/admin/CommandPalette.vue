@@ -290,8 +290,8 @@ html[data-theme='dark'] .cmdk-esc { border-color: rgba(255, 255, 255, 0.12); bac
   text-align: left;
   cursor: pointer;
 }
-.cmdk-item.is-active { background: rgba(0, 113, 227, 0.09); color: #0071e3; }
-html[data-theme='dark'] .cmdk-item.is-active { background: rgba(10, 132, 255, 0.18); color: #66b5ff; }
+.cmdk-item.is-active { background: var(--admin-tint, rgba(24, 24, 27, 0.06)); color: var(--color-text-primary, #09090b); }
+html[data-theme='dark'] .cmdk-item.is-active { background: rgba(255, 255, 255, 0.08); color: #fafafa; }
 .cmdk-item-icon { display: inline-flex; align-items: center; font-size: 16px; color: #86868b; flex-shrink: 0; }
 .cmdk-item.is-active .cmdk-item-icon { color: inherit; }
 .cmdk-item-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }

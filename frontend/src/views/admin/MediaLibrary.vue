@@ -336,7 +336,7 @@ onMounted(() => loadMedia(1))
 .queue-icon.is-error { background: rgba(255, 59, 48, 0.12); color: #e0352b; }
 .queue-spinner {
   width: 11px; height: 11px; border-radius: 50%;
-  border: 2px solid rgba(0, 113, 227, 0.2); border-top-color: #0071e3;
+  border: 2px solid var(--admin-border); border-top-color: var(--admin-ink);
   animation: queue-spin 0.8s linear infinite;
 }
 @keyframes queue-spin { to { transform: rotate(360deg); } }
@@ -352,9 +352,9 @@ onMounted(() => loadMedia(1))
 .batch-bar {
   display: flex; align-items: center; gap: 8px;
   padding: 8px 12px; margin-bottom: 14px;
-  border-radius: 12px; background: var(--admin-tint); border: 1px solid rgba(0, 113, 227, 0.18);
+  border-radius: 10px; background: var(--admin-surface); border: 1px solid var(--admin-border);
 }
-.batch-count { font-size: 12.5px; font-weight: 600; color: var(--el-color-primary); margin-right: 4px; }
+.batch-count { font-size: 12.5px; font-weight: 600; color: var(--color-text-primary); margin-right: 4px; }
 
 .media-grid {
   display: grid;
@@ -389,7 +389,7 @@ onMounted(() => loadMedia(1))
   backdrop-filter: blur(4px);
   transition: background-color 0.15s ease, border-color 0.15s ease;
 }
-.media-card.is-selected .media-check { background: #0071e3; border-color: #0071e3; }
+.media-card.is-selected .media-check { background: var(--admin-ink); border-color: var(--admin-ink); color: var(--admin-ink-contrast); }
 .media-check--inline {
   position: static;
   width: 20px;
@@ -400,7 +400,7 @@ onMounted(() => loadMedia(1))
   color: #fff;
   backdrop-filter: none;
 }
-.media-row.is-selected .media-check--inline { background: #0071e3; border-color: #0071e3; }
+.media-row.is-selected .media-check--inline { background: var(--admin-ink); border-color: var(--admin-ink); color: var(--admin-ink-contrast); }
 .media-preview {
   height: 130px;
   background: var(--admin-bg);

@@ -188,6 +188,6 @@ onMounted(loadProfile)
 .pwd-meter[data-tone='weak'] .pwd-meter-bar.is-on { background: #ff453a; }
 .pwd-meter[data-tone='fair'] .pwd-meter-bar.is-on { background: #ff9f0a; }
 .pwd-meter[data-tone='good'] .pwd-meter-bar.is-on { background: #30d158; }
-.pwd-meter[data-tone='strong'] .pwd-meter-bar.is-on { background: #0a84ff; }
+.pwd-meter[data-tone='strong'] .pwd-meter-bar.is-on { background: #16a34a; }
 .field-error { margin: 4px 0 0; font-size: 12px; color: #ff453a; }
 </style>

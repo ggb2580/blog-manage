@@ -211,7 +211,7 @@ onMounted(() => load(1))
 .fl-search { width: 240px; }
 .fl-name { font-weight: 550; }
 .fl-url {
-  color: var(--el-color-primary, #0071e3);
+  color: var(--el-color-primary, #18181b);
   text-decoration: none;
   display: inline-block;
   max-width: 100%;

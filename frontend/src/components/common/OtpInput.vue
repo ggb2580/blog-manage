@@ -168,12 +168,12 @@ defineExpose({ focus, blur })
   transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease, transform 0.15s ease;
 }
 .otp-slot.is-filled {
-  border-color: rgba(0, 113, 227, 0.45);
-  background: var(--admin-tint, rgba(0, 113, 227, 0.06));
+  border-color: var(--admin-ink, #18181b);
+  background: var(--admin-tint, rgba(24, 24, 27, 0.06));
 }
 .otp-slot.is-active {
-  border-color: var(--el-color-primary, #0071e3);
-  box-shadow: 0 0 0 3px var(--admin-tint-strong, rgba(0, 113, 227, 0.18));
+  border-color: var(--el-color-primary, #18181b);
+  box-shadow: 0 0 0 3px var(--admin-ring, rgba(24, 24, 27, 0.14));
   transform: translateY(-1px);
 }
 .otp-root.is-invalid .otp-slot { border-color: rgba(255, 59, 48, 0.55); background: rgba(255, 59, 48, 0.05); }
@@ -183,7 +183,7 @@ defineExpose({ focus, blur })
   width: 2px;
   height: 22px;
   border-radius: 2px;
-  background: var(--el-color-primary, #0071e3);
+  background: var(--el-color-primary, #18181b);
   animation: otp-blink 1s steps(1) infinite;
 }
 .otp-slot.is-caret-before .otp-char { opacity: 0.55; }

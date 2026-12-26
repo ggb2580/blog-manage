@@ -97,8 +97,8 @@ function runAction(t) {
 .wb-toast--success .wb-toast-icon { background: rgba(47, 179, 68, 0.13); color: #22a447; }
 .wb-toast--error .wb-toast-icon { background: rgba(255, 59, 48, 0.12); color: #e0352b; }
 .wb-toast--warning .wb-toast-icon { background: rgba(255, 159, 10, 0.15); color: #d98300; }
-.wb-toast--info .wb-toast-icon { background: rgba(10, 132, 255, 0.12); color: #0a84ff; }
-.wb-toast--loading .wb-toast-icon { background: rgba(10, 132, 255, 0.1); color: #0a84ff; }
+.wb-toast--info .wb-toast-icon { background: rgba(59, 130, 246, 0.12); color: #3b82f6; }
+.wb-toast--loading .wb-toast-icon { background: rgba(100, 116, 139, 0.12); color: #64748b; }
 .wb-toast-content { flex: 1; min-width: 0; }
 .wb-toast-title { font-size: 13.5px; font-weight: 600; line-height: 1.45; letter-spacing: -0.005em; }
 .wb-toast-desc { margin-top: 2px; font-size: 12.5px; line-height: 1.5; color: #6e6e73; word-break: break-word; }
@@ -144,7 +144,7 @@ function runAction(t) {
 .wb-toast--success .wb-toast-progress { color: #22a447; }
 .wb-toast--error .wb-toast-progress { color: #e0352b; }
 .wb-toast--warning .wb-toast-progress { color: #d98300; }
-.wb-toast--info .wb-toast-progress { color: #0a84ff; }
+.wb-toast--info .wb-toast-progress { color: #3b82f6; }
 .wb-toast:hover .wb-toast-progress { animation-play-state: paused; }
 .wb-toast-spinner { animation: wb-toast-spin 0.9s linear infinite; }
 @keyframes wb-toast-spin { to { transform: rotate(360deg); } }
