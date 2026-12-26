@@ -5,9 +5,9 @@
     <!-- 评论列表 -->
     <div v-if="comments.length > 0" class="comment-list">
       <div v-for="c in comments" :key="c.id" class="comment-item">
-        <div class="comment-avatar">{{ c.authorName.charAt(0) }}</div>
+        <div class="comment-avatar" :class="{ 'is-admin': c.isAdmin }">{{ c.authorName.charAt(0) }}</div>
         <div class="comment-body">
-          <div class="comment-author">{{ c.authorName }}</div>
+          <div class="comment-author">{{ c.authorName }}<span v-if="c.isAdmin" class="admin-badge">站长</span></div>
           <div class="comment-text">{{ c.content }}</div>
           <div class="comment-actions">
             <span class="comment-time">{{ c.createdAt?.substring(0, 10) }}</span>
@@ -16,9 +16,9 @@
           <!-- 子回复 -->
           <div v-if="c.replies && c.replies.length > 0" class="replies">
             <div v-for="r in c.replies" :key="r.id" class="comment-item reply-item">
-              <div class="comment-avatar small">{{ r.authorName.charAt(0) }}</div>
+              <div class="comment-avatar small" :class="{ 'is-admin': r.isAdmin }">{{ r.authorName.charAt(0) }}</div>
               <div class="comment-body">
-                <div class="comment-author">{{ r.authorName }}</div>
+                <div class="comment-author">{{ r.authorName }}<span v-if="r.isAdmin" class="admin-badge">站长</span></div>
                 <div class="comment-text">{{ r.content }}</div>
                 <div class="comment-actions">
                   <span class="comment-time">{{ r.createdAt?.substring(0, 10) }}</span>
@@ -159,6 +159,20 @@ onMounted(loadComments)
   flex-shrink: 0;
 }
 .comment-avatar.small { width: 28px; height: 28px; font-size: var(--font-size-xs); }
+.comment-avatar.is-admin { background: var(--color-text-primary); color: var(--color-bg-card); }
+.admin-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 4px;
+  font-size: 10.5px;
+  font-weight: 600;
+  vertical-align: 1px;
+  color: var(--color-bg-card);
+  background: var(--color-text-primary);
+}
 .comment-body { flex: 1; min-width: 0; }
 .comment-author {
   font-size: var(--font-size-sm);

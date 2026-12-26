@@ -24,6 +24,10 @@ export function deleteComment(id) {
   return request.delete(`/api/admin/comments/${id}`)
 }
 
+export function replyComment(id, content) {
+  return request.post(`/api/admin/comments/${id}/reply`, { content })
+}
+
 export function batchComments(ids, action) {
   return request.post('/api/admin/comments/batch', { ids, action })
 }
