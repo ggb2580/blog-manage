@@ -368,6 +368,14 @@ public class ArticleService {
         return true;
     }
 
+    public boolean setFeatured(Long id, boolean featured) {
+        Article article = articleMapper.selectById(id);
+        if (article == null) return false;
+        article.setIsFeatured(featured);
+        articleMapper.updateById(article);
+        return true;
+    }
+
     @Transactional
     public boolean setStatus(Long id, String status) {
         Article article = articleMapper.selectById(id);
@@ -384,7 +392,7 @@ public class ArticleService {
         if (ids == null || ids.isEmpty()) {
             throw new IllegalArgumentException("请先选择文章");
         }
-        if (!List.of("delete", "pin", "unpin", "publish", "draft").contains(action)) {
+        if (!List.of("delete", "pin", "unpin", "publish", "draft", "private", "feature", "unfeature").contains(action)) {
             throw new IllegalArgumentException("不支持的批量操作");
         }
         for (Long id : ids) {
@@ -394,6 +402,9 @@ public class ArticleService {
                 case "unpin" -> requireExists(setPinned(id, false), id);
                 case "publish" -> requireExists(setStatus(id, "published"), id);
                 case "draft" -> requireExists(setStatus(id, "draft"), id);
+                case "private" -> requireExists(setStatus(id, "private"), id);
+                case "feature" -> requireExists(setFeatured(id, true), id);
+                case "unfeature" -> requireExists(setFeatured(id, false), id);
                 default -> throw new IllegalArgumentException("不支持的批量操作");
             }
         }

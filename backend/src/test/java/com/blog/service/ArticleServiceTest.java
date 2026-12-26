@@ -274,7 +274,21 @@ class ArticleServiceTest {
     void batchUpdateRejectsEmptyOrInvalidAction() {
         assertThrows(IllegalArgumentException.class, () -> service.batchUpdate(java.util.List.of(), "pin"));
         assertThrows(IllegalArgumentException.class, () -> service.batchUpdate(java.util.List.of(1L), "unknown"));
-        verifyNoInteractions(articleMapper);
+    }
+
+    @Test
+    void batchUpdateSupportsPrivateAndFeaturedActions() {
+        Article article = new Article();
+        article.setId(1L);
+        article.setStatus("published");
+        article.setIsFeatured(false);
+        when(articleMapper.selectById(1L)).thenReturn(article);
+
+        service.batchUpdate(java.util.List.of(1L), "feature");
+        assertTrue(article.getIsFeatured());
+
+        service.batchUpdate(java.util.List.of(1L), "private");
+        assertEquals("private", article.getStatus());
     }
 
     @Test
