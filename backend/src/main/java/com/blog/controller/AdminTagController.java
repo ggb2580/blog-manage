@@ -28,15 +28,30 @@ public class AdminTagController {
 
     @PostMapping
     public Result<Tag> create(@Valid @RequestBody Tag tag) {
+        String name = tag.getName() == null ? "" : tag.getName().trim();
+        if (name.isEmpty()) return Result.error(400, "标签名称不能为空");
+        if (nameExists(name, null)) return Result.error(400, "标签名称已存在");
+        tag.setName(name);
         tagMapper.insert(tag);
         return Result.success(tag);
     }
 
     @PutMapping("/{id}")
     public Result<Tag> update(@PathVariable Long id, @Valid @RequestBody Tag tag) {
+        String name = tag.getName() == null ? "" : tag.getName().trim();
+        if (name.isEmpty()) return Result.error(400, "标签名称不能为空");
+        if (nameExists(name, id)) return Result.error(400, "标签名称已存在");
         tag.setId(id);
+        tag.setName(name);
         tagMapper.updateById(tag);
         return Result.success(tag);
+    }
+
+    private boolean nameExists(String name, Long excludeId) {
+        LambdaQueryWrapper<Tag> q = new LambdaQueryWrapper<Tag>().eq(Tag::getName, name);
+        if (excludeId != null) q.ne(Tag::getId, excludeId);
+        Long count = tagMapper.selectCount(q);
+        return count != null && count > 0;
     }
 
     @DeleteMapping("/{id}")

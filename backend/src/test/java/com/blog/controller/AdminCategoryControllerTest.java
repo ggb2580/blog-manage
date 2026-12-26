@@ -1,6 +1,7 @@
 package com.blog.controller;
 
 import com.blog.common.Result;
+import com.blog.entity.Category;
 import com.blog.mapper.ArticleMapper;
 import com.blog.mapper.CategoryMapper;
 import org.junit.jupiter.api.Test;
@@ -29,6 +30,40 @@ class AdminCategoryControllerTest {
 
         assertEquals(400, result.getCode());
         verify(categoryMapper, never()).deleteById(anyLong());
+    }
+
+    @Test
+    void createRejectsDuplicateNameAndTrimsInput() {
+        Category existing = new Category();
+        existing.setName("技术");
+        when(categoryMapper.selectCount(any())).thenReturn(1L);
+        AdminCategoryController controller = new AdminCategoryController(categoryMapper, articleMapper);
+
+        Result<Category> dup = controller.create(existing);
+        assertEquals(400, dup.getCode());
+        verify(categoryMapper, never()).insert(any(Category.class));
+
+        when(categoryMapper.selectCount(any())).thenReturn(0L);
+        Category fresh = new Category();
+        fresh.setName("  生活  ");
+        Result<Category> ok = controller.create(fresh);
+        assertEquals(200, ok.getCode());
+        assertEquals("生活", fresh.getName());
+        verify(categoryMapper).insert(fresh);
+    }
+
+    @Test
+    void updateExcludesItselfFromDuplicateCheck() {
+        when(categoryMapper.selectCount(any())).thenReturn(0L);
+        AdminCategoryController controller = new AdminCategoryController(categoryMapper, articleMapper);
+        Category c = new Category();
+        c.setName("技术");
+
+        Result<Category> result = controller.update(5L, c);
+
+        assertEquals(200, result.getCode());
+        assertEquals(5L, c.getId());
+        verify(categoryMapper).updateById(c);
     }
 
     @Test

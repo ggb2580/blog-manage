@@ -27,15 +27,30 @@ public class AdminCategoryController {
 
     @PostMapping
     public Result<Category> create(@Valid @RequestBody Category category) {
+        String name = category.getName() == null ? "" : category.getName().trim();
+        if (name.isEmpty()) return Result.error(400, "分类名称不能为空");
+        if (nameExists(name, null)) return Result.error(400, "分类名称已存在");
+        category.setName(name);
         categoryMapper.insert(category);
         return Result.success(category);
     }
 
     @PutMapping("/{id}")
     public Result<Category> update(@PathVariable Long id, @Valid @RequestBody Category category) {
+        String name = category.getName() == null ? "" : category.getName().trim();
+        if (name.isEmpty()) return Result.error(400, "分类名称不能为空");
+        if (nameExists(name, id)) return Result.error(400, "分类名称已存在");
         category.setId(id);
+        category.setName(name);
         categoryMapper.updateById(category);
         return Result.success(category);
+    }
+
+    private boolean nameExists(String name, Long excludeId) {
+        LambdaQueryWrapper<Category> q = new LambdaQueryWrapper<Category>().eq(Category::getName, name);
+        if (excludeId != null) q.ne(Category::getId, excludeId);
+        Long count = categoryMapper.selectCount(q);
+        return count != null && count > 0;
     }
 
     @DeleteMapping("/{id}")
