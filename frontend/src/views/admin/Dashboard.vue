@@ -14,42 +14,42 @@
       <div class="stats-grid">
         <el-card class="stat-card">
           <div class="stat-icon primary"><el-icon size="24"><Document /></el-icon></div>
-          <div class="stat-value primary">{{ data.totalArticles }}</div>
+          <div class="stat-value primary"><NumberFlow :value="data.totalArticles || 0" /></div>
           <div class="stat-label">全部文章</div>
         </el-card>
         <el-card class="stat-card">
           <div class="stat-icon success"><el-icon size="24"><CircleCheck /></el-icon></div>
-          <div class="stat-value success">{{ data.publishedArticles }}</div>
+          <div class="stat-value success"><NumberFlow :value="data.publishedArticles || 0" /></div>
           <div class="stat-label">已发布</div>
         </el-card>
         <el-card class="stat-card">
           <div class="stat-icon muted"><el-icon size="24"><Edit /></el-icon></div>
-          <div class="stat-value muted">{{ data.draftArticles }}</div>
+          <div class="stat-value muted"><NumberFlow :value="data.draftArticles || 0" /></div>
           <div class="stat-label">草稿</div>
         </el-card>
         <el-card class="stat-card">
           <div class="stat-icon blue"><el-icon size="24"><View /></el-icon></div>
-          <div class="stat-value blue">{{ formatNumber(data.totalViews) }}</div>
+          <div class="stat-value blue"><NumberFlow :value="data.totalViews || 0" /></div>
           <div class="stat-label">总阅读</div>
         </el-card>
         <el-card class="stat-card">
           <div class="stat-icon purple"><el-icon size="24"><ChatLineSquare /></el-icon></div>
-          <div class="stat-value purple">{{ data.totalComments }}</div>
+          <div class="stat-value purple"><NumberFlow :value="data.totalComments || 0" /></div>
           <div class="stat-label">总评论</div>
         </el-card>
         <el-card class="stat-card" :style="data.pendingComments > 0 ? 'border-color: #e6a23c;' : ''">
           <div class="stat-icon warning"><el-icon size="24"><Warning /></el-icon></div>
-          <div class="stat-value warning">{{ data.pendingComments }}</div>
+          <div class="stat-value warning"><NumberFlow :value="data.pendingComments || 0" /></div>
           <div class="stat-label">待审核</div>
         </el-card>
         <el-card class="stat-card">
           <div class="stat-icon teal"><el-icon size="24"><FolderOpened /></el-icon></div>
-          <div class="stat-value teal">{{ data.categoryCount }}</div>
+          <div class="stat-value teal"><NumberFlow :value="data.categoryCount || 0" /></div>
           <div class="stat-label">分类数</div>
         </el-card>
         <el-card class="stat-card">
           <div class="stat-icon orange"><el-icon size="24"><PriceTag /></el-icon></div>
-          <div class="stat-value orange">{{ data.tagCount }}</div>
+          <div class="stat-value orange"><NumberFlow :value="data.tagCount || 0" /></div>
           <div class="stat-label">标签数</div>
         </el-card>
       </div>
@@ -114,6 +114,7 @@ import { useDelayedShow } from '../../composables/useDelayedShow'
 import { formatDateTime } from '../../utils/datetime'
 import { articlePath } from '../../utils/articlePath'
 import { Document, CircleCheck, Edit, View, FolderOpened, PriceTag, ChatLineSquare, Warning } from '@element-plus/icons-vue'
+import NumberFlow from '../../components/common/NumberFlow.vue'
 
 // 路由守卫已预取好数据时，首帧直接用缓存渲染完整页面；未命中才走加载态
 const cached = peekAdminDashboard()
@@ -121,13 +122,6 @@ const data = ref(cached || {})
 const ready = ref(!!cached)
 const loading = ref(!cached)
 const showLoading = useDelayedShow(computed(() => loading.value))
-
-function formatNumber(n) {
-  if (!n && n !== 0) return '0'
-  if (n >= 10000) return (n / 10000).toFixed(1) + 'w'
-  if (n >= 1000) return (n / 1000).toFixed(1) + 'k'
-  return String(n)
-}
 
 function barHeight(count) {
   if (!data.value.monthlyTrend) return '0'
@@ -156,7 +150,8 @@ onMounted(async () => {
 <style scoped>
 .stats-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
 @media (max-width: 1000px) { .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.stat-card { border-radius: 16px; }
+.stat-card { border-radius: 16px; transition: transform 0.18s ease, box-shadow 0.18s ease; }
+.stat-card:hover { transform: translateY(-2px); box-shadow: 0 10px 26px rgba(0, 0, 0, 0.08); }
 .stat-card :deep(.el-card__body) { padding: 18px 20px; display: flex; flex-direction: column; align-items: flex-start; }
 .stat-icon {
   width: 38px; height: 38px; border-radius: 11px; margin-bottom: 14px;
