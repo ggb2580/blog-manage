@@ -85,8 +85,8 @@ const chars = computed(() => {
 .nf-suffix {
   margin-left: 0.12em;
 }
-.nf-char--digit,
-.nf-col {
+/* 仅最外层字符槽裁剪滚动区；数字列本身必须允许溢出，否则平移后整列会被自身 overflow 裁掉 */
+.nf-char--digit {
   height: 1em;
   overflow: hidden;
   line-height: 1;
@@ -94,11 +94,14 @@ const chars = computed(() => {
 .nf-col {
   display: inline-flex;
   flex-direction: column;
+  align-self: flex-start;
+  line-height: 1;
   transition: transform var(--nf-duration, 600ms) cubic-bezier(0.22, 0.85, 0.25, 1);
   will-change: transform;
 }
 .nf-num {
   display: block;
+  flex: none;
   height: 1em;
   line-height: 1;
   text-align: center;
