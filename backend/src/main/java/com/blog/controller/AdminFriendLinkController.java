@@ -20,11 +20,16 @@ public class AdminFriendLinkController {
     @GetMapping
     public Result<Page<FriendLink>> list(@RequestParam(defaultValue = "1") int page,
                                          @RequestParam(defaultValue = "20") int size,
-                                         @RequestParam(required = false) String status) {
+                                         @RequestParam(required = false) String status,
+                                         @RequestParam(required = false) String keyword) {
+        String kw = keyword == null ? null : keyword.trim();
         return Result.success(friendLinkMapper.selectPage(
                 new Page<>(page, size),
                 new LambdaQueryWrapper<FriendLink>()
                         .eq(status != null && !status.isEmpty(), FriendLink::getStatus, status)
+                        .and(kw != null && !kw.isEmpty(), w -> w.like(FriendLink::getName, kw)
+                                .or().like(FriendLink::getUrl, kw)
+                                .or().like(FriendLink::getDescription, kw))
                         .orderByDesc(FriendLink::getCreatedAt)
         ));
     }

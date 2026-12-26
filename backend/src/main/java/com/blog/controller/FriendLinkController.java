@@ -40,13 +40,22 @@ public class FriendLinkController {
                               HttpServletRequest servletRequest) {
         String ip = IpUtils.getClientIp(servletRequest);
         rateLimitService.check("friendlink:rate:hour:", ip, 3, 3600, "友链申请太频繁，请稍后再试");
-        sensitiveWordService.check(request.getName());
-        if (request.getDescription() != null) sensitiveWordService.check(request.getDescription());
+        String trimmedName = request.getName().trim();
+        String trimmedDesc = request.getDescription() == null ? null : request.getDescription().trim();
+        sensitiveWordService.check(trimmedName);
+        if (trimmedDesc != null) sensitiveWordService.check(trimmedDesc);
+
+        String normalizedUrl = request.getUrl().trim();
+        Long existing = friendLinkMapper.selectCount(
+                new LambdaQueryWrapper<FriendLink>().eq(FriendLink::getUrl, normalizedUrl));
+        if (existing != null && existing > 0) {
+            return Result.error(400, "该网站已提交过友链申请，请勿重复提交");
+        }
 
         FriendLink link = new FriendLink();
-        link.setName(request.getName().trim());
-        link.setUrl(request.getUrl().trim());
-        link.setDescription(request.getDescription() == null ? null : request.getDescription().trim());
+        link.setName(trimmedName);
+        link.setUrl(normalizedUrl);
+        link.setDescription(trimmedDesc);
         link.setStatus("pending");
         friendLinkMapper.insert(link);
 
