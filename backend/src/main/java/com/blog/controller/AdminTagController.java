@@ -1,11 +1,17 @@
 package com.blog.controller;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.blog.common.Result;
+import com.blog.entity.ArticleTag;
 import com.blog.entity.Tag;
+import com.blog.mapper.ArticleTagMapper;
 import com.blog.mapper.TagMapper;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/admin/tags")
@@ -13,6 +19,12 @@ import org.springframework.web.bind.annotation.*;
 public class AdminTagController {
 
     private final TagMapper tagMapper;
+    private final ArticleTagMapper articleTagMapper;
+
+    @GetMapping
+    public Result<List<Tag>> list() {
+        return Result.success(tagMapper.selectList(new LambdaQueryWrapper<Tag>().orderByAsc(Tag::getId)));
+    }
 
     @PostMapping
     public Result<Tag> create(@Valid @RequestBody Tag tag) {
@@ -28,7 +40,10 @@ public class AdminTagController {
     }
 
     @DeleteMapping("/{id}")
+    @Transactional
     public Result<Void> delete(@PathVariable Long id) {
+        // 先清理文章与标签的关联，避免 article_tags 留下指向已删除标签的脏数据
+        articleTagMapper.delete(new LambdaQueryWrapper<ArticleTag>().eq(ArticleTag::getTagId, id));
         tagMapper.deleteById(id);
         return Result.success();
     }
