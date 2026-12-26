@@ -303,42 +303,38 @@ onMounted(async () => {
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-  padding: 10px 14px;
-  margin-bottom: 18px;
-  border-radius: 14px;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+  border-radius: 12px;
 }
-.filter-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.filter-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .filter-keyword { width: 220px; }
 .filter-hint { font-size: 12px; color: var(--color-text-tertiary); }
 .section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.stats-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
-@media (max-width: 1000px) { .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.stat-card { border-radius: 16px; }
-.stat-card :deep(.el-card__body) { padding: 18px 20px; display: flex; flex-direction: column; align-items: flex-start; }
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(168px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.stat-card { border-radius: 12px; }
+.stat-card :deep(.el-card__body) { padding: 14px 16px 16px; display: flex; flex-direction: column; align-items: flex-start; }
 .stat-icon {
-  width: 38px; height: 38px; border-radius: 11px; margin-bottom: 14px;
+  width: 28px; height: 28px; border-radius: 7px; margin-bottom: 12px;
   display: inline-flex; align-items: center; justify-content: center;
-  background: var(--admin-tint);
+  background: var(--admin-surface-2);
+  color: var(--color-text-secondary);
 }
-.stat-value { font-size: 28px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.15; }
+.stat-icon :deep(.el-icon) { font-size: 15px !important; }
+.stat-value { font-size: 26px; font-weight: 650; letter-spacing: -0.03em; line-height: 1.15; color: var(--color-text-primary); }
 .stat-label { font-size: 12.5px; color: var(--color-text-secondary); margin-top: 4px; }
-.stat-icon.primary, .stat-value.primary { color: #0071e3; }
-.stat-icon.success, .stat-value.success { color: #2fb344; }
-.stat-icon.success { background: rgba(47, 179, 68, 0.12); }
-.stat-icon.blue, .stat-value.blue { color: #0a84ff; }
-.stat-icon.blue { background: rgba(10, 132, 255, 0.11); }
-.stat-icon.danger, .stat-value.danger { color: #ff3b30; }
-.stat-icon.danger { background: rgba(255, 59, 48, 0.1); }
-.section-card { margin-bottom: 20px; border-radius: 16px; }
-.section-card :deep(.el-card__header) { padding: 15px 24px; }
-.section-title { font-weight: 600; font-size: 14px; letter-spacing: -0.005em; color: var(--color-text-primary); }
+.stat-icon.success { color: #15803d; background: rgba(22, 163, 74, 0.09); }
+.stat-icon.danger { color: #b91c1c; background: rgba(220, 38, 38, 0.08); }
+.section-card { margin-bottom: 16px; border-radius: 12px; }
+.section-card :deep(.el-card__header) { padding: 13px 18px; }
+.section-title { font-weight: 620; font-size: 13.5px; letter-spacing: -0.005em; color: var(--color-text-primary); }
 
 .trend-chart {
   display: flex;
   align-items: flex-end;
   gap: 8px;
-  height: 180px;
-  padding: 10px 8px 0;
+  height: 176px;
+  padding: 8px 4px 0;
 }
 .trend-col {
   flex: 1;
@@ -349,7 +345,7 @@ onMounted(async () => {
   gap: 4px;
   height: 100%;
 }
-.trend-num { font-size: 11px; color: var(--color-text-tertiary); height: 16px; }
+.trend-num { font-size: 11px; color: var(--color-text-tertiary); height: 16px; font-variant-numeric: tabular-nums; }
 .trend-track {
   flex: 1;
   width: 100%;
@@ -359,12 +355,13 @@ onMounted(async () => {
 }
 .trend-bar {
   width: 100%;
-  max-width: 34px;
-  border-radius: 6px 6px 2px 2px;
-  background: linear-gradient(180deg, #4f8dff, #7c5cff);
+  max-width: 26px;
+  border-radius: 4px 4px 2px 2px;
+  background: var(--admin-ink);
+  opacity: 0.88;
   transition: height 0.3s ease;
 }
-.trend-day { font-size: 11px; color: var(--color-text-tertiary); white-space: nowrap; }
+.trend-day { font-size: 11px; color: var(--color-text-tertiary); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .analytics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 @media (max-width: 900px) { .analytics-grid { grid-template-columns: 1fr; } }
 </style>
