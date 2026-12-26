@@ -5,52 +5,33 @@
         <h2 class="page-title">仪表盘</h2>
         <p class="page-sub">博客运营数据总览，快速了解内容与访问情况</p>
       </div>
+      <el-button v-if="isCustomized" size="small" @click="resetOrder">恢复默认卡片顺序</el-button>
     </div>
 
     <div v-if="showLoading" class="page-loading">加载中...</div>
 
     <template v-else-if="ready">
-      <!-- Stats cards -->
+      <!-- Stats cards（可拖拽调整顺序，顺序保存在本地） -->
       <div class="stats-grid">
-        <el-card class="stat-card">
-          <div class="stat-icon primary"><el-icon size="24"><Document /></el-icon></div>
-          <div class="stat-value primary"><NumberFlow :value="data.totalArticles || 0" /></div>
-          <div class="stat-label">全部文章</div>
-        </el-card>
-        <el-card class="stat-card">
-          <div class="stat-icon success"><el-icon size="24"><CircleCheck /></el-icon></div>
-          <div class="stat-value success"><NumberFlow :value="data.publishedArticles || 0" /></div>
-          <div class="stat-label">已发布</div>
-        </el-card>
-        <el-card class="stat-card">
-          <div class="stat-icon muted"><el-icon size="24"><Edit /></el-icon></div>
-          <div class="stat-value muted"><NumberFlow :value="data.draftArticles || 0" /></div>
-          <div class="stat-label">草稿</div>
-        </el-card>
-        <el-card class="stat-card">
-          <div class="stat-icon blue"><el-icon size="24"><View /></el-icon></div>
-          <div class="stat-value blue"><NumberFlow :value="data.totalViews || 0" /></div>
-          <div class="stat-label">总阅读</div>
-        </el-card>
-        <el-card class="stat-card">
-          <div class="stat-icon purple"><el-icon size="24"><ChatLineSquare /></el-icon></div>
-          <div class="stat-value purple"><NumberFlow :value="data.totalComments || 0" /></div>
-          <div class="stat-label">总评论</div>
-        </el-card>
-        <el-card class="stat-card" :style="data.pendingComments > 0 ? 'border-color: #e6a23c;' : ''">
-          <div class="stat-icon warning"><el-icon size="24"><Warning /></el-icon></div>
-          <div class="stat-value warning"><NumberFlow :value="data.pendingComments || 0" /></div>
-          <div class="stat-label">待审核</div>
-        </el-card>
-        <el-card class="stat-card">
-          <div class="stat-icon teal"><el-icon size="24"><FolderOpened /></el-icon></div>
-          <div class="stat-value teal"><NumberFlow :value="data.categoryCount || 0" /></div>
-          <div class="stat-label">分类数</div>
-        </el-card>
-        <el-card class="stat-card">
-          <div class="stat-icon orange"><el-icon size="24"><PriceTag /></el-icon></div>
-          <div class="stat-value orange"><NumberFlow :value="data.tagCount || 0" /></div>
-          <div class="stat-label">标签数</div>
+        <el-card
+          v-for="card in orderedCards"
+          :key="card.id"
+          class="stat-card"
+          :class="{ 'is-dragging': draggingId === card.id, 'is-over': overId === card.id && draggingId !== card.id }"
+          :style="card.id === 'pending' && data.pendingComments > 0 ? 'border-color: #e6a23c;' : ''"
+          draggable="true"
+          :title="`拖拽调整「${card.label}」位置`"
+          @dragstart="startDrag(card.id, $event)"
+          @dragover="dragOver(card.id, $event)"
+          @drop.prevent="endDrag"
+          @dragend="endDrag"
+        >
+          <div class="stat-icon" :class="card.tone"><el-icon size="24"><component :is="card.icon" /></el-icon></div>
+          <div class="stat-value" :class="card.tone"><NumberFlow :value="card.value" /></div>
+          <div class="stat-label">{{ card.label }}</div>
+          <span class="drag-grip" aria-hidden="true">
+            <svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor"><circle cx="5" cy="3" r="1.3"/><circle cx="11" cy="3" r="1.3"/><circle cx="5" cy="8" r="1.3"/><circle cx="11" cy="8" r="1.3"/><circle cx="5" cy="13" r="1.3"/><circle cx="11" cy="13" r="1.3"/></svg>
+          </span>
         </el-card>
       </div>
 
@@ -109,12 +90,14 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
+import { toast } from '../../composables/useToast'
 import { peekAdminDashboard, getAdminDashboardCached } from '../../api/adminData'
 import { useDelayedShow } from '../../composables/useDelayedShow'
 import { formatDateTime } from '../../utils/datetime'
 import { articlePath } from '../../utils/articlePath'
 import { Document, CircleCheck, Edit, View, FolderOpened, PriceTag, ChatLineSquare, Warning } from '@element-plus/icons-vue'
 import NumberFlow from '../../components/common/NumberFlow.vue'
+import { useDragSort } from '../../composables/useDragSort'
 
 // 路由守卫已预取好数据时，首帧直接用缓存渲染完整页面；未命中才走加载态
 const cached = peekAdminDashboard()
@@ -122,6 +105,29 @@ const data = ref(cached || {})
 const ready = ref(!!cached)
 const loading = ref(!cached)
 const showLoading = useDelayedShow(computed(() => loading.value))
+
+const statCards = [
+  { id: 'total', icon: Document, tone: 'primary', label: '全部文章', field: 'totalArticles' },
+  { id: 'published', icon: CircleCheck, tone: 'success', label: '已发布', field: 'publishedArticles' },
+  { id: 'draft', icon: Edit, tone: 'muted', label: '草稿', field: 'draftArticles' },
+  { id: 'views', icon: View, tone: 'blue', label: '总阅读', field: 'totalViews' },
+  { id: 'comments', icon: ChatLineSquare, tone: 'purple', label: '总评论', field: 'totalComments' },
+  { id: 'pending', icon: Warning, tone: 'warning', label: '待审核', field: 'pendingComments' },
+  { id: 'categories', icon: FolderOpened, tone: 'teal', label: '分类数', field: 'categoryCount' },
+  { id: 'tags', icon: PriceTag, tone: 'orange', label: '标签数', field: 'tagCount' }
+]
+const { orderedIds, draggingId, overId, startDrag, dragOver, endDrag, reset, isCustomized } = useDragSort(
+  statCards.map(c => c.id),
+  { storageKey: 'admin.dashboard.statOrder' }
+)
+const orderedCards = computed(() => orderedIds.value
+  .map(id => statCards.find(c => c.id === id))
+  .filter(Boolean)
+  .map(c => ({ ...c, value: Number(data.value[c.field]) || 0 })))
+function resetOrder() {
+  reset()
+  toast.success('已恢复默认卡片顺序', { duration: 2000 })
+}
 
 function barHeight(count) {
   if (!data.value.monthlyTrend) return '0'
@@ -150,8 +156,13 @@ onMounted(async () => {
 <style scoped>
 .stats-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
 @media (max-width: 1000px) { .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.stat-card { border-radius: 16px; transition: transform 0.18s ease, box-shadow 0.18s ease; }
+.stat-card { position: relative; border-radius: 16px; transition: transform 0.18s ease, box-shadow 0.18s ease, opacity 0.15s ease; cursor: grab; user-select: none; }
 .stat-card:hover { transform: translateY(-2px); box-shadow: 0 10px 26px rgba(0, 0, 0, 0.08); }
+.stat-card:active { cursor: grabbing; }
+.stat-card.is-dragging { opacity: 0.45; transform: scale(0.97); }
+.stat-card.is-over { border-color: var(--el-color-primary); box-shadow: 0 0 0 3px var(--admin-tint); }
+.drag-grip { position: absolute; top: 12px; right: 12px; color: var(--color-text-tertiary); opacity: 0; transition: opacity 0.15s ease; display: inline-flex; }
+.stat-card:hover .drag-grip { opacity: 0.75; }
 .stat-card :deep(.el-card__body) { padding: 18px 20px; display: flex; flex-direction: column; align-items: flex-start; }
 .stat-icon {
   width: 38px; height: 38px; border-radius: 11px; margin-bottom: 14px;
