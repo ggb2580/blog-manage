@@ -7,6 +7,19 @@
       </div>
     </div>
 
+    <nav class="settings-nav" aria-label="设置分区">
+      <button
+        v-for="sec in SECTIONS"
+        :key="sec.id"
+        type="button"
+        class="settings-nav-item"
+        :class="{ 'is-active': activeSection === sec.id }"
+        @click="scrollToSection(sec.id)"
+      >
+        {{ sec.label }}
+      </button>
+    </nav>
+
     <el-form
       ref="formRef"
       :model="form"
@@ -14,7 +27,7 @@
       class="settings-form"
       @submit.prevent
     >
-      <el-card class="form-section" shadow="never">
+      <el-card id="sec-site" class="form-section" shadow="never">
         <template #header>
           <span class="section-title">站点信息</span>
         </template>
@@ -33,7 +46,7 @@
         </el-form-item>
       </el-card>
 
-      <el-card class="form-section" shadow="never">
+      <el-card id="sec-home" class="form-section" shadow="never">
         <template #header>
           <span class="section-title">首页设置</span>
         </template>
@@ -98,7 +111,7 @@
         </el-form-item>
       </el-card>
 
-      <el-card class="form-section" shadow="never">
+      <el-card id="sec-greetings" class="form-section" shadow="never">
         <template #header>
           <span class="section-title">时钟问候语</span>
         </template>
@@ -151,7 +164,7 @@
         </div>
       </el-card>
 
-      <el-card class="form-section" shadow="never">
+      <el-card id="sec-music" class="form-section" shadow="never">
         <template #header>
           <span class="section-title">音乐播放器</span>
         </template>
@@ -214,7 +227,7 @@
         </el-form-item>
       </el-card>
 
-      <el-card class="form-section" shadow="never">
+      <el-card id="sec-bg" class="form-section" shadow="never">
         <template #header>
           <span class="section-title">背景设置</span>
         </template>
@@ -316,7 +329,7 @@
         </el-form-item>
       </el-card>
 
-      <el-card class="form-section" shadow="never">
+      <el-card id="sec-about" class="form-section" shadow="never">
         <template #header>
           <span class="section-title">关于页面</span>
         </template>
@@ -336,7 +349,7 @@
         </el-form-item>
       </el-card>
 
-      <el-card class="form-section" shadow="never">
+      <el-card id="sec-preview" class="form-section" shadow="never">
         <template #header>
           <span class="section-title">实时预览</span>
         </template>
@@ -344,14 +357,26 @@
       </el-card>
 
       <div class="form-actions">
-        <el-button type="primary" size="large" @click="handleSave" :loading="saving">保存设置</el-button>
+        <el-button type="primary" size="large" @click="handleSave" :loading="saving" :disabled="!dirty && !saving">
+          {{ dirty ? '保存设置' : '当前设置已是最新' }}
+        </el-button>
       </div>
     </el-form>
+
+    <transition name="savebar">
+      <div v-if="dirty" class="save-bar" role="status">
+        <span class="save-bar-text"><span class="save-dot" />有未保存的修改</span>
+        <div class="save-bar-actions">
+          <el-button size="small" @click="discardChanges">放弃修改</el-button>
+          <el-button size="small" type="primary" :loading="saving" @click="handleSave">保存设置</el-button>
+        </div>
+      </div>
+    </transition>
   </div>
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted, onBeforeUnmount } from 'vue'
 import { toast } from '../../composables/useToast'
 import { Plus, Delete } from '@element-plus/icons-vue'
 import { useSiteStore } from '../../stores/site'
@@ -366,6 +391,66 @@ import {
 const siteStore = useSiteStore()
 const formRef = ref(null)
 const saving = ref(false)
+
+const SECTIONS = [
+  { id: 'sec-site', label: '站点信息' },
+  { id: 'sec-home', label: '首页设置' },
+  { id: 'sec-greetings', label: '时钟问候语' },
+  { id: 'sec-music', label: '音乐播放器' },
+  { id: 'sec-bg', label: '背景设置' },
+  { id: 'sec-about', label: '关于页面' },
+  { id: 'sec-preview', label: '实时预览' }
+]
+const activeSection = ref('sec-site')
+const snapshot = ref('')
+
+function serializeState() {
+  return JSON.stringify({
+    ...form,
+    particleCount: particleCount.value,
+    ribbonCount: ribbonCount.value,
+    ribbonSpeed: ribbonSpeed.value,
+    ribbonRhythm: ribbonRhythm.value,
+    ribbonAlpha: ribbonAlpha.value,
+    ribbonPalette: ribbonPalette.value,
+    ribbonScope: ribbonScope.value
+  })
+}
+const dirty = computed(() => snapshot.value !== '' && serializeState() !== snapshot.value)
+
+function scrollToSection(id) {
+  activeSection.value = id
+  const el = document.getElementById(id)
+  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+
+function onWindowScroll() {
+  let current = SECTIONS[0].id
+  for (const sec of SECTIONS) {
+    const el = document.getElementById(sec.id)
+    if (!el) continue
+    if (el.getBoundingClientRect().top <= 150) current = sec.id
+  }
+  if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 8) {
+    current = SECTIONS[SECTIONS.length - 1].id
+  }
+  activeSection.value = current
+}
+
+function discardChanges() {
+  if (!snapshot.value) return
+  const prev = JSON.parse(snapshot.value)
+  const { particleCount: pc, ribbonCount: rc, ribbonSpeed: rs, ribbonRhythm: rr, ribbonAlpha: ra, ribbonPalette: rp, ribbonScope: rsc, ...rest } = prev
+  Object.assign(form, rest)
+  particleCount.value = pc
+  ribbonCount.value = rc
+  ribbonSpeed.value = rs
+  ribbonRhythm.value = rr
+  ribbonAlpha.value = ra
+  ribbonPalette.value = rp
+  ribbonScope.value = rsc
+  toast.info('已放弃未保存的修改')
+}
 
 const PRESET_COLORS = [
   '#0071e3', '#667eea', '#764ba2', '#f093fb', '#f5576c',
@@ -637,6 +722,7 @@ async function handleSave() {
     if (res.code === 200) {
       toast.success('设置已保存')
       await siteStore.fetchSettings()
+      snapshot.value = serializeState()
     } else {
       toast.error(res.message || '保存失败')
     }
@@ -696,17 +782,24 @@ function fillForm() {
     form.color1 = colors[0]
     form.color2 = colors[1]
   }
+  snapshot.value = serializeState()
 }
 
 // 首帧就填好表单：不再先渲染默认空表单、接口返回后再整页长高/填内容
 fillForm()
 
 onMounted(async () => {
+  window.addEventListener('scroll', onWindowScroll, { passive: true })
   // 路由守卫已预取后台设置并校验过登录态；store 未加载完成时补取一次再刷新表单
   if (!siteStore.loaded) {
     await siteStore.fetchSettings()
     fillForm()
   }
+  onWindowScroll()
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('scroll', onWindowScroll)
 })
 </script>
 
@@ -715,9 +808,85 @@ onMounted(async () => {
   max-width: 880px;
   margin: 0 auto;
 }
-.form-section {
-  margin-bottom: 18px;
+.settings-nav {
+  position: sticky;
+  top: 54px;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: -6px 0 14px;
+  padding: 6px;
+  overflow-x: auto;
+  border-radius: 10px;
+  border: 1px solid var(--admin-border);
+  background: var(--admin-frost);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  scrollbar-width: none;
 }
+.settings-nav::-webkit-scrollbar { display: none; }
+.settings-nav-item {
+  flex-shrink: 0;
+  height: 28px;
+  padding: 0 11px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+.settings-nav-item:hover { color: var(--color-text-primary); background: var(--admin-hover); }
+.settings-nav-item.is-active {
+  background: var(--admin-ink);
+  color: var(--admin-ink-contrast);
+  font-weight: 600;
+}
+.form-section {
+  margin-bottom: 16px;
+  scroll-margin-top: 112px;
+}
+.save-bar {
+  position: sticky;
+  bottom: 18px;
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+  padding: 9px 12px 9px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--admin-border-strong);
+  background: var(--admin-surface);
+  box-shadow: var(--admin-shadow-lg);
+}
+.save-bar-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 550;
+  color: var(--color-text-primary);
+}
+.save-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #d97706;
+  box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.16);
+}
+.save-bar-actions { display: flex; align-items: center; gap: 6px; }
+.save-bar-actions .el-button + .el-button { margin-left: 0; }
+.savebar-enter-active,
+.savebar-leave-active { transition: opacity 0.18s ease, transform 0.18s ease; }
+.savebar-enter-from,
+.savebar-leave-to { opacity: 0; transform: translateY(8px); }
 .section-title {
   font-size: 14px;
   font-weight: 600;
@@ -737,9 +906,10 @@ onMounted(async () => {
   box-shadow: none !important;
 }
 .bg-type-group :deep(.el-radio-button.is-active .el-radio-button__original-radio:not(:disabled) + .el-radio-button__inner) {
-  background: var(--admin-tint);
-  border-color: rgba(0, 113, 227, 0.45);
-  color: var(--el-color-primary);
+  background: var(--admin-surface);
+  border-color: var(--admin-ink);
+  color: var(--color-text-primary);
+  box-shadow: 0 0 0 1px var(--admin-ink) !important;
   box-shadow: 0 0 0 3px var(--admin-tint) !important;
 }
 .type-option {

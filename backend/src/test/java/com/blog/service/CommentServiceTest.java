@@ -251,6 +251,23 @@ class CommentServiceTest {
     }
 
     @Test
+    void adminReply_toUnapprovedComment_approvesParentFirst() {
+        Comment pending = new Comment();
+        pending.setId(33L);
+        pending.setArticleId(8L);
+        pending.setAuthorName("访客C");
+        pending.setContent("待审核评论");
+        pending.setStatus("pending");
+        when(commentMapper.selectById(33L)).thenReturn(pending);
+
+        service.adminReply(33L, "感谢支持");
+
+        assertEquals("approved", pending.getStatus());
+        verify(commentMapper).updateById(pending);
+        verify(commentMapper).insert(any(Comment.class));
+    }
+
+    @Test
     void adminReply_rejectsBlankTooLongOrMissingTarget() {
         assertThrows(IllegalArgumentException.class, () -> service.adminReply(99L, "好的"));
         Comment parent = new Comment();
@@ -260,5 +277,6 @@ class CommentServiceTest {
         assertThrows(IllegalArgumentException.class, () -> service.adminReply(32L, "   "));
         assertThrows(IllegalArgumentException.class, () -> service.adminReply(32L, "x".repeat(501)));
         verify(commentMapper, never()).insert(any(Comment.class));
+        verify(commentMapper, never()).updateById(any(Comment.class));
     }
 }

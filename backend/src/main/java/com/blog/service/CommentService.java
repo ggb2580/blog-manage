@@ -178,6 +178,12 @@ public class CommentService {
         }
         sensitiveWordService.check(text);
 
+        // 站长回复即认可该评论：父评论尚未通过时一并恢复为已通过，避免回复被当作孤儿子评论提升为顶层
+        if (!"approved".equals(parent.getStatus())) {
+            parent.setStatus("approved");
+            commentMapper.updateById(parent);
+        }
+
         Comment reply = new Comment();
         reply.setArticleId(parent.getArticleId());
         reply.setParentId(parent.getParentId() != null ? parent.getParentId() : parent.getId());
