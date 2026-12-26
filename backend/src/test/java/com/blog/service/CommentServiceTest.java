@@ -6,7 +6,14 @@ import com.blog.entity.Article;
 import com.blog.entity.Comment;
 import com.blog.mapper.ArticleMapper;
 import com.blog.mapper.CommentMapper;
+import com.baomidou.mybatisplus.core.MybatisConfiguration;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import org.apache.ibatis.builder.MapperBuilderAssistant;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
+import org.mockito.ArgumentCaptor;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -40,6 +47,28 @@ class CommentServiceTest {
     private SensitiveWordService sensitiveWordService;
 
     private CommentService service;
+
+    @BeforeAll
+    static void initTableInfo() {
+        TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), ""), Comment.class);
+    }
+
+    @Test
+    void adminCommentQueryAppliesKeywordAndArticleFilter() {
+        Page<Comment> empty = new Page<>();
+        when(commentMapper.selectPage(any(Page.class), any())).thenReturn(empty);
+
+        service.getAllComments(1, 20, "pending", "  广告  ", 9L);
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<LambdaQueryWrapper<Comment>> captor = ArgumentCaptor.forClass(LambdaQueryWrapper.class);
+        verify(commentMapper).selectPage(any(Page.class), captor.capture());
+        String sql = captor.getValue().getSqlSegment();
+        assertTrue(sql.contains("article_id"));
+        assertTrue(sql.contains("LIKE"));
+        assertTrue(captor.getValue().getParamNameValuePairs().values().stream()
+                .anyMatch(v -> String.valueOf(v).contains("%广告%")));
+    }
 
     @BeforeEach
     void setUp() {

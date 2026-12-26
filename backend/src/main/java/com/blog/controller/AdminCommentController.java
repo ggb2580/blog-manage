@@ -18,8 +18,10 @@ public class AdminCommentController {
     @GetMapping
     public Result<Page<Comment>> list(@RequestParam(defaultValue = "1") int page,
                                        @RequestParam(defaultValue = "20") int size,
-                                       @RequestParam(required = false) String status) {
-        return Result.success(commentService.getAllComments(page, size, status));
+                                       @RequestParam(required = false) String status,
+                                       @RequestParam(required = false) String keyword,
+                                       @RequestParam(required = false) Long articleId) {
+        return Result.success(commentService.getAllComments(page, size, status, keyword, articleId));
     }
 
     @PutMapping("/{id}/approve")

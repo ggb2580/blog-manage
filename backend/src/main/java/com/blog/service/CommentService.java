@@ -62,10 +62,18 @@ public class CommentService {
     }
 
     public Page<Comment> getAllComments(int page, int size, String status) {
+        return getAllComments(page, size, status, null, null);
+    }
+
+    public Page<Comment> getAllComments(int page, int size, String status, String keyword, Long articleId) {
+        String kw = keyword == null ? null : keyword.trim();
         Page<Comment> p = commentMapper.selectPage(
                 new Page<>(page, size),
                 new LambdaQueryWrapper<Comment>()
                         .eq(status != null && !status.isEmpty(), Comment::getStatus, status)
+                        .eq(articleId != null, Comment::getArticleId, articleId)
+                        .and(kw != null && !kw.isEmpty(), w -> w.like(Comment::getContent, kw)
+                                .or().like(Comment::getAuthorName, kw))
                         .orderByDesc(Comment::getCreatedAt)
         );
         // 填充文章标题
