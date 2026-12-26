@@ -20,8 +20,11 @@
           <el-option v-for="c in categories" :key="c.id" :label="c.name" :value="c.id" />
         </el-select>
       </el-form-item>
-      <el-form-item label="公开">
-        <el-switch v-model="form.isPublic" active-text="公开" inactive-text="私密" />
+      <el-form-item label="可见性">
+        <div class="switch-field">
+          <el-switch v-model="form.isPublic" />
+          <span class="switch-state">{{ form.isPublic ? '公开' : '私密' }}</span>
+        </div>
       </el-form-item>
       <el-form-item label="状态">
         <el-radio-group v-model="form.status">
@@ -40,10 +43,16 @@
       </div>
       <div class="form-row">
         <el-form-item label="置顶">
-          <el-switch v-model="form.isPinned" active-text="置顶" inactive-text="不置顶" />
+          <div class="switch-field">
+            <el-switch v-model="form.isPinned" />
+            <span class="switch-state">{{ form.isPinned ? '已置顶' : '未置顶' }}</span>
+          </div>
         </el-form-item>
         <el-form-item label="精选">
-          <el-switch v-model="form.isFeatured" active-text="精选" inactive-text="普通" />
+          <div class="switch-field">
+            <el-switch v-model="form.isFeatured" />
+            <span class="switch-state">{{ form.isFeatured ? '已精选' : '普通' }}</span>
+          </div>
         </el-form-item>
         <el-form-item label="固定链接 slug">
           <el-input v-model="form.slug" placeholder="留空自动生成" style="width: 220px" />
@@ -298,6 +307,8 @@ onMounted(async () => {
 .editor-page { max-width: 1120px; }
 .editor-card { padding: 24px 26px 22px; }
 .form-row { display: flex; gap: 28px; flex-wrap: wrap; align-items: flex-start; }
+.switch-field { display: inline-flex; align-items: center; gap: 10px; height: 32px; }
+.switch-state { font-size: 12.5px; color: var(--color-text-secondary); min-width: 42px; }
 .select-category { width: 220px; }
 .select-tags { width: 100%; max-width: 560px; }
 
@@ -312,8 +323,8 @@ onMounted(async () => {
   transition: border-color 0.18s ease, box-shadow 0.18s ease;
 }
 .editor-wrap:focus-within {
-  border-color: rgba(0, 113, 227, 0.5);
-  box-shadow: 0 0 0 3px var(--admin-tint);
+  border-color: var(--admin-border-strong);
+  box-shadow: 0 0 0 3px var(--admin-ring);
 }
 .editor-pane { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 .editor-toolbar {
