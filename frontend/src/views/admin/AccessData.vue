@@ -367,27 +367,32 @@ onMounted(async () => {
   flex-wrap: wrap;
   padding: 10px 12px;
   margin-bottom: 14px;
-  border-radius: 12px;
+  border-radius: 14px;
+  box-shadow: var(--admin-shadow);
 }
 .filter-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .filter-keyword { width: 220px; }
 .filter-hint { font-size: 12px; color: var(--color-text-tertiary); }
 .section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(168px, 1fr)); gap: 12px; margin-bottom: 16px; }
-.stat-card { border-radius: 12px; }
-.stat-card :deep(.el-card__body) { padding: 14px 16px 16px; display: flex; flex-direction: column; align-items: flex-start; }
+.stat-card { border-radius: 14px; }
+.stat-card :deep(.el-card__body) { padding: 15px 16px 16px; display: flex; flex-direction: column; align-items: flex-start; }
 .stat-icon {
-  width: 28px; height: 28px; border-radius: 7px; margin-bottom: 12px;
+  width: 30px; height: 30px; border-radius: 9px; margin-bottom: 12px;
   display: inline-flex; align-items: center; justify-content: center;
-  background: var(--admin-surface-2);
-  color: var(--color-text-secondary);
+  background: var(--admin-tint);
+  color: var(--admin-ink);
 }
 .stat-icon :deep(.el-icon) { font-size: 15px !important; }
-.stat-value { font-size: 26px; font-weight: 650; letter-spacing: -0.03em; line-height: 1.15; color: var(--color-text-primary); }
-.stat-label { font-size: 12.5px; color: var(--color-text-secondary); margin-top: 4px; }
-.stat-icon.success { color: #15803d; background: rgba(22, 163, 74, 0.09); }
-.stat-icon.danger { color: #b91c1c; background: rgba(220, 38, 38, 0.08); }
-.section-card { margin-bottom: 16px; border-radius: 12px; }
+.stat-value { font-size: 27px; font-weight: 650; letter-spacing: -0.03em; line-height: 1.15; color: var(--color-text-primary); font-variant-numeric: tabular-nums; }
+.stat-label { font-size: 12.5px; font-weight: 550; color: var(--color-text-secondary); margin-top: 4px; }
+.stat-icon.blue { color: #0284c7; background: rgba(14, 165, 233, 0.12); }
+.stat-icon.success { color: #059669; background: rgba(16, 185, 129, 0.12); }
+.stat-icon.danger { color: #dc2626; background: rgba(239, 68, 68, 0.11); }
+html[data-theme='dark'] .stat-icon.blue { color: #38bdf8; background: rgba(56, 189, 248, 0.14); }
+html[data-theme='dark'] .stat-icon.success { color: #34d399; background: rgba(52, 211, 153, 0.14); }
+html[data-theme='dark'] .stat-icon.danger { color: #f87171; background: rgba(248, 113, 113, 0.14); }
+.section-card { margin-bottom: 16px; border-radius: 14px; }
 .section-card :deep(.el-card__header) { padding: 13px 18px; }
 .section-title { font-weight: 620; font-size: 13.5px; letter-spacing: -0.005em; color: var(--color-text-primary); }
 
@@ -397,6 +402,8 @@ onMounted(async () => {
   gap: 8px;
   height: 176px;
   padding: 8px 4px 0;
+  background-image: linear-gradient(to top, var(--admin-border) 1px, transparent 1px);
+  background-size: 100% 25%;
 }
 .trend-col {
   flex: 1;
@@ -418,9 +425,9 @@ onMounted(async () => {
 .trend-bar {
   width: 100%;
   max-width: 26px;
-  border-radius: 4px 4px 2px 2px;
-  background: var(--admin-ink);
-  opacity: 0.88;
+  border-radius: 5px 5px 3px 3px;
+  background: var(--admin-bar-gradient);
+  box-shadow: 0 5px 12px -6px rgba(91, 99, 211, 0.55);
   transition: height 0.3s ease;
 }
 .trend-day { font-size: 11px; color: var(--color-text-tertiary); white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -435,7 +442,7 @@ onMounted(async () => {
   background: var(--admin-surface-2); color: var(--color-text-secondary);
   font-variant-numeric: tabular-nums;
 }
-.mini-rank.is-top { background: var(--admin-ink); color: var(--admin-ink-contrast); }
+.mini-rank.is-top { background: var(--admin-gradient); color: #ffffff; box-shadow: 0 4px 10px -4px rgba(91, 99, 211, 0.6); }
 .mini-title { flex: 1; min-width: 0; font-size: 13px; color: var(--color-text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mini-count { font-size: 11.5px; color: var(--color-text-tertiary); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .fail-reason { color: var(--color-danger); }
