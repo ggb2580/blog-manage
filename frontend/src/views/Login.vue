@@ -135,9 +135,9 @@ async function handleLogin() {
   padding: 24px;
   overflow: hidden;
   background:
-    radial-gradient(900px 560px at 8% 0%, rgba(79, 141, 255, 0.16), transparent 62%),
-    radial-gradient(760px 520px at 100% 100%, rgba(109, 74, 255, 0.14), transparent 62%),
-    linear-gradient(180deg, #f5f6fa 0%, #eef1f8 100%);
+    radial-gradient(900px 560px at 8% 0%, rgba(99, 102, 241, 0.16), transparent 62%),
+    radial-gradient(760px 520px at 100% 100%, rgba(139, 92, 246, 0.14), transparent 62%),
+    linear-gradient(180deg, #f5f5fc 0%, #ededf8 100%);
 }
 
 .login-orb {
@@ -152,14 +152,14 @@ async function handleLogin() {
   height: 360px;
   left: -110px;
   top: -130px;
-  background: radial-gradient(circle, #7aa7ff, transparent 68%);
+  background: radial-gradient(circle, #a5b4fc, transparent 68%);
 }
 .login-orb--b {
   width: 340px;
   height: 340px;
   right: -110px;
   bottom: -130px;
-  background: radial-gradient(circle, #a78bfa, transparent 68%);
+  background: radial-gradient(circle, #c4b5fd, transparent 68%);
 }
 
 .login-card {
@@ -189,8 +189,8 @@ async function handleLogin() {
   justify-content: center;
   flex-shrink: 0;
   color: #fff;
-  background: linear-gradient(135deg, #0a84ff 0%, #0071e3 55%, #5856d6 100%);
-  box-shadow: 0 8px 18px -8px rgba(10, 132, 255, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  background: linear-gradient(135deg, #6366f1 0%, #4f46e5 55%, #7c3aed 100%);
+  box-shadow: 0 8px 18px -8px rgba(99, 102, 241, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
 .brand-text {
   display: flex;
@@ -238,7 +238,7 @@ async function handleLogin() {
 }
 .login-card :deep(.el-input__wrapper.is-focus) {
   background: #fff;
-  box-shadow: 0 0 0 1.5px #0071e3 inset, 0 0 0 4px rgba(0, 113, 227, 0.12);
+  box-shadow: 0 0 0 1.5px #4f46e5 inset, 0 0 0 4px rgba(0, 113, 227, 0.12);
 }
 .login-card :deep(.el-input__inner) {
   height: 40px;
@@ -262,8 +262,8 @@ async function handleLogin() {
   height: 46px;
   border: none;
   border-radius: 12px;
-  background: linear-gradient(135deg, #0a84ff 0%, #0071e3 55%, #5856d6 100%);
-  box-shadow: 0 14px 28px -14px rgba(10, 132, 255, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  background: linear-gradient(135deg, #6366f1 0%, #4f46e5 55%, #7c3aed 100%);
+  box-shadow: 0 14px 28px -14px rgba(99, 102, 241, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.22);
   font-size: 15px;
   font-weight: 600;
   letter-spacing: 0.18em;
@@ -272,9 +272,9 @@ async function handleLogin() {
 }
 .login-card :deep(.login-button:hover),
 .login-card :deep(.login-button:focus) {
-  background: linear-gradient(135deg, #1a8dff 0%, #0a7bf0 55%, #645ff0 100%);
+  background: linear-gradient(135deg, #818cf8 0%, #5b54ea 55%, #8b5cf6 100%);
   transform: translateY(-1px);
-  box-shadow: 0 18px 32px -14px rgba(10, 132, 255, 1), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  box-shadow: 0 18px 32px -14px rgba(99, 102, 241, 1), inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
 .login-card :deep(.login-button:active) {
   transform: translateY(0);
@@ -317,7 +317,7 @@ async function handleLogin() {
 /* 暗色模式 */
 [data-theme='dark'] .login-page {
   background:
-    radial-gradient(900px 560px at 8% 0%, rgba(79, 141, 255, 0.2), transparent 62%),
+    radial-gradient(900px 560px at 8% 0%, rgba(99, 102, 241, 0.2), transparent 62%),
     radial-gradient(760px 520px at 100% 100%, rgba(129, 90, 255, 0.16), transparent 62%),
     linear-gradient(180deg, #0b0c12 0%, #08090e 100%);
 }
@@ -340,7 +340,7 @@ async function handleLogin() {
 }
 [data-theme='dark'] .login-card :deep(.el-input__wrapper.is-focus) {
   background: rgba(255, 255, 255, 0.08);
-  box-shadow: 0 0 0 1.5px #4da3ff inset, 0 0 0 4px rgba(77, 163, 255, 0.16);
+  box-shadow: 0 0 0 1.5px #818cf8 inset, 0 0 0 4px rgba(129, 140, 248, 0.16);
 }
 [data-theme='dark'] .login-card :deep(.el-input__inner) { color: #f5f5f7; }
 [data-theme='dark'] .field-icon { color: #8e93a8; }
