@@ -8,16 +8,26 @@
     </div>
 
     <el-card class="form-section" shadow="never" v-loading="loading">
-      <template #header><span class="section-title">账号资料</span></template>
+      <template #header>
+        <div class="section-head">
+          <span class="section-title">账号资料</span>
+          <span class="section-hint">用于后台右上角及前台展示</span>
+        </div>
+      </template>
       <el-form :model="profile" label-width="90px" class="settings-form" @submit.prevent>
         <el-form-item label="用户名">
           <el-input :model-value="profile.username" disabled />
         </el-form-item>
         <el-form-item label="昵称">
-          <el-input v-model="profile.nickname" maxlength="50" placeholder="显示名称" />
+          <el-input v-model="profile.nickname" maxlength="50" placeholder="显示名称" @keyup.enter="saveProfile" />
         </el-form-item>
         <el-form-item label="头像地址">
-          <el-input v-model="profile.avatar" maxlength="255" placeholder="可留空，使用站点默认头像" />
+          <div class="avatar-row">
+            <el-avatar :size="40" :src="profile.avatar || undefined" class="avatar-preview">
+              <el-icon><UserFilled /></el-icon>
+            </el-avatar>
+            <el-input v-model="profile.avatar" maxlength="255" placeholder="可留空，使用站点默认头像" clearable />
+          </div>
         </el-form-item>
         <el-form-item label="个人简介">
           <el-input v-model="profile.bio" type="textarea" :rows="3" maxlength="500" show-word-limit />
@@ -29,16 +39,33 @@
     </el-card>
 
     <el-card class="form-section" shadow="never">
-      <template #header><span class="section-title">修改密码</span></template>
+      <template #header>
+        <div class="section-head">
+          <span class="section-title">修改密码</span>
+          <span class="section-hint">修改成功后当前登录状态保持有效</span>
+        </div>
+      </template>
       <el-form :model="passwordForm" label-width="90px" class="settings-form" @submit.prevent>
         <el-form-item label="原密码">
           <el-input v-model="passwordForm.oldPassword" type="password" show-password autocomplete="current-password" placeholder="输入当前密码" />
         </el-form-item>
         <el-form-item label="新密码">
-          <el-input v-model="passwordForm.newPassword" type="password" show-password autocomplete="new-password" placeholder="至少 8 位" maxlength="64" />
+          <el-input v-model="passwordForm.newPassword" type="password" show-password autocomplete="new-password" placeholder="至少 8 位，建议混合大小写与数字" maxlength="64" />
+          <div v-if="passwordForm.newPassword" class="pwd-meter" :data-tone="strength.tone" aria-live="polite">
+            <span v-for="n in 4" :key="n" class="pwd-meter-bar" :class="{ 'is-on': n <= strength.score }" />
+            <span class="pwd-meter-label">{{ strength.label }}</span>
+          </div>
         </el-form-item>
         <el-form-item label="确认新密码">
-          <el-input v-model="passwordForm.confirmPassword" type="password" show-password autocomplete="new-password" placeholder="再次输入新密码" />
+          <el-input
+            v-model="passwordForm.confirmPassword"
+            type="password"
+            show-password
+            autocomplete="new-password"
+            placeholder="再次输入新密码"
+            @keyup.enter="savePassword"
+          />
+          <p v-if="confirmMismatch" class="field-error">两次输入的新密码不一致</p>
         </el-form-item>
         <el-form-item>
           <el-button type="primary" :loading="savingPassword" @click="savePassword">修改密码</el-button>
@@ -49,9 +76,10 @@
 </template>
 
 <script setup>
-import { reactive, ref, onMounted } from 'vue'
-import { ElMessage } from 'element-plus'
+import { reactive, ref, computed, onMounted } from 'vue'
+import { UserFilled } from '@element-plus/icons-vue'
 import { getProfile, updateProfile, changePassword } from '../../api/auth'
+import { toast } from '../../composables/useToast'
 
 const loading = ref(false)
 const savingProfile = ref(false)
@@ -60,12 +88,32 @@ const savingPassword = ref(false)
 const profile = reactive({ username: '', nickname: '', avatar: '', bio: '' })
 const passwordForm = reactive({ oldPassword: '', newPassword: '', confirmPassword: '' })
 
+const confirmMismatch = computed(
+  () => passwordForm.confirmPassword.length > 0 && passwordForm.newPassword !== passwordForm.confirmPassword
+)
+
+/** 简易密码强度：长度 + 字符种类，4 格对应弱/一般/较强/强 */
+const strength = computed(() => {
+  const pwd = passwordForm.newPassword
+  if (!pwd) return { score: 0, label: '', tone: 'none' }
+  let score = 0
+  if (pwd.length >= 8) score += 1
+  if (pwd.length >= 12) score += 1
+  const kinds = [/[a-z]/, /[A-Z]/, /\d/, /[^A-Za-z0-9]/].filter((re) => re.test(pwd)).length
+  if (kinds >= 2) score += 1
+  if (kinds >= 3) score += 1
+  score = Math.max(1, Math.min(4, score))
+  const labels = { 1: '弱', 2: '一般', 3: '较强', 4: '强' }
+  const tones = { 1: 'weak', 2: 'fair', 3: 'good', 4: 'strong' }
+  return { score, label: labels[score], tone: tones[score] }
+})
+
 async function loadProfile() {
   loading.value = true
   try {
     const res = await getProfile()
     if (res.code === 200 && res.data) {
-      Object.assign(profile, res.data)
+      Object.assign(profile, { nickname: '', avatar: '', bio: '', ...res.data })
     }
   } catch { /* 请求拦截器已提示 */ } finally {
     loading.value = false
@@ -76,27 +124,27 @@ async function saveProfile() {
   savingProfile.value = true
   try {
     const res = await updateProfile({
-      nickname: profile.nickname,
-      avatar: profile.avatar,
+      nickname: profile.nickname.trim(),
+      avatar: profile.avatar.trim(),
       bio: profile.bio
     })
-    if (res.code === 200) ElMessage.success('资料已保存')
-  } finally {
+    if (res.code === 200) toast.success('资料已保存')
+  } catch { /* 拦截器已提示 */ } finally {
     savingProfile.value = false
   }
 }
 
 async function savePassword() {
   if (!passwordForm.oldPassword || !passwordForm.newPassword) {
-    ElMessage.warning('请填写原密码和新密码')
+    toast.warning('请填写原密码和新密码')
     return
   }
   if (passwordForm.newPassword.length < 8) {
-    ElMessage.warning('新密码至少需要 8 位')
+    toast.warning('新密码至少需要 8 位')
     return
   }
   if (passwordForm.newPassword !== passwordForm.confirmPassword) {
-    ElMessage.warning('两次输入的新密码不一致')
+    toast.warning('两次输入的新密码不一致')
     return
   }
   savingPassword.value = true
@@ -106,12 +154,12 @@ async function savePassword() {
       newPassword: passwordForm.newPassword
     })
     if (res.code === 200) {
-      ElMessage.success('密码已修改')
+      toast.success('密码已修改', { description: '下次登录请使用新密码' })
       passwordForm.oldPassword = ''
       passwordForm.newPassword = ''
       passwordForm.confirmPassword = ''
     }
-  } finally {
+  } catch { /* 原密码错误等由拦截器提示 */ } finally {
     savingPassword.value = false
   }
 }
@@ -122,5 +170,24 @@ onMounted(loadProfile)
 <style scoped>
 .profile-page { max-width: 760px; margin: 0 auto; }
 .form-section { margin-bottom: 18px; border-radius: 16px; }
+.section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .section-title { font-weight: 600; font-size: 14px; color: var(--color-text-primary); }
+.section-hint { font-size: 12px; color: var(--color-text-tertiary, #86868b); }
+.avatar-row { display: flex; align-items: center; gap: 10px; width: 100%; }
+.avatar-preview { flex-shrink: 0; background: var(--admin-hover, rgba(0, 0, 0, 0.05)); color: var(--color-text-tertiary, #86868b); }
+.pwd-meter { display: flex; align-items: center; gap: 4px; width: 100%; margin-top: 6px; }
+.pwd-meter-bar {
+  height: 4px;
+  flex: 1;
+  max-width: 62px;
+  border-radius: 99px;
+  background: var(--admin-border, rgba(0, 0, 0, 0.1));
+  transition: background-color 0.2s ease;
+}
+.pwd-meter-label { margin-left: 4px; font-size: 11.5px; color: var(--color-text-tertiary, #86868b); }
+.pwd-meter[data-tone='weak'] .pwd-meter-bar.is-on { background: #ff453a; }
+.pwd-meter[data-tone='fair'] .pwd-meter-bar.is-on { background: #ff9f0a; }
+.pwd-meter[data-tone='good'] .pwd-meter-bar.is-on { background: #30d158; }
+.pwd-meter[data-tone='strong'] .pwd-meter-bar.is-on { background: #0a84ff; }
+.field-error { margin: 4px 0 0; font-size: 12px; color: #ff453a; }
 </style>
