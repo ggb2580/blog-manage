@@ -3,7 +3,7 @@
     <span class="login-orb login-orb--a" aria-hidden="true"></span>
     <span class="login-orb login-orb--b" aria-hidden="true"></span>
 
-    <div class="login-card">
+    <div class="login-card" :class="{ 'is-shake': shaking }">
       <div class="login-brand">
         <div class="brand-mark">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -33,7 +33,17 @@
           </el-input>
         </el-form-item>
         <el-form-item prop="password">
-          <el-input v-model="form.password" type="password" placeholder="密码" size="large" show-password autocomplete="current-password">
+          <el-input
+            v-model="form.password"
+            type="password"
+            placeholder="密码"
+            size="large"
+            show-password
+            autocomplete="current-password"
+            @keydown="trackCapsLock"
+            @keyup="trackCapsLock"
+            @blur="capsLock = false"
+          >
             <template #prefix>
               <svg class="field-icon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                 <rect x="4" y="11" width="16" height="10" rx="2.5" />
@@ -42,6 +52,12 @@
             </template>
           </el-input>
         </el-form-item>
+        <transition name="login-hint">
+          <p v-if="capsLock" class="caps-hint" role="status">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 10 6-6 6 6" /><path d="M8 10v8h8v-8" /><path d="M8 21h8" /></svg>
+            大写锁定已开启，密码输入可能不生效
+          </p>
+        </transition>
         <el-form-item class="login-submit-item">
           <el-button class="login-button" type="primary" size="large" :loading="loading" @click="handleLogin">登录</el-button>
         </el-form-item>
@@ -63,6 +79,8 @@ const router = useRouter()
 const authStore = useAuthStore()
 const formRef = ref(null)
 const loading = ref(false)
+const capsLock = ref(false)
+const shaking = ref(false)
 
 const form = reactive({ username: '', password: '' })
 const rules = {
@@ -70,18 +88,37 @@ const rules = {
   password: [{ required: true, message: '请输入密码', trigger: 'blur' }]
 }
 
+function trackCapsLock(e) {
+  if (typeof e.getModifierState === 'function') {
+    capsLock.value = e.getModifierState('CapsLock')
+  }
+}
+
+function triggerShake() {
+  shaking.value = true
+  setTimeout(() => { shaking.value = false }, 420)
+}
+
 async function handleLogin() {
-  await formRef.value?.validate()
+  try {
+    await formRef.value?.validate()
+  } catch {
+    return
+  }
+  if (loading.value) return
   loading.value = true
   try {
-    const res = await authStore.login(form.username, form.password)
+    const res = await authStore.login(form.username.trim(), form.password)
     if (res.code === 200) {
+      toast.success('登录成功', { description: '正在进入管理后台…' })
       router.push(ADMIN_ROOT)
     } else {
-      toast.error(res.message || '登录失败')
+      triggerShake()
+      toast.error(res.message || '用户名或密码错误')
     }
   } catch (e) {
     // 网络异常/服务未启动时拦截器已统一提示，这里不重复弹窗
+    triggerShake()
   } finally {
     loading.value = false
   }
@@ -242,6 +279,31 @@ async function handleLogin() {
 .login-card :deep(.login-button:active) {
   transform: translateY(0);
   filter: brightness(0.96);
+}
+
+.caps-hint {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: -10px 0 12px 2px;
+  font-size: 12px;
+  color: #c27c0e;
+}
+[data-theme='dark'] .caps-hint { color: #ffb340; }
+.login-hint-enter-active,
+.login-hint-leave-active { transition: opacity 0.18s ease, transform 0.18s ease; }
+.login-hint-enter-from,
+.login-hint-leave-to { opacity: 0; transform: translateY(-4px); }
+
+.login-card.is-shake { animation: login-shake 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97); }
+@keyframes login-shake {
+  10%, 90% { transform: translateX(-2px); }
+  20%, 80% { transform: translateX(4px); }
+  30%, 50%, 70% { transform: translateX(-6px); }
+  40%, 60% { transform: translateX(6px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .login-card.is-shake { animation: none; }
 }
 
 .login-foot {
