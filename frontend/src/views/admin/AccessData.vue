@@ -371,7 +371,7 @@ onMounted(async () => {
   box-shadow: var(--admin-shadow);
 }
 .filter-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.filter-keyword { width: 220px; }
+.filter-keyword { width: 252px; }
 .filter-hint { font-size: 12px; color: var(--color-text-tertiary); }
 .section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(168px, 1fr)); gap: 12px; margin-bottom: 16px; }
