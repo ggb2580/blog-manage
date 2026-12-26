@@ -1,6 +1,7 @@
 <template>
   <el-container class="admin-layout">
-    <el-aside class="admin-aside" width="232px">
+    <div v-if="mobileNavOpen" class="admin-nav-mask" @click="mobileNavOpen = false" />
+    <el-aside class="admin-aside" :class="{ 'is-mobile-open': mobileNavOpen }" width="232px">
       <div class="admin-brand">
         <div class="brand-mark">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -13,6 +14,9 @@
           <span class="brand-name">博客管理</span>
           <span class="brand-sub">Blog Studio</span>
         </div>
+        <button class="drawer-close" type="button" aria-label="关闭菜单" @click="mobileNavOpen = false">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+        </button>
       </div>
 
       <div class="admin-nav">
@@ -89,6 +93,9 @@
     <el-container class="admin-body">
       <el-header class="admin-header">
         <div class="header-left">
+          <button class="icon-btn nav-toggle" type="button" aria-label="打开菜单" @click="mobileNavOpen = true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+          </button>
           <span class="crumb-root">管理后台</span>
           <span class="crumb-sep">/</span>
           <span class="crumb-current">{{ route.meta.title || '仪表盘' }}</span>
@@ -123,7 +130,7 @@
 
 <script setup>
 import { useRoute, useRouter } from 'vue-router'
-import { onMounted, onBeforeUnmount, computed, ref } from 'vue'
+import { onMounted, onBeforeUnmount, computed, ref, watch } from 'vue'
 import { useAuthStore } from '../../stores/auth'
 import { useDarkMode } from '../../composables/useDarkMode'
 import { preloadPathComponents, preloadAdminRoutes } from '../../router/preload'
@@ -141,6 +148,8 @@ const username = computed(() => authStore.user?.username || 'admin')
 const userInitial = computed(() => (username.value || 'A').slice(0, 1).toUpperCase())
 
 const paletteOpen = ref(false)
+const mobileNavOpen = ref(false)
+watch(() => route.fullPath, () => { mobileNavOpen.value = false })
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent || '')
 const shortcutLabel = isMac ? '⌘K' : 'Ctrl K'
 
@@ -302,6 +311,10 @@ function handleLogout() {
   overflow-y: auto;
   padding: 0 10px 12px;
 }
+
+.nav-toggle { display: none; }
+.drawer-close { display: none; }
+.admin-nav-mask { display: none; }
 
 .nav-caption {
   padding: 6px 10px 6px;
@@ -542,6 +555,47 @@ function handleLogout() {
 }
 
 @media (max-width: 900px) {
+  .admin-aside {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    z-index: 60;
+    width: 252px !important;
+    transform: translateX(-102%);
+    transition: transform 0.26s cubic-bezier(0.22, 0.85, 0.25, 1);
+    box-shadow: 12px 0 40px rgba(0, 0, 0, 0.18);
+    background: var(--admin-surface);
+  }
+  .admin-aside.is-mobile-open {
+    transform: translateX(0);
+  }
+  .admin-nav-mask {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 55;
+    background: rgba(0, 0, 0, 0.38);
+    backdrop-filter: blur(2px);
+  }
+  .nav-toggle {
+    display: inline-flex;
+    margin-right: 4px;
+  }
+  .drawer-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-left: auto;
+    width: 30px;
+    height: 30px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--color-text-secondary);
+    cursor: pointer;
+  }
+  .drawer-close:hover { background: var(--admin-hover); }
   .admin-header {
     padding: 0 16px;
   }
