@@ -57,8 +57,8 @@
             <th
               v-for="col in visibleColumns"
               :key="col.key"
-              class="at-th"
-              :class="[col.align ? 'is-' + col.align : '', { 'is-sortable': col.sortable, 'is-sorted': sort?.key === col.key }]"
+class="at-th"
+              :class="[col.align ? 'is-' + col.align : '', { 'is-sortable': col.sortable, 'is-sorted': sort?.key === col.key, 'at-th--sticky': col.sticky }]"
               :style="colStyle(col)"
               @click="col.sortable && toggleSort(col)"
             >
@@ -99,7 +99,7 @@
               v-for="col in visibleColumns"
               :key="col.key"
               class="at-td"
-              :class="col.align ? 'is-' + col.align : ''"
+              :class="[col.align ? 'is-' + col.align : '', { 'at-td--sticky': col.sticky }]"
               :style="colStyle(col)"
             >
               <slot :name="'cell-' + col.key" :row="row" :value="row[col.key]" :index="index">
@@ -371,6 +371,9 @@ defineExpose({ setDensity, toggleColumn, resetPrefs })
 .at-col-reset:hover { background: var(--admin-tint, rgba(0, 113, 227, 0.08)); }
 
 .at-scroll { overflow-x: auto; }
+.at-th--sticky, .at-td--sticky { position: sticky; right: 0; }
+.at-th--sticky { z-index: 2; background: var(--admin-surface, #fff); }
+.at-td--sticky { z-index: 1; background: var(--admin-surface, #fff); }
 .at-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; }
 .at-th {
   position: sticky;

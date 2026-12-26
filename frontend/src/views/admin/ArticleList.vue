@@ -104,21 +104,13 @@
           <div class="row-actions">
             <el-button size="small" @click="$router.push({ name: 'ArticleEdit', params: { id: row.id } })">编辑</el-button>
             <el-button size="small" @click="togglePin(row)">{{ row.isPinned ? '取消置顶' : '置顶' }}</el-button>
-            <el-button size="small" type="danger" @click="handleDelete(row)">删除</el-button>
+            <el-button size="small" type="danger" plain @click="handleDelete(row)">删除</el-button>
           </div>
         </template>
       </AdminTable>
     </div>
 
-    <div class="pagination-wrap">
-      <el-pagination
-        v-model:current-page="current"
-        :page-size="pageSize"
-        :total="total"
-        layout="prev, pager, next"
-        @current-change="loadArticles"
-      />
-    </div>
+    <AdminPagination v-model:page="current" v-model:size="pageSize" :total="total" :page-sizes="[10, 20, 50]" @change="loadArticles" />
   </div>
 </template>
 
@@ -133,17 +125,18 @@ import { useDelayedShow } from '../../composables/useDelayedShow'
 import { toast } from '../../composables/useToast'
 import MarkdownImport from '../../components/admin/MarkdownImport.vue'
 import AdminTable from '../../components/common/AdminTable.vue'
+import AdminPagination from '../../components/common/AdminPagination.vue'
 import { formatDateTime } from '../../utils/datetime'
 import { Upload, Plus, Download, Search } from '@element-plus/icons-vue'
 
 const columns = [
-  { key: 'title', label: '标题', minWidth: 250 },
-  { key: 'categoryName', label: '分类', width: 110 },
-  { key: 'viewCount', label: '阅读', width: 88, align: 'center', sortable: true },
-  { key: 'status', label: '状态', width: 96 },
-  { key: 'createdAt', label: '创建时间', width: 156, sortable: true },
-  { key: 'updatedAt', label: '更新时间', width: 156, sortable: true },
-  { key: 'actions', label: '操作', width: 230, hideable: false, align: 'right' }
+  { key: 'title', label: '标题', minWidth: 210 },
+  { key: 'categoryName', label: '分类', width: 88 },
+  { key: 'viewCount', label: '阅读', width: 68, align: 'center', sortable: true },
+  { key: 'status', label: '状态', width: 84 },
+  { key: 'createdAt', label: '创建时间', width: 142, sortable: true },
+  { key: 'updatedAt', label: '更新时间', width: 142, sortable: true },
+  { key: 'actions', label: '操作', width: 184, hideable: false, align: 'right', sticky: true }
 ]
 
 // 路由守卫/菜单悬停已预取首屏数据时用缓存首帧直接渲染
@@ -305,7 +298,8 @@ onMounted(async () => {
 .muted-cell { color: var(--color-text-tertiary); }
 .num-cell { font-variant-numeric: tabular-nums; font-weight: 500; }
 .time-cell { color: var(--color-text-secondary); font-size: 12.5px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.row-actions { display: flex; justify-content: flex-end; gap: 6px; }
+.row-actions { display: flex; justify-content: flex-end; gap: 4px; white-space: nowrap; }
+.row-actions .el-button + .el-button { margin-left: 0; }
 .table-card { padding: 14px 18px 10px; }
 @media (max-width: 640px) {
   .filter-keyword { width: 100%; }
