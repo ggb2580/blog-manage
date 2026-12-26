@@ -157,7 +157,7 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import { ElMessage } from 'element-plus'
+import { toast } from '../../composables/useToast'
 import request from '../../api/request'
 import { peekAdminAccess, getAdminAccessCached } from '../../api/adminData'
 import { useDelayedShow } from '../../composables/useDelayedShow'
@@ -206,9 +206,9 @@ async function exportVisitLogs() {
     a.click()
     a.remove()
     URL.revokeObjectURL(url)
-    ElMessage.success('访问明细已导出')
+    toast.success('访问明细已导出')
   } catch {
-    ElMessage.error('导出失败')
+    toast.error('导出失败')
   } finally {
     exporting.value = false
   }

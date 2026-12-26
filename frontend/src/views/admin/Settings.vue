@@ -352,7 +352,7 @@
 
 <script setup>
 import { ref, reactive, computed, onMounted } from 'vue'
-import { ElMessage } from 'element-plus'
+import { toast } from '../../composables/useToast'
 import { Plus, Delete } from '@element-plus/icons-vue'
 import { useSiteStore } from '../../stores/site'
 import { updateSiteSettings } from '../../api/settings'
@@ -505,7 +505,7 @@ const previewStyle = computed(() => {
 
 function beforeImageUpload(file) {
   if (file.size > MAX_IMAGE_SIZE) {
-    ElMessage.warning('图片不能超过 5MB')
+    toast.warning('图片不能超过 5MB')
     return false
   }
   return true
@@ -513,7 +513,7 @@ function beforeImageUpload(file) {
 
 function beforeAudioUpload(file) {
   if (file.size > MAX_AUDIO_SIZE) {
-    ElMessage.warning('音频文件不能超过 20MB')
+    toast.warning('音频文件不能超过 20MB')
     return false
   }
   return true
@@ -522,18 +522,18 @@ function beforeAudioUpload(file) {
 function handleUploadSuccess(res) {
   if (res.code === 200 && res.data?.url) {
     form.bgImage = res.data.url
-    ElMessage.success('图片上传成功')
+    toast.success('图片上传成功')
   } else {
-    ElMessage.error(res.message || '上传失败')
+    toast.error(res.message || '上传失败')
   }
 }
 
 function handleAvatarSuccess(res) {
   if (res.code === 200 && res.data?.url) {
     form.siteAvatar = res.data.url
-    ElMessage.success('头像上传成功')
+    toast.success('头像上传成功')
   } else {
-    ElMessage.error(res.message || '上传失败')
+    toast.error(res.message || '上传失败')
   }
 }
 
@@ -542,9 +542,9 @@ function handleCoverSuccess(res, idx) {
   if (!song) return
   if (res.code === 200 && res.data?.url) {
     song.cover = res.data.url
-    ElMessage.success('封面上传成功')
+    toast.success('封面上传成功')
   } else {
-    ElMessage.error(res.message || '上传失败')
+    toast.error(res.message || '上传失败')
   }
 }
 
@@ -556,34 +556,34 @@ function handleAudioSuccess(res, idx, file) {
     if (!song.title && file?.name) {
       song.title = file.name.replace(/\.[^.]+$/, '')
     }
-    ElMessage.success('音频上传成功')
+    toast.success('音频上传成功')
   } else {
-    ElMessage.error(res.message || '上传失败')
+    toast.error(res.message || '上传失败')
   }
 }
 
 function handleUploadError() {
-  ElMessage.error('上传失败，请检查文件格式或大小')
+  toast.error('上传失败，请检查文件格式或大小')
 }
 
 function handleAudioError() {
-  ElMessage.error('音频上传失败，请检查文件格式或大小')
+  toast.error('音频上传失败，请检查文件格式或大小')
 }
 
 async function handleSave() {
   const greetings = normalizeGreetings(form.greetings)
   const emptyGreeting = form.greetings.findIndex(item => !String(item.text || '').trim())
   if (emptyGreeting !== -1) {
-    ElMessage.warning(`第 ${emptyGreeting + 1} 个时段的问候语内容不能为空`)
+    toast.warning(`第 ${emptyGreeting + 1} 个时段的问候语内容不能为空`)
     return
   }
   const times = form.greetings.map(item => item.time)
   if (new Set(times).size !== times.length) {
-    ElMessage.warning('存在开始时间相同的时段，请调整后再保存')
+    toast.warning('存在开始时间相同的时段，请调整后再保存')
     return
   }
   if (!greetings.length) {
-    ElMessage.warning('请至少配置一条有效的问候语')
+    toast.warning('请至少配置一条有效的问候语')
     return
   }
   saving.value = true
@@ -635,13 +635,13 @@ async function handleSave() {
     }
     const res = await updateSiteSettings(settings)
     if (res.code === 200) {
-      ElMessage.success('设置已保存')
+      toast.success('设置已保存')
       await siteStore.fetchSettings()
     } else {
-      ElMessage.error(res.message || '保存失败')
+      toast.error(res.message || '保存失败')
     }
   } catch (e) {
-    ElMessage.error('保存失败: ' + (e.message || '未知错误'))
+    toast.error('保存失败: ' + (e.message || '未知错误'))
   } finally {
     saving.value = false
   }

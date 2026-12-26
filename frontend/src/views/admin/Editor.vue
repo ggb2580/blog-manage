@@ -121,7 +121,8 @@
 
 <script setup>
 import { ref, reactive, computed, onMounted } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessageBox } from 'element-plus'
+import { toast } from '../../composables/useToast'
 import { useRoute, useRouter } from 'vue-router'
 import { marked } from 'marked'
 import { createArticle, updateArticle } from '../../api/article'
@@ -186,11 +187,11 @@ const renderedContent = computed(() => {
 function beforeUpload(file) {
   const validTypes = ['image/png', 'image/jpg', 'image/jpeg', 'image/gif', 'image/webp']
   if (!validTypes.includes(file.type)) {
-    ElMessage.error('不支持的图片格式')
+    toast.error('不支持的图片格式')
     return false
   }
   if (file.size > 10 * 1024 * 1024) {
-    ElMessage.error('图片大小不能超过 10MB')
+    toast.error('图片大小不能超过 10MB')
     return false
   }
   return true
@@ -206,17 +207,17 @@ async function uploadImage(options) {
     if (res.code === 200) {
       const imgMarkdown = `![${res.data.fileName}](${res.data.url})\n`
       form.contentMd += imgMarkdown
-      ElMessage.success('图片已插入')
+      toast.success('图片已插入')
     }
   } catch {
-    ElMessage.error('图片上传失败')
+    toast.error('图片上传失败')
   }
 }
 
 async function save(status) {
   form.status = status
   if (status === 'scheduled' && !form.publishAt) {
-    ElMessage.warning('请先选择定时发布时间')
+    toast.warning('请先选择定时发布时间')
     return
   }
   await formRef.value?.validate()
@@ -224,10 +225,10 @@ async function save(status) {
   try {
     if (isEdit.value) {
       await updateArticle(route.params.id, { ...form })
-      ElMessage.success('已更新')
+      toast.success('已更新')
     } else {
       await createArticle({ ...form })
-      ElMessage.success('已创建')
+      toast.success('已创建')
     }
     autoSave.clearStorage()
     router.push({ name: 'ArticleList' })
@@ -260,7 +261,7 @@ async function restoreRevision(rev) {
   if (res.code === 200) {
     applyArticle(res.data)
     revisionVisible.value = false
-    ElMessage.success('已回滚，记得保存或发布')
+    toast.success('已回滚，记得保存或发布')
   }
 }
 
