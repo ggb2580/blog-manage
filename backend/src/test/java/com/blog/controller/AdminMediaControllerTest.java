@@ -3,11 +3,14 @@ package com.blog.controller;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.blog.common.Result;
+import com.blog.dto.IdListRequest;
 import com.blog.entity.MediaAsset;
 import com.blog.mapper.MediaAssetMapper;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import org.apache.ibatis.builder.MapperBuilderAssistant;
+import java.util.Arrays;
+import java.util.List;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -40,6 +43,36 @@ class AdminMediaControllerTest {
 
         assertEquals(200, result.getCode());
         verify(mediaAssetMapper).selectPage(any(Page.class), any());
+    }
+
+    @Test
+    void batchDeleteRejectsEmptyAndOversizedRequests() {
+        AdminMediaController controller = new AdminMediaController(mediaAssetMapper);
+        IdListRequest empty = new IdListRequest();
+        assertEquals(400, controller.batchDelete(empty).getCode());
+        IdListRequest tooMany = new IdListRequest();
+        tooMany.setIds(java.util.stream.LongStream.rangeClosed(1, 101).boxed().toList());
+        assertEquals(400, controller.batchDelete(tooMany).getCode());
+        verifyNoInteractions(mediaAssetMapper);
+    }
+
+    @Test
+    void batchDeleteSkipsMissingAssetsAndCountsDeleted() {
+        MediaAsset first = new MediaAsset();
+        first.setId(1L);
+        first.setUrl("/not-a-local-url");
+        when(mediaAssetMapper.selectById(1L)).thenReturn(first);
+        when(mediaAssetMapper.selectById(2L)).thenReturn(null);
+        AdminMediaController controller = new AdminMediaController(mediaAssetMapper);
+        IdListRequest req = new IdListRequest();
+        req.setIds(Arrays.asList(1L, 2L, 1L));
+
+        Result<Integer> result = controller.batchDelete(req);
+
+        assertEquals(200, result.getCode());
+        assertEquals(1, result.getData());
+        verify(mediaAssetMapper, times(1)).deleteById(1L);
+        verify(mediaAssetMapper, never()).deleteById(2L);
     }
 
     @Test

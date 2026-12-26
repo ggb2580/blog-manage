@@ -3,6 +3,7 @@ package com.blog.controller;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.blog.common.Result;
+import com.blog.dto.IdListRequest;
 import com.blog.entity.MediaAsset;
 import com.blog.mapper.MediaAssetMapper;
 import lombok.RequiredArgsConstructor;
@@ -85,6 +86,24 @@ public class AdminMediaController {
                         .like(kw != null && !kw.isEmpty(), MediaAsset::getFileName, kw)
                         .orderByDesc(MediaAsset::getCreatedAt)
         ));
+    }
+
+    /** 批量删除素材：限制单次数量，逐个清理磁盘文件与数据库记录，返回实际删除数量 */
+    @PostMapping("/batch-delete")
+    public Result<Integer> batchDelete(@RequestBody IdListRequest request) {
+        List<Long> ids = request == null ? null : request.getIds();
+        if (ids == null || ids.isEmpty()) return Result.error(400, "请选择要删除的素材");
+        if (ids.size() > 100) return Result.error(400, "单次最多删除 100 个素材");
+        int deleted = 0;
+        for (Long id : new java.util.LinkedHashSet<>(ids)) {
+            if (id == null) continue;
+            MediaAsset asset = mediaAssetMapper.selectById(id);
+            if (asset == null) continue;
+            deleteLocalFile(asset);
+            mediaAssetMapper.deleteById(id);
+            deleted++;
+        }
+        return Result.success(deleted);
     }
 
     @DeleteMapping("/{id}")
