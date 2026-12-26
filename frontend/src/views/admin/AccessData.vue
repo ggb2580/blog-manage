@@ -5,7 +5,10 @@
         <h2 class="page-title">访问数据</h2>
         <p class="page-sub">站点访问量、登录记录与访问明细</p>
       </div>
-      <el-button size="small" :loading="exporting" @click="exportVisitLogs">导出访问明细 CSV</el-button>
+      <div class="head-actions">
+        <el-button size="small" :loading="exporting" @click="exportVisitLogs">导出访问明细 CSV</el-button>
+        <el-button size="small" :loading="exportingLogin" @click="exportLoginLogs">导出登录记录 CSV</el-button>
+      </div>
     </div>
 
     <div class="filter-bar admin-card">
@@ -15,7 +18,7 @@
           v-model="visitKeyword"
           size="small"
           clearable
-          placeholder="搜索页面 / IP / 来源"
+          placeholder="搜索页面 / IP / 用户名 / 来源"
           class="filter-keyword"
           @keyup.enter="onFilterChange"
           @clear="onFilterChange"
@@ -106,45 +109,58 @@
       <!-- Login logs -->
       <el-card class="section-card">
         <template #header><span class="section-title">登录记录</span></template>
-        <el-table :data="loginLogs" stripe v-loading="showLoginLoading" size="small" v-if="loginLogs.length">
-          <el-table-column prop="username" label="用户名" width="100" />
-          <el-table-column prop="ipAddress" label="IP 地址" width="140" />
-          <el-table-column label="结果" width="80">
-            <template #default="{ row }">
-              <el-tag :type="row.success ? 'success' : 'danger'" size="small">{{ row.success ? '成功' : '失败' }}</el-tag>
-            </template>
-          </el-table-column>
-          <el-table-column prop="failReason" label="失败原因" width="140" show-overflow-tooltip v-slot="{ row }">
-            <span v-if="row.failReason" style="color: var(--color-danger);">{{ row.failReason }}</span>
-            <span v-else style="color: var(--color-text-tertiary);">-</span>
-          </el-table-column>
-          <el-table-column prop="userAgent" label="User-Agent" min-width="200" show-overflow-tooltip />
-          <el-table-column prop="createdAt" label="时间" width="170">
-            <template #default="{ row }"><span class="col-nowrap">{{ formatDateTime(row.createdAt) }}</span></template>
-          </el-table-column>
-        </el-table>
-        <el-empty v-else description="暂无数据" />
+        <AdminTable
+          :columns="loginColumns"
+          :rows="loginLogs"
+          :loading="showLoginLoading"
+          :selectable="false"
+          storage-key="access.login"
+          row-key="id"
+          empty-text="暂无登录记录"
+        >
+          <template #cell-success="{ row }">
+            <el-tag :type="row.success ? 'success' : 'danger'" size="small">{{ row.success ? '成功' : '失败' }}</el-tag>
+          </template>
+          <template #cell-failReason="{ row }">
+            <span v-if="row.failReason" class="fail-reason">{{ row.failReason }}</span>
+            <span v-else class="muted">-</span>
+          </template>
+          <template #cell-userAgent="{ row }">
+            <span class="cell-ellipsis" :title="row.userAgent">{{ row.userAgent || '-' }}</span>
+          </template>
+          <template #cell-createdAt="{ row }">
+            <span class="col-nowrap">{{ formatDateTime(row.createdAt) }}</span>
+          </template>
+        </AdminTable>
         <AdminPagination v-model:page="loginPage" v-model:size="loginSize" :total="loginTotal" :page-sizes="[20, 50]" @change="loadLoginLogs" />
       </el-card>
 
       <!-- Visit logs -->
       <el-card class="section-card">
         <template #header><span class="section-title">访问记录</span></template>
-        <el-table :data="visitLogs" stripe v-loading="showVisitLoading" size="small" v-if="visitLogs.length">
-          <el-table-column prop="pageUrl" label="页面" min-width="200" show-overflow-tooltip />
-          <el-table-column label="文章 ID" width="80" align="center">
-            <template #default="{ row }">
-              <span v-if="row.articleId">{{ row.articleId }}</span>
-              <span v-else style="color: var(--color-text-tertiary);">-</span>
-            </template>
-          </el-table-column>
-          <el-table-column prop="ipAddress" label="IP 地址" width="140" />
-          <el-table-column prop="referer" label="来源" width="150" show-overflow-tooltip />
-          <el-table-column prop="createdAt" label="时间" width="170">
-            <template #default="{ row }"><span class="col-nowrap">{{ formatDateTime(row.createdAt) }}</span></template>
-          </el-table-column>
-        </el-table>
-        <el-empty v-else description="暂无数据" />
+        <AdminTable
+          :columns="visitColumns"
+          :rows="visitLogs"
+          :loading="showVisitLoading"
+          storage-key="access.visit"
+          row-key="id"
+          empty-text="暂无访问记录"
+        >
+          <template #cell-pageUrl="{ row }">
+            <span class="cell-ellipsis" :title="row.pageUrl">{{ row.pageUrl || '-' }}</span>
+          </template>
+          <template #cell-articleId="{ row }">
+            <span v-if="row.articleId">{{ row.articleId }}</span>
+            <span v-else class="muted">-</span>
+          </template>
+          <template #cell-referer="{ row }">
+            <span v-if="row.referer" class="cell-ellipsis" :title="row.referer">{{ row.referer }}</span>
+            <span v-else class="muted">-</span>
+          </template>
+          <template #cell-createdAt="{ row }">
+            <span class="col-nowrap">{{ formatDateTime(row.createdAt) }}</span>
+          </template>
+        </AdminTable>
         <AdminPagination v-model:page="visitPage" v-model:size="visitSize" :total="visitTotal" :page-sizes="[20, 50]" @change="loadVisitLogs" />
       </el-card>
     </template>
@@ -162,6 +178,23 @@ import { formatDateTime } from '../../utils/datetime'
 import DateRangePicker from '../../components/common/DateRangePicker.vue'
 import NumberFlow from '../../components/common/NumberFlow.vue'
 import AdminPagination from '../../components/common/AdminPagination.vue'
+import AdminTable from '../../components/common/AdminTable.vue'
+
+const loginColumns = [
+  { key: 'username', label: '用户名', width: 110 },
+  { key: 'ipAddress', label: 'IP 地址', width: 138 },
+  { key: 'success', label: '结果', width: 78, align: 'center' },
+  { key: 'failReason', label: '失败原因', width: 148 },
+  { key: 'userAgent', label: 'User-Agent', minWidth: 220 },
+  { key: 'createdAt', label: '时间', width: 168 }
+]
+const visitColumns = [
+  { key: 'pageUrl', label: '页面', minWidth: 220 },
+  { key: 'articleId', label: '文章 ID', width: 84, align: 'center' },
+  { key: 'ipAddress', label: 'IP 地址', width: 138 },
+  { key: 'referer', label: '来源', width: 170 },
+  { key: 'createdAt', label: '时间', width: 168 }
+]
 
 // 路由守卫/菜单悬停已预取访问数据时用缓存首帧直接渲染
 const cachedStats = peekAdminAccess('stats')
@@ -171,6 +204,7 @@ const cachedVisit = peekAdminAccess('visit-logs', { page: 1, size: 20 })
 const ready = ref(!!(cachedStats && cachedLogin && cachedVisit))
 const loading = ref(!ready.value)
 const exporting = ref(false)
+const exportingLogin = ref(false)
 const showLoading = useDelayedShow(computed(() => loading.value))
 
 const dateRange = ref({ start: '', end: '' })
@@ -208,6 +242,26 @@ async function exportVisitLogs() {
     toast.error('导出失败')
   } finally {
     exporting.value = false
+  }
+}
+async function exportLoginLogs() {
+  exportingLogin.value = true
+  try {
+    const params = { ...dateParams(), keyword: visitKeyword.value.trim() || undefined }
+    const blob = await request.get('/api/admin/access/login-logs/export', { responseType: 'blob', params })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = 'login-logs.csv'
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    URL.revokeObjectURL(url)
+    toast.success('登录记录已导出')
+  } catch {
+    toast.error('导出失败')
+  } finally {
+    exportingLogin.value = false
   }
 }
 const stats = ref(cachedStats || {})
@@ -249,7 +303,7 @@ async function loadStats() {
 }
 
 async function loadLoginLogs() {
-  const params = { page: loginPage.value, size: loginSize.value, ...dateParams() }
+  const params = { page: loginPage.value, size: loginSize.value, ...dateParams(), keyword: visitKeyword.value.trim() || undefined }
   const hit = peekAdminAccess('login-logs', params)
   if (hit) {
     loginLogs.value = hit.records || []
@@ -297,6 +351,8 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+.head-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.head-actions .el-button + .el-button { margin-left: 0; }
 .filter-bar {
   display: flex;
   align-items: center;
@@ -363,5 +419,9 @@ onMounted(async () => {
 }
 .trend-day { font-size: 11px; color: var(--color-text-tertiary); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .analytics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.fail-reason { color: var(--color-danger); }
+.muted { color: var(--color-text-tertiary); }
+.cell-ellipsis { display: inline-block; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+.col-nowrap { white-space: nowrap; font-variant-numeric: tabular-nums; }
 @media (max-width: 900px) { .analytics-grid { grid-template-columns: 1fr; } }
 </style>
