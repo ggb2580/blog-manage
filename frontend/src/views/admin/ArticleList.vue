@@ -71,6 +71,7 @@
               <el-radio-button value="published">已发布</el-radio-button>
               <el-radio-button value="draft">草稿</el-radio-button>
               <el-radio-button value="private">私密</el-radio-button>
+              <el-radio-button value="scheduled">定时</el-radio-button>
             </el-radio-group>
             <el-button v-if="hasFilters" size="small" text @click="resetFilters">重置筛选</el-button>
           </div>
@@ -136,7 +137,7 @@ const columns = [
   { key: 'status', label: '状态', width: 84 },
   { key: 'createdAt', label: '创建时间', width: 142, sortable: true },
   { key: 'updatedAt', label: '更新时间', width: 142, sortable: true },
-  { key: 'actions', label: '操作', width: 184, hideable: false, align: 'right', sticky: true }
+  { key: 'actions', label: '操作', width: 198, hideable: false, align: 'right', sticky: true }
 ]
 
 // 路由守卫/菜单悬停已预取首屏数据时用缓存首帧直接渲染
