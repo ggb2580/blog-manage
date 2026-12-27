@@ -45,18 +45,22 @@
           <el-menu-item :index="adminPath('/comments')" @mouseenter="warm(adminPath('/comments'))" @focus="warm(adminPath('/comments'))">
             <el-icon><ChatLineSquare /></el-icon>
             <span>评论管理</span>
+            <span v-if="navBadges.comments" class="nav-badge">{{ navBadges.comments }}</span>
           </el-menu-item>
           <el-menu-item :index="adminPath('/guestbook')" @mouseenter="warm(adminPath('/guestbook'))" @focus="warm(adminPath('/guestbook'))">
             <el-icon><ChatDotSquare /></el-icon>
             <span>留言板</span>
+            <span v-if="navBadges.guestbook" class="nav-badge">{{ navBadges.guestbook }}</span>
           </el-menu-item>
           <el-menu-item :index="adminPath('/friend-links')" @mouseenter="warm(adminPath('/friend-links'))" @focus="warm(adminPath('/friend-links'))">
             <el-icon><Link /></el-icon>
             <span>友链管理</span>
+            <span v-if="navBadges.friendLinks" class="nav-badge">{{ navBadges.friendLinks }}</span>
           </el-menu-item>
           <el-menu-item :index="adminPath('/recycle-bin')" @mouseenter="warm(adminPath('/recycle-bin'))" @focus="warm(adminPath('/recycle-bin'))">
             <el-icon><Delete /></el-icon>
             <span>回收站</span>
+            <span v-if="navBadges.recycleBin" class="nav-badge nav-badge--muted">{{ navBadges.recycleBin }}</span>
           </el-menu-item>
           <div class="nav-caption nav-caption--inner">系统</div>
           <el-menu-item :index="adminPath('/access')" @mouseenter="warm(adminPath('/access'))" @focus="warm(adminPath('/access'))">
@@ -173,7 +177,7 @@ import { onMounted, onBeforeUnmount, computed, ref, watch } from 'vue'
 import { useAuthStore } from '../../stores/auth'
 import { useDarkMode } from '../../composables/useDarkMode'
 import { preloadPathComponents, preloadAdminRoutes } from '../../router/preload'
-import { prefetchAdminPathData } from '../../api/adminData'
+import { prefetchAdminPathData, getAdminDashboardCached } from '../../api/adminData'
 import { getAdminArticles } from '../../api/article'
 import { ADMIN_ROOT, LOGIN_PATH, adminPath, adminSubPath } from '../../router/adminPath'
 import CommandPalette from '../../components/admin/CommandPalette.vue'
@@ -190,7 +194,26 @@ const userInitial = computed(() => (username.value || 'A').slice(0, 1).toUpperCa
 
 const paletteOpen = ref(false)
 const mobileNavOpen = ref(false)
-watch(() => route.fullPath, () => { mobileNavOpen.value = false })
+const navBadges = ref({ comments: 0, guestbook: 0, friendLinks: 0, recycleBin: 0 })
+
+async function loadNavBadges() {
+  try {
+    const res = await getAdminDashboardCached()
+    if (res?.code === 200 && res.data) {
+      navBadges.value = {
+        comments: res.data.pendingComments || 0,
+        guestbook: res.data.pendingGuestbook || 0,
+        friendLinks: res.data.pendingFriendLinks || 0,
+        recycleBin: res.data.recycleBinCount || 0
+      }
+    }
+  } catch { /* 徽章加载失败不影响导航 */ }
+}
+
+watch(() => route.fullPath, () => {
+  mobileNavOpen.value = false
+  loadNavBadges()
+})
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent || '')
 const shortcutLabel = isMac ? '⌘K' : 'Ctrl K'
 
@@ -289,6 +312,7 @@ function warm(path) {
 onMounted(() => {
   document.documentElement.classList.add('admin-theme')
   preloadAdminRoutes(router)
+  loadNavBadges()
   window.addEventListener('keydown', onGlobalKeydown)
 })
 
@@ -429,6 +453,26 @@ function handleLogout() {
 
 .admin-aside :deep(.el-menu-item.is-active .el-icon) {
   color: var(--el-color-primary);
+}
+.nav-badge {
+  margin-left: auto;
+  min-width: 19px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--el-color-primary);
+  color: #ffffff;
+  font-size: 10.5px;
+  font-weight: 650;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.nav-badge--muted {
+  background: var(--admin-surface-3);
+  color: var(--color-text-secondary);
 }
 
 .admin-aside-foot {
