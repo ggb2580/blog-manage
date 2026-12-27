@@ -80,6 +80,30 @@
         </el-form-item>
       </el-form>
     </el-card>
+
+    <el-card class="form-section" shadow="never" v-loading="loadingLogins">
+      <template #header>
+        <div class="section-head">
+          <span class="section-title">最近登录</span>
+          <span class="section-hint">最近 5 次登录记录，如发现异常请及时修改密码</span>
+        </div>
+      </template>
+      <div v-if="recentLogins.length" class="login-list">
+        <div v-for="log in recentLogins" :key="log.id" class="login-row">
+          <span class="login-dot" :class="log.success ? 'is-success' : 'is-fail'" />
+          <div class="login-main">
+            <div class="login-line">
+              <span class="login-ip">{{ log.ipAddress || '未知 IP' }}</span>
+              <el-tag :type="log.success ? 'success' : 'danger'" size="small">{{ log.success ? '成功' : '失败' }}</el-tag>
+              <span v-if="log.failReason" class="login-reason">{{ log.failReason }}</span>
+            </div>
+            <div class="login-ua" :title="log.userAgent || ''">{{ log.userAgent || '-' }}</div>
+          </div>
+          <span class="login-time">{{ formatDateTime(log.createdAt, { seconds: false }) }}</span>
+        </div>
+      </div>
+      <el-empty v-else description="暂无登录记录" :image-size="60" />
+    </el-card>
   </div>
 </template>
 
@@ -89,6 +113,22 @@ import { UserFilled } from '@element-plus/icons-vue'
 import { getProfile, updateProfile, changePassword } from '../../api/auth'
 import { toast } from '../../composables/useToast'
 import request from '../../api/request'
+import { formatDateTime } from '../../utils/datetime'
+
+const recentLogins = ref([])
+const loadingLogins = ref(false)
+
+async function loadRecentLogins() {
+  loadingLogins.value = true
+  try {
+    const res = await request.get('/api/admin/access/login-logs', { params: { page: 1, size: 5 } })
+    if (res.code === 200) recentLogins.value = res.data?.records || []
+  } catch {
+    /* 登录记录加载失败不影响资料编辑 */
+  } finally {
+    loadingLogins.value = false
+  }
+}
 
 const uploadingAvatar = ref(false)
 
@@ -207,7 +247,10 @@ async function savePassword() {
   }
 }
 
-onMounted(loadProfile)
+onMounted(() => {
+  loadProfile()
+  loadRecentLogins()
+})
 </script>
 
 <style scoped>
@@ -235,4 +278,19 @@ onMounted(loadProfile)
 .pwd-meter[data-tone='good'] .pwd-meter-bar.is-on { background: #30d158; }
 .pwd-meter[data-tone='strong'] .pwd-meter-bar.is-on { background: #16a34a; }
 .field-error { margin: 4px 0 0; font-size: 12px; color: #ff453a; }
+.login-list { display: flex; flex-direction: column; }
+.login-row {
+  display: flex; align-items: center; gap: 12px; padding: 10px 0;
+  border-bottom: 1px solid var(--admin-border);
+}
+.login-row:last-child { border-bottom: none; }
+.login-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.login-dot.is-success { background: var(--el-color-success); }
+.login-dot.is-fail { background: var(--el-color-danger); }
+.login-main { flex: 1; min-width: 0; }
+.login-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.login-ip { font-family: var(--font-mono); font-size: 12.5px; font-weight: 550; color: var(--color-text-primary); }
+.login-reason { font-size: 12px; color: var(--color-text-tertiary); }
+.login-ua { margin-top: 3px; font-size: 11.5px; color: var(--color-text-tertiary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.login-time { font-size: 12px; color: var(--color-text-secondary); white-space: nowrap; font-variant-numeric: tabular-nums; }
 </style>
