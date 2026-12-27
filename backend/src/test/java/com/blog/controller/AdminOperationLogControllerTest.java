@@ -72,4 +72,31 @@ class AdminOperationLogControllerTest {
         assertTrue(body.contains("'=cmd|calc"));
         assertTrue(resp.getHeaders().getFirst(HttpHeaders.CONTENT_DISPOSITION).contains("operation-logs.csv"));
     }
+
+    @Test
+    void parseOnlyFailedRecognizesStatusFilters() {
+        assertNull(AdminOperationLogController.parseOnlyFailed(null));
+        assertNull(AdminOperationLogController.parseOnlyFailed(""));
+        assertNull(AdminOperationLogController.parseOnlyFailed("all"));
+        assertEquals(Boolean.TRUE, AdminOperationLogController.parseOnlyFailed("failed"));
+        assertEquals(Boolean.FALSE, AdminOperationLogController.parseOnlyFailed("success"));
+    }
+
+    @Test
+    void statusFilterUsesDedicatedCombinedQueryForListAndExport() {
+        OperationLog failed = new OperationLog();
+        failed.setStatus(401);
+        when(operationLogMapper.countCombinedLogsByStatus("admin", Boolean.TRUE)).thenReturn(1L);
+        when(operationLogMapper.selectCombinedLogsByStatus(0, 20, "admin", Boolean.TRUE)).thenReturn(List.of(failed));
+        when(operationLogMapper.selectCombinedLogsByStatus(0, 5000, "admin", Boolean.TRUE)).thenReturn(List.of(failed));
+
+        var page = controller.list(1, 20, " admin ", "failed").getData();
+        assertEquals(1L, page.getTotal());
+        assertEquals(401, page.getRecords().get(0).getStatus());
+        verify(operationLogMapper, never()).countCombinedLogs(anyString());
+        verify(operationLogMapper, never()).selectCombinedLogsFiltered(anyLong(), anyInt(), any());
+
+        var resp = controller.export("admin", "failed");
+        assertTrue(new String(resp.getBody(), java.nio.charset.StandardCharsets.UTF_8).contains("401"));
+    }
 }

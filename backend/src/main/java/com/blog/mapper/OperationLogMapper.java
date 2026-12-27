@@ -38,6 +38,25 @@ public interface OperationLogMapper extends BaseMapper<OperationLog> {
                                                   @Param("size") int size,
                                                   @Param("keyword") String keyword);
 
+    /** 支持关键词与成功/失败状态过滤的合并日志查询 */
+    @Select("<script>SELECT username, action, target, ip_address, status, created_at FROM ("
+            + "SELECT username, action, target, ip_address, status, created_at FROM operation_logs "
+            + "UNION ALL "
+            + "SELECT username, 'POST /api/auth/login' AS action, "
+            + "IF(success = 1, '登录成功', CONCAT('登录失败', IFNULL(CONCAT('：', fail_reason), ''))) AS target, "
+            + "ip_address, IF(success = 1, 200, 401) AS status, created_at FROM login_logs"
+            + ") t "
+            + "<where><if test=\"keyword != null and keyword != ''\">"
+            + "username LIKE CONCAT('%', #{keyword}, '%') OR action LIKE CONCAT('%', #{keyword}, '%') "
+            + "OR target LIKE CONCAT('%', #{keyword}, '%') OR ip_address LIKE CONCAT('%', #{keyword}, '%')"
+            + "</if><if test=\"onlyFailed != null and onlyFailed\">AND status &gt;= 400</if>"
+            + "<if test=\"onlyFailed != null and !onlyFailed\">AND status &lt; 400</if></where> "
+            + "ORDER BY created_at DESC LIMIT #{offset}, #{size}</script>")
+    List<OperationLog> selectCombinedLogsByStatus(@Param("offset") long offset,
+                                                 @Param("size") int size,
+                                                 @Param("keyword") String keyword,
+                                                 @Param("onlyFailed") Boolean onlyFailed);
+
     @Select("<script>SELECT COUNT(*) FROM ("
             + "SELECT username, action, target, ip_address, created_at FROM operation_logs "
             + "UNION ALL "
@@ -50,4 +69,19 @@ public interface OperationLogMapper extends BaseMapper<OperationLog> {
             + "OR target LIKE CONCAT('%', #{keyword}, '%') OR ip_address LIKE CONCAT('%', #{keyword}, '%')"
             + "</if></where></script>")
     long countCombinedLogs(@Param("keyword") String keyword);
+
+    @Select("<script>SELECT COUNT(*) FROM ("
+            + "SELECT username, action, target, ip_address, status, created_at FROM operation_logs "
+            + "UNION ALL "
+            + "SELECT username, 'POST /api/auth/login' AS action, "
+            + "IF(success = 1, '登录成功', CONCAT('登录失败', IFNULL(CONCAT('：', fail_reason), ''))) AS target, "
+            + "ip_address, IF(success = 1, 200, 401) AS status, created_at FROM login_logs"
+            + ") t "
+            + "<where><if test=\"keyword != null and keyword != ''\">"
+            + "username LIKE CONCAT('%', #{keyword}, '%') OR action LIKE CONCAT('%', #{keyword}, '%') "
+            + "OR target LIKE CONCAT('%', #{keyword}, '%') OR ip_address LIKE CONCAT('%', #{keyword}, '%')"
+            + "</if><if test=\"onlyFailed != null and onlyFailed\">AND status &gt;= 400</if>"
+            + "<if test=\"onlyFailed != null and !onlyFailed\">AND status &lt; 400</if></where></script>")
+    long countCombinedLogsByStatus(@Param("keyword") String keyword,
+                                   @Param("onlyFailed") Boolean onlyFailed);
 }
