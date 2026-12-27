@@ -65,10 +65,49 @@
         <template #cell-createdAt="{ row }">
           <span class="time-cell">{{ formatDateTime(row.createdAt) }}</span>
         </template>
+        <template #cell-actions="{ row }">
+          <el-button link type="primary" size="small" @click="openDetail(row)">详情</el-button>
+        </template>
       </AdminTable>
     </div>
 
     <AdminPagination v-model:page="page" v-model:size="size" :total="total" :page-sizes="[20, 50, 100]" @change="loadLogs" />
+
+    <el-dialog v-model="detailVisible" title="日志详情" width="540px" append-to-body>
+      <div v-if="detailRow" class="detail-grid">
+        <div class="detail-item">
+          <span class="detail-label">操作人</span>
+          <span class="detail-value">{{ detailRow.username || '匿名' }}</span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-label">时间</span>
+          <span class="detail-value">{{ formatDateTime(detailRow.createdAt) }}</span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-label">动作</span>
+          <span class="detail-value">{{ describeOperation(detailRow.action).label }}</span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-label">状态码</span>
+          <el-tag :type="detailRow.status < 400 ? 'success' : 'danger'" size="small">{{ detailRow.status }}</el-tag>
+        </div>
+        <div class="detail-item detail-item--full">
+          <span class="detail-label">原始请求</span>
+          <code class="detail-code">{{ detailRow.action }}</code>
+        </div>
+        <div class="detail-item detail-item--full">
+          <span class="detail-label">参数 / 说明</span>
+          <div class="detail-block">{{ detailRow.target || '无' }}</div>
+        </div>
+        <div class="detail-item">
+          <span class="detail-label">IP 地址</span>
+          <span class="detail-value mono-cell">{{ detailRow.ipAddress || '-' }}</span>
+        </div>
+      </div>
+      <template #footer>
+        <el-button @click="detailVisible = false">关闭</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -89,7 +128,8 @@ const columns = [
   { key: 'target', label: '参数', minWidth: 160 },
   { key: 'ipAddress', label: 'IP 地址', width: 132 },
   { key: 'status', label: '状态', width: 76, align: 'center' },
-  { key: 'createdAt', label: '时间', width: 168 }
+  { key: 'createdAt', label: '时间', width: 168 },
+  { key: 'actions', label: '详情', width: 76, align: 'right', sticky: true, hideable: false }
 ]
 
 const items = ref([])
@@ -102,6 +142,13 @@ const keyword = ref('')
 const statusFilter = ref('')
 const exporting = ref(false)
 const sortState = ref({ key: '', order: '' })
+const detailVisible = ref(false)
+const detailRow = ref(null)
+
+function openDetail(row) {
+  detailRow.value = row
+  detailVisible.value = true
+}
 
 function onSortChange(next) {
   sortState.value = next || { key: '', order: '' }
@@ -174,4 +221,20 @@ onMounted(() => loadLogs(1))
 .target-cell { color: var(--color-text-secondary); font-size: 12.5px; display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mono-cell { font-family: var(--font-mono); font-size: 12px; color: var(--color-text-secondary); }
 .time-cell { white-space: nowrap; color: var(--color-text-secondary); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 18px; }
+.detail-item { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.detail-item--full { grid-column: 1 / -1; }
+.detail-label { font-size: 11.5px; color: var(--color-text-tertiary); font-weight: 600; }
+.detail-value { font-size: 13px; color: var(--color-text-primary); }
+.detail-code {
+  display: block; padding: 8px 10px; border-radius: 8px;
+  background: var(--admin-surface-2); border: 1px solid var(--admin-border);
+  font-family: var(--font-mono); font-size: 12px; color: var(--color-text-primary);
+  overflow-wrap: anywhere;
+}
+.detail-block {
+  padding: 8px 10px; border-radius: 8px; background: var(--admin-surface-2);
+  border: 1px solid var(--admin-border); font-size: 12.5px; line-height: 1.55;
+  color: var(--color-text-secondary); white-space: pre-wrap; overflow-wrap: anywhere;
+}
 </style>
