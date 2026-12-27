@@ -103,6 +103,8 @@
         </template>
         <template #cell-actions="{ row }">
           <div class="row-actions">
+            <el-button size="small" link title="查看前台文章" @click="openFrontend(row)"><el-icon><View /></el-icon></el-button>
+            <el-button size="small" link title="复制前台链接" @click="copyLink(row)"><el-icon><CopyDocument /></el-icon></el-button>
             <el-button size="small" @click="$router.push({ name: 'ArticleEdit', params: { id: row.id } })">编辑</el-button>
             <el-button size="small" @click="togglePin(row)">{{ row.isPinned ? '取消置顶' : '置顶' }}</el-button>
             <el-button size="small" type="danger" plain @click="handleDelete(row)">删除</el-button>
@@ -128,7 +130,8 @@ import MarkdownImport from '../../components/admin/MarkdownImport.vue'
 import AdminTable from '../../components/common/AdminTable.vue'
 import AdminPagination from '../../components/common/AdminPagination.vue'
 import { formatDateTime } from '../../utils/datetime'
-import { Upload, Plus, Download, Search } from '@element-plus/icons-vue'
+import { articlePath } from '../../utils/articlePath'
+import { Upload, Plus, Download, Search, View, CopyDocument } from '@element-plus/icons-vue'
 
 const columns = [
   { key: 'title', label: '标题', minWidth: 210 },
@@ -137,7 +140,7 @@ const columns = [
   { key: 'status', label: '状态', width: 84 },
   { key: 'createdAt', label: '创建时间', width: 142, sortable: true },
   { key: 'updatedAt', label: '更新时间', width: 142, sortable: true },
-  { key: 'actions', label: '操作', width: 198, hideable: false, align: 'right', sticky: true }
+  { key: 'actions', label: '操作', width: 236, hideable: false, align: 'right', sticky: true }
 ]
 
 // 路由守卫/菜单悬停已预取首屏数据时用缓存首帧直接渲染
@@ -242,6 +245,20 @@ async function batchAction(action) {
     toast.success(`已批量处理 ${ids.length} 篇文章`)
     selectedIds.value = []
     loadArticles()
+  }
+}
+
+function openFrontend(row) {
+  window.open(articlePath(row), '_blank', 'noopener,noreferrer')
+}
+
+async function copyLink(row) {
+  const url = new URL(articlePath(row), window.location.origin).href
+  try {
+    await navigator.clipboard.writeText(url)
+    toast.success('前台链接已复制')
+  } catch {
+    toast.error('复制失败，请手动复制文章地址')
   }
 }
 
