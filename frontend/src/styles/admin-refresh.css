@@ -952,3 +952,27 @@ html.admin-theme .at-scroll::-webkit-scrollbar-thumb {
     display: none;
   }
 }
+
+/* ============ 10. 路由切换顶部进度条 ============ */
+html.admin-theme.route-loading::after {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: 3000;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgba(91, 99, 211, 0), var(--admin-ink, #5b63d3) 45%, #9aa3ff);
+  transform-origin: left center;
+  animation: admin-route-progress 0.9s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  box-shadow: 0 0 10px rgba(91, 99, 211, 0.5);
+}
+@keyframes admin-route-progress {
+  0% { transform: scaleX(0); opacity: 1; }
+  65% { transform: scaleX(0.86); opacity: 1; }
+  100% { transform: scaleX(1); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html.admin-theme.route-loading::after { animation: none; opacity: 0; }
+}

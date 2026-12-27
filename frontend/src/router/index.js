@@ -226,6 +226,30 @@ function waitAtMost(promise, ms) {
   ])
 }
 
+// 路由切换顶部进度条：数据预取等待期间给出即时反馈（样式见 admin-refresh.css）
+let routeLoadingTimer = null
+let routeLoadingStartedAt = 0
+function startRouteLoading() {
+  if (typeof document === 'undefined') return
+  if (routeLoadingTimer) {
+    clearTimeout(routeLoadingTimer)
+    routeLoadingTimer = null
+  }
+  routeLoadingStartedAt = Date.now()
+  document.documentElement.classList.add('route-loading')
+}
+function stopRouteLoading() {
+  if (typeof document === 'undefined') return
+  const elapsed = Date.now() - routeLoadingStartedAt
+  const delay = Math.max(0, 260 - elapsed)
+  routeLoadingTimer = setTimeout(() => {
+    document.documentElement.classList.remove('route-loading')
+    routeLoadingTimer = null
+  }, delay)
+}
+
+router.onError(() => stopRouteLoading())
+
 router.beforeEach(async (to, from, next) => {
   let siteTitle = '个人博客'
   try {
@@ -242,6 +266,7 @@ router.beforeEach(async (to, from, next) => {
   }
   // 先取好新页面首屏数据再切换页面：旧页面保留到新页面数据就绪，不会出现空页/内容突然填充
   if (to.fullPath !== from.fullPath) {
+    startRouteLoading()
     // 页面代码 chunk 与数据并行预加载，避免守卫等待结束后才开始下载/编译页面模块
     preloadPathComponents(router, to.path)
     const prefetch = isAdminPath(to.path)
@@ -254,6 +279,7 @@ router.beforeEach(async (to, from, next) => {
 
 // 后台主题作用域：进入后台路由即挂上 html.admin-theme（首帧就是新样式），离开后台则移除，前台不受影响
 router.afterEach((to) => {
+  stopRouteLoading()
   document.documentElement.classList.toggle('admin-theme', isAdminLayoutPath(to.path))
   if (!isAdminLayoutPath(to.path) && to.path !== LOGIN_PATH) {
     let siteTitle = '个人博客'
