@@ -15,11 +15,8 @@
         :columns="columns"
         :rows="items"
         :loading="showLoading"
-        :sort="sortState"
-        :manual-sorting="true"
         storage-key="admin.operation-logs"
         empty-text="暂无操作记录"
-        @update:sort="onSortChange"
       >
         <template #toolbar-left>
           <div class="filter-controls">
@@ -141,17 +138,12 @@ const showLoading = useDelayedShow(computed(() => loading.value))
 const keyword = ref('')
 const statusFilter = ref('')
 const exporting = ref(false)
-const sortState = ref({ key: '', order: '' })
 const detailVisible = ref(false)
 const detailRow = ref(null)
 
 function openDetail(row) {
   detailRow.value = row
   detailVisible.value = true
-}
-
-function onSortChange(next) {
-  sortState.value = next || { key: '', order: '' }
 }
 
 async function loadLogs(p = page.value) {

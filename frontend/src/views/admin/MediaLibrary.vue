@@ -457,7 +457,6 @@ onMounted(() => loadMedia(1))
 .col-name { font-size: 13px; color: var(--color-text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .col-size, .col-date { font-size: 12.5px; color: var(--color-text-secondary); font-variant-numeric: tabular-nums; }
 .col-ops { display: flex; gap: 6px; justify-content: flex-end; }
-.pagination-wrap { display: flex; justify-content: center; margin-top: 20px; }
 @media (max-width: 720px) {
   .media-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
   .view-switch { display: none; }

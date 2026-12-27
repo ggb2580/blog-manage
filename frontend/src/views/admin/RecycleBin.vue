@@ -227,6 +227,5 @@ onMounted(() => load(1))
 .sel-hint--muted { color: var(--color-text-tertiary, #86868b); }
 .rb-title { font-weight: 550; }
 .row-actions { display: inline-flex; gap: 6px; justify-content: flex-end; }
-.pagination-wrap { display: flex; justify-content: center; margin-top: 18px; }
 .col-nowrap { white-space: nowrap; }
 </style>
