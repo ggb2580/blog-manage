@@ -65,8 +65,14 @@
       </el-form-item>
       <el-form-item label="内容" prop="contentMd">
         <div class="editor-wrap">
-          <div class="editor-pane">
+          <div class="editor-pane" v-show="viewMode !== 'preview'">
             <div class="editor-toolbar">
+              <el-radio-group v-model="viewMode" size="small" class="view-mode-group">
+                <el-radio-button value="split">分栏</el-radio-button>
+                <el-radio-button value="edit">编辑</el-radio-button>
+                <el-radio-button value="preview">预览</el-radio-button>
+              </el-radio-group>
+              <span class="toolbar-sep" />
               <el-tooltip content="粗体 (Ctrl+B)" placement="top">
                 <el-button size="small" link @click="applyMarkdown('**', '**', '粗体文本')"><strong>B</strong></el-button>
               </el-tooltip>
@@ -108,10 +114,15 @@
               placeholder="支持 Markdown 语法..."
             ></textarea>
           </div>
-          <div class="preview-pane">
+          <div class="preview-pane" v-show="viewMode !== 'edit'" :class="{ 'is-full': viewMode === 'preview' }">
             <div class="preview-title">预览</div>
             <div class="preview-content" v-html="renderedContent"></div>
           </div>
+        </div>
+        <div class="editor-statusbar">
+          <span>{{ wordCount }} 字</span>
+          <span>{{ lineCount }} 行</span>
+          <span>预计阅读 {{ readingMinutes }} 分钟</span>
         </div>
       </el-form-item>
       <div class="editor-actions">
@@ -212,10 +223,14 @@ const rules = {
   contentMd: [{ required: true, message: '请输入文章内容', trigger: 'blur' }]
 }
 
+const viewMode = ref('split')
 const renderedContent = computed(() => {
   if (!form.contentMd) return ''
   return marked(form.contentMd, { breaks: true })
 })
+const wordCount = computed(() => (form.contentMd || '').replace(/\s/g, '').length)
+const lineCount = computed(() => (form.contentMd || '').split('\n').length)
+const readingMinutes = computed(() => Math.max(1, Math.ceil(wordCount.value / 300)))
 
 /** 在光标处包裹选中文本，无选中时插入占位文本并选中，方便直接输入 */
 function applyMarkdown(before, after = before, placeholder = '文本') {
@@ -394,6 +409,13 @@ onMounted(async () => {
 .editor-wrap:focus-within {
   border-color: var(--admin-border-strong);
   box-shadow: 0 0 0 3px var(--admin-ring);
+}
+.editor-wrap:has(.editor-pane[style*='display: none']) .preview-pane { border-left: none; }
+.view-mode-group { margin-right: 4px; }
+.editor-statusbar {
+  display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+  padding: 7px 2px 0; font-size: 11.5px; color: var(--color-text-tertiary);
+  font-variant-numeric: tabular-nums;
 }
 .editor-pane { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 .editor-toolbar {
