@@ -104,7 +104,7 @@
           <button class="icon-btn nav-toggle" type="button" aria-label="打开菜单" @click="mobileNavOpen = true">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
           </button>
-          <span class="crumb-root">管理后台</span>
+          <router-link :to="ADMIN_ROOT" class="crumb-root" title="返回仪表盘">管理后台</router-link>
           <span class="crumb-sep">/</span>
           <span class="crumb-current">{{ route.meta.title || '仪表盘' }}</span>
         </div>
@@ -530,6 +530,15 @@ function handleLogout() {
 
 .crumb-root {
   color: var(--color-text-tertiary);
+  text-decoration: none;
+  border-radius: 6px;
+  padding: 2px 4px;
+  margin-left: -4px;
+  transition: color 0.14s ease, background-color 0.14s ease;
+}
+.crumb-root:hover {
+  color: var(--color-text-primary);
+  background: var(--admin-hover);
 }
 
 .crumb-sep {
