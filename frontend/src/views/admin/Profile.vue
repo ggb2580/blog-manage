@@ -27,6 +27,14 @@
               <el-icon><UserFilled /></el-icon>
             </el-avatar>
             <el-input v-model="profile.avatar" maxlength="255" placeholder="可留空，使用站点默认头像" clearable />
+            <el-upload
+              :show-file-list="false"
+              :before-upload="beforeAvatarUpload"
+              :http-request="uploadAvatar"
+              accept="image/png,image/jpg,image/jpeg,image/gif,image/webp"
+            >
+              <el-button size="small" :loading="uploadingAvatar">上传图片</el-button>
+            </el-upload>
           </div>
         </el-form-item>
         <el-form-item label="个人简介">
@@ -80,6 +88,41 @@ import { reactive, ref, computed, onMounted } from 'vue'
 import { UserFilled } from '@element-plus/icons-vue'
 import { getProfile, updateProfile, changePassword } from '../../api/auth'
 import { toast } from '../../composables/useToast'
+import request from '../../api/request'
+
+const uploadingAvatar = ref(false)
+
+function beforeAvatarUpload(file) {
+  const validTypes = ['image/png', 'image/jpg', 'image/jpeg', 'image/gif', 'image/webp']
+  if (!validTypes.includes(file.type)) {
+    toast.error('仅支持 png / jpg / gif / webp 图片')
+    return false
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    toast.error('头像图片不能超过 5MB')
+    return false
+  }
+  return true
+}
+
+async function uploadAvatar(options) {
+  uploadingAvatar.value = true
+  const formData = new FormData()
+  formData.append('file', options.file)
+  try {
+    const res = await request.post('/api/admin/upload/image', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    })
+    if (res.code === 200) {
+      profile.avatar = res.data.url
+      toast.success('头像已上传，点击「保存资料」生效')
+    }
+  } catch {
+    toast.error('头像上传失败')
+  } finally {
+    uploadingAvatar.value = false
+  }
+}
 
 const loading = ref(false)
 const savingProfile = ref(false)
@@ -174,6 +217,8 @@ onMounted(loadProfile)
 .section-title { font-weight: 600; font-size: 14px; color: var(--color-text-primary); }
 .section-hint { font-size: 12px; color: var(--color-text-tertiary, #86868b); }
 .avatar-row { display: flex; align-items: center; gap: 10px; width: 100%; }
+.avatar-row :deep(.el-input) { flex: 1; min-width: 0; }
+.avatar-row :deep(.el-upload) { flex-shrink: 0; }
 .avatar-preview { flex-shrink: 0; background: var(--admin-hover, rgba(0, 0, 0, 0.05)); color: var(--color-text-tertiary, #86868b); }
 .pwd-meter { display: flex; align-items: center; gap: 4px; width: 100%; margin-top: 6px; }
 .pwd-meter-bar {
