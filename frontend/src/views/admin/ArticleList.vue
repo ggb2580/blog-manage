@@ -17,14 +17,22 @@
     <div v-if="selectedIds.length" class="batch-bar">
       <span class="batch-count">已选 {{ selectedIds.length }} 篇</span>
       <div class="batch-btns">
-        <el-button size="small" @click="batchAction('pin')">置顶</el-button>
-        <el-button size="small" @click="batchAction('unpin')">取消置顶</el-button>
-        <el-button size="small" @click="batchAction('publish')">发布</el-button>
-        <el-button size="small" @click="batchAction('draft')">转草稿</el-button>
-        <el-button size="small" @click="batchAction('private')">设为私密</el-button>
-        <el-button size="small" @click="batchAction('feature')">设为精选</el-button>
-        <el-button size="small" @click="batchAction('unfeature')">取消精选</el-button>
-        <el-button size="small" type="danger" @click="batchAction('delete')">移入回收站</el-button>
+        <el-button size="small" :loading="batchBusy === 'publish'" @click="batchAction('publish')">发布</el-button>
+        <el-button size="small" :loading="batchBusy === 'draft'" @click="batchAction('draft')">转草稿</el-button>
+        <el-button size="small" :loading="batchBusy === 'pin'" @click="batchAction('pin')">置顶</el-button>
+        <el-dropdown trigger="click" @command="batchAction">
+          <el-button size="small">更多<el-icon class="el-icon--right"><ArrowDown /></el-icon></el-button>
+          <template #dropdown>
+            <el-dropdown-menu>
+              <el-dropdown-item command="unpin">取消置顶</el-dropdown-item>
+              <el-dropdown-item command="private">设为私密</el-dropdown-item>
+              <el-dropdown-item command="feature">设为精选</el-dropdown-item>
+              <el-dropdown-item command="unfeature">取消精选</el-dropdown-item>
+              <el-dropdown-item command="select-all" divided>全选当前页</el-dropdown-item>
+            </el-dropdown-menu>
+          </template>
+        </el-dropdown>
+        <el-button size="small" type="danger" plain :loading="batchBusy === 'delete'" @click="batchAction('delete')">移入回收站</el-button>
         <el-button size="small" text @click="selectedIds = []">取消选择</el-button>
       </div>
     </div>
@@ -131,7 +139,7 @@ import AdminTable from '../../components/common/AdminTable.vue'
 import AdminPagination from '../../components/common/AdminPagination.vue'
 import { formatDateTime } from '../../utils/datetime'
 import { articlePath } from '../../utils/articlePath'
-import { Upload, Plus, Download, Search, View, CopyDocument } from '@element-plus/icons-vue'
+import { Upload, Plus, Download, Search, View, CopyDocument, ArrowDown } from '@element-plus/icons-vue'
 
 const columns = [
   { key: 'title', label: '标题', minWidth: 210 },
@@ -154,6 +162,7 @@ const total = ref(cached?.total || 0)
 const importVisible = ref(false)
 const exporting = ref(false)
 const selectedIds = ref([])
+const batchBusy = ref('')
 
 const keyword = ref('')
 const categoryId = ref(null)
@@ -231,7 +240,11 @@ async function handleDelete(row) {
 }
 
 async function batchAction(action) {
-  const ids = selectedIds.value
+  if (action === 'select-all') {
+    selectedIds.value = articles.value.map((a) => a.id)
+    return
+  }
+  const ids = [...selectedIds.value]
   if (!ids.length) return
   if (action === 'delete') {
     try {
@@ -240,11 +253,18 @@ async function batchAction(action) {
       return
     }
   }
-  const res = await request.post('/api/admin/articles/batch', { ids, action })
-  if (res.code === 200) {
-    toast.success(`已批量处理 ${ids.length} 篇文章`)
-    selectedIds.value = []
-    loadArticles()
+  batchBusy.value = action
+  try {
+    const res = await request.post('/api/admin/articles/batch', { ids, action })
+    if (res.code === 200) {
+      toast.success(`已批量处理 ${ids.length} 篇文章`)
+      selectedIds.value = []
+      loadArticles()
+    }
+  } catch {
+    /* 请求拦截器已提示 */
+  } finally {
+    batchBusy.value = ''
   }
 }
 
