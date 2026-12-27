@@ -3,7 +3,7 @@
     <div class="page-head">
       <div>
         <h2 class="page-title">{{ isEdit ? '编辑文章' : '写文章' }}</h2>
-        <p class="page-sub">左侧编辑 Markdown，右侧实时预览效果；每 30 秒自动保存草稿到本地</p>
+        <p class="page-sub">左侧编辑 Markdown，右侧实时预览效果；每 30 秒自动保存到本地，Ctrl+S 快捷保存</p>
       </div>
     </div>
     <div class="admin-card editor-card">
@@ -163,7 +163,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted, nextTick } from 'vue'
+import { ref, reactive, computed, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { ElMessageBox } from 'element-plus'
 import { toast } from '../../composables/useToast'
 import { useRoute, useRouter } from 'vue-router'
@@ -366,7 +366,26 @@ function timeAgo(date) {
   return `${Math.floor(diff / 3600000)} 小时前保存`
 }
 
+function onEditorKeydown(e) {
+  if (!(e.metaKey || e.ctrlKey) || e.altKey) return
+  const key = e.key.toLowerCase()
+  if (key === 's') {
+    e.preventDefault()
+    if (!saving.value) save(form.status)
+    return
+  }
+  if (document.activeElement !== textareaRef.value) return
+  if (key === 'b') {
+    e.preventDefault()
+    applyMarkdown('**', '**', '粗体文本')
+  } else if (key === 'i') {
+    e.preventDefault()
+    applyMarkdown('*', '*', '斜体文本')
+  }
+}
+
 onMounted(async () => {
+  window.addEventListener('keydown', onEditorKeydown)
   const tasks = []
   if (!categories.value.length) {
     tasks.push(getCategoriesCached().then(res => { if (res.code === 200) categories.value = res.data }))
@@ -384,6 +403,10 @@ onMounted(async () => {
   await Promise.all(tasks)
 
   autoSave.start(30000)
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onEditorKeydown)
 })
 </script>
 
