@@ -5,9 +5,13 @@ import com.blog.common.Result;
 import com.blog.dto.DashboardResponse;
 import com.blog.entity.Article;
 import com.blog.entity.Comment;
+import com.blog.entity.FriendLink;
+import com.blog.entity.GuestbookMessage;
 import com.blog.mapper.ArticleMapper;
 import com.blog.mapper.CategoryMapper;
 import com.blog.mapper.CommentMapper;
+import com.blog.mapper.FriendLinkMapper;
+import com.blog.mapper.GuestbookMessageMapper;
 import com.blog.mapper.TagMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -28,6 +32,8 @@ public class AdminDashboardController {
     private final CategoryMapper categoryMapper;
     private final TagMapper tagMapper;
     private final CommentMapper commentMapper;
+    private final GuestbookMessageMapper guestbookMapper;
+    private final FriendLinkMapper friendLinkMapper;
 
     @GetMapping
     public Result<DashboardResponse> dashboard() {
@@ -51,6 +57,12 @@ public class AdminDashboardController {
         long totalComments = commentMapper.selectCount(new LambdaQueryWrapper<>());
         long pendingComments = commentMapper.selectCount(
                 new LambdaQueryWrapper<Comment>().eq(Comment::getStatus, "pending"));
+        long pendingGuestbook = guestbookMapper.selectCount(
+                new LambdaQueryWrapper<GuestbookMessage>().eq(GuestbookMessage::getStatus, "pending"));
+        long pendingFriendLinks = friendLinkMapper.selectCount(
+                new LambdaQueryWrapper<FriendLink>().eq(FriendLink::getStatus, "pending"));
+        long recycleBinCount = articleMapper.selectCount(
+                new LambdaQueryWrapper<Article>().isNotNull(Article::getDeletedAt));
 
         // Recent articles
         List<DashboardResponse.RecentArticle> recent = articleMapper.selectList(
@@ -108,6 +120,9 @@ public class AdminDashboardController {
         resp.setTagCount(tagCount);
         resp.setTotalComments(totalComments);
         resp.setPendingComments(pendingComments);
+        resp.setPendingGuestbook(pendingGuestbook);
+        resp.setPendingFriendLinks(pendingFriendLinks);
+        resp.setRecycleBinCount(recycleBinCount);
         resp.setRecentArticles(recent);
         resp.setTopArticles(top);
         resp.setMonthlyTrend(trend);

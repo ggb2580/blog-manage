@@ -16,6 +16,9 @@ public class DashboardResponse {
     private long tagCount;
     private long totalComments;
     private long pendingComments;
+    private long pendingGuestbook;
+    private long pendingFriendLinks;
+    private long recycleBinCount;
     private List<RecentArticle> recentArticles;
     private List<TopArticle> topArticles;
     private List<MonthlyCount> monthlyTrend;
