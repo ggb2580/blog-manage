@@ -377,6 +377,8 @@
 
 <script setup>
 import { ref, reactive, computed, onMounted, onBeforeUnmount } from 'vue'
+import { onBeforeRouteLeave } from 'vue-router'
+import { ElMessageBox } from 'element-plus'
 import { toast } from '../../composables/useToast'
 import { Plus, Delete } from '@element-plus/icons-vue'
 import { useSiteStore } from '../../stores/site'
@@ -788,8 +790,29 @@ function fillForm() {
 // 首帧就填好表单：不再先渲染默认空表单、接口返回后再整页长高/填内容
 fillForm()
 
+function onBeforeUnload(e) {
+  if (!dirty.value) return
+  e.preventDefault()
+  e.returnValue = ''
+}
+
+onBeforeRouteLeave(async () => {
+  if (!dirty.value) return true
+  try {
+    await ElMessageBox.confirm('当前有未保存的设置修改，确定放弃并离开吗？', '未保存修改', {
+      type: 'warning',
+      confirmButtonText: '放弃并离开',
+      cancelButtonText: '继续编辑'
+    })
+    return true
+  } catch {
+    return false
+  }
+})
+
 onMounted(async () => {
   window.addEventListener('scroll', onWindowScroll, { passive: true })
+  window.addEventListener('beforeunload', onBeforeUnload)
   // 路由守卫已预取后台设置并校验过登录态；store 未加载完成时补取一次再刷新表单
   if (!siteStore.loaded) {
     await siteStore.fetchSettings()
@@ -800,6 +823,7 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
   window.removeEventListener('scroll', onWindowScroll)
+  window.removeEventListener('beforeunload', onBeforeUnload)
 })
 </script>
 
