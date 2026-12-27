@@ -44,6 +44,11 @@ html.admin-theme {
   --color-text-secondary: #565e74;
   --color-text-tertiary: #8b93a7;
 
+  /* 全局主色覆盖为靛蓝，使焦点环、选区等通用样式与后台皮肤一致 */
+  --color-primary: #5b63d3;
+  --color-primary-hover: #4c54c6;
+  --color-primary-active: #474fbe;
+
   /* Element Plus 主色 = 靛蓝强调色 */
   --el-color-primary: #5b63d3;
   --el-color-primary-light-3: #7e85e0;
@@ -117,6 +122,10 @@ html.admin-theme[data-theme='dark'] {
   --color-text-primary: #f2f4fa;
   --color-text-secondary: #9aa3b7;
   --color-text-tertiary: #666e82;
+
+  --color-primary: #8590ff;
+  --color-primary-hover: #9aa3ff;
+  --color-primary-active: #6a75ea;
 
   --el-color-primary: #8590ff;
   --el-color-primary-light-3: #6a75ea;
