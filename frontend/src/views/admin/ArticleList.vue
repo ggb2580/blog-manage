@@ -212,18 +212,30 @@ function onSortChange(next) {
 }
 
 async function handleDelete(row) {
-  await ElMessageBox.confirm(`确定将「${row.title}」移入回收站？之后可恢复。`, '提示')
-  await deleteArticle(row.id)
-  toast.success('已移入回收站')
-  selectedIds.value = []
-  loadArticles()
+  try {
+    await ElMessageBox.confirm(`确定将「${row.title}」移入回收站？之后可恢复。`, '提示')
+  } catch {
+    return
+  }
+  try {
+    await deleteArticle(row.id)
+    toast.success('已移入回收站')
+    selectedIds.value = []
+    loadArticles()
+  } catch {
+    /* 请求拦截器已提示 */
+  }
 }
 
 async function batchAction(action) {
   const ids = selectedIds.value
   if (!ids.length) return
   if (action === 'delete') {
-    await ElMessageBox.confirm(`确定将选中的 ${ids.length} 篇文章移入回收站？`, '提示', { type: 'warning' })
+    try {
+      await ElMessageBox.confirm(`确定将选中的 ${ids.length} 篇文章移入回收站？`, '提示', { type: 'warning' })
+    } catch {
+      return
+    }
   }
   const res = await request.post('/api/admin/articles/batch', { ids, action })
   if (res.code === 200) {
