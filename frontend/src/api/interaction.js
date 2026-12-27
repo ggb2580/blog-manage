@@ -47,3 +47,15 @@ export function updateFriendLinkStatus(id, status) {
 export function deleteFriendLink(id) {
   return request.delete(`/api/admin/friend-links/${id}`)
 }
+
+export function updateFriendLink(id, data) {
+  return request.put(`/api/admin/friend-links/${id}`, data)
+}
+
+export function batchGuestbook(ids, action) {
+  return request.post('/api/admin/guestbook/batch', { ids, action })
+}
+
+export function batchFriendLinks(ids, action) {
+  return request.post('/api/admin/friend-links/batch', { ids, action })
+}
