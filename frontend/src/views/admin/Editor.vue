@@ -139,22 +139,28 @@
     </el-form>
     </div>
 
-    <el-dialog v-model="revisionVisible" title="修订历史" width="620px">
-      <el-table :data="revisions" v-loading="loadingRevisions" size="small" v-if="revisions.length">
-        <el-table-column label="时间" width="165">
-          <template #default="{ row }">{{ formatDateTime(row.createdAt) }}</template>
-        </el-table-column>
-        <el-table-column prop="title" label="标题" min-width="180" show-overflow-tooltip />
-        <el-table-column label="字数" width="80" align="center">
-          <template #default="{ row }">{{ (row.contentMd || '').length }}</template>
-        </el-table-column>
-        <el-table-column label="操作" width="90">
-          <template #default="{ row }">
-            <el-button link type="primary" size="small" @click="restoreRevision(row)">回滚</el-button>
-          </template>
-        </el-table-column>
-      </el-table>
-      <el-empty v-else description="暂无修订记录" />
+    <el-dialog v-model="revisionVisible" title="修订历史" width="680px">
+      <AdminTable
+        :columns="revisionColumns"
+        :rows="revisions"
+        :loading="loadingRevisions"
+        :loading-rows="4"
+        storage-key="admin.revisions"
+        empty-text="暂无修订记录"
+      >
+        <template #cell-createdAt="{ row }">
+          <span class="time-cell">{{ formatDateTime(row.createdAt) }}</span>
+        </template>
+        <template #cell-title="{ row }">
+          <span class="rev-title" :title="row.title">{{ row.title }}</span>
+        </template>
+        <template #cell-wordCount="{ row }">
+          <span class="num-cell">{{ (row.contentMd || '').length }}</span>
+        </template>
+        <template #cell-actions="{ row }">
+          <el-button link type="primary" size="small" @click="restoreRevision(row)">回滚</el-button>
+        </template>
+      </AdminTable>
       <template #footer>
         <el-button @click="revisionVisible = false">关闭</el-button>
       </template>
@@ -175,6 +181,7 @@ import { PictureFilled } from '@element-plus/icons-vue'
 import request from '../../api/request'
 import { formatDateTime } from '../../utils/datetime'
 import { useAutoSave } from '../../composables/useAutoSave'
+import AdminTable from '../../components/common/AdminTable.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -327,6 +334,12 @@ const autoSave = useAutoSave(route.params.id || 'new', form)
 const revisionVisible = ref(false)
 const loadingRevisions = ref(false)
 const revisions = ref([])
+const revisionColumns = [
+  { key: 'createdAt', label: '时间', width: 170 },
+  { key: 'title', label: '标题', minWidth: 180 },
+  { key: 'wordCount', label: '字数', width: 80, align: 'center' },
+  { key: 'actions', label: '操作', width: 80, align: 'right', hideable: false }
+]
 
 async function openRevisions() {
   if (!isEdit.value) return
@@ -542,4 +555,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 4px;
 }
+.time-cell { font-size: 12.5px; color: var(--color-text-secondary); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.rev-title { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.num-cell { font-variant-numeric: tabular-nums; }
 </style>
