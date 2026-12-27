@@ -267,10 +267,17 @@ public class ArticleService {
     }
 
     public Page<ArticleResponse> getRecycleBin(int page, int size) {
+        return getRecycleBin(page, size, null);
+    }
+
+    public Page<ArticleResponse> getRecycleBin(int page, int size, String keyword) {
+        String kw = keyword == null ? null : keyword.trim();
+        if (kw != null && kw.isEmpty()) kw = null;
         Page<Article> articlePage = articleMapper.selectPage(
                 new Page<>(page, size),
                 new LambdaQueryWrapper<Article>()
                         .isNotNull(Article::getDeletedAt)
+                        .like(kw != null, Article::getTitle, kw)
                         .orderByDesc(Article::getDeletedAt)
         );
         Page<ArticleResponse> responsePage = new Page<>(articlePage.getCurrent(), articlePage.getSize(), articlePage.getTotal());

@@ -97,6 +97,22 @@ class ArticleServiceTest {
     }
 
     @Test
+    void recycleBinFiltersByKeywordAndDeletedAt() {
+        when(articleMapper.selectPage(any(Page.class), any())).thenReturn(new Page<>());
+
+        service.getRecycleBin(1, 20, "  Redis  ");
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<LambdaQueryWrapper<Article>> captor = ArgumentCaptor.forClass(LambdaQueryWrapper.class);
+        verify(articleMapper).selectPage(any(Page.class), captor.capture());
+        String sql = captor.getValue().getSqlSegment();
+        assertTrue(sql.contains("deleted_at IS NOT NULL"));
+        assertTrue(sql.contains("LIKE"));
+        assertTrue(captor.getValue().getParamNameValuePairs().values().stream()
+                .anyMatch(v -> String.valueOf(v).contains("%Redis%")));
+    }
+
+    @Test
     void createWritesContentToBothMysqlAndMongo() {
         ArticleRequest request = request("测试文章", "# 正文内容");
         when(articleContentRepository.findByArticleId(anyLong())).thenReturn(Optional.empty());

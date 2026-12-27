@@ -90,8 +90,9 @@ public class AdminArticleController {
     @GetMapping("/recycle-bin")
     public Result<Page<ArticleResponse>> recycleBin(
             @RequestParam(defaultValue = "1") int page,
-            @RequestParam(defaultValue = "10") int size) {
-        return Result.success(articleService.getRecycleBin(page, size));
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(required = false) String keyword) {
+        return Result.success(articleService.getRecycleBin(page, size, keyword));
     }
 
     @PutMapping("/recycle-bin/{id}/restore")
