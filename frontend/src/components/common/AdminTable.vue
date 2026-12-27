@@ -435,9 +435,19 @@ html[data-theme='dark'] .at-skeleton {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  padding: 46px 16px;
+  gap: 10px;
+  padding: 48px 16px;
   color: var(--color-text-tertiary, #98989d);
   font-size: 13px;
 }
+.at-empty svg {
+  box-sizing: border-box;
+  width: 48px;
+  height: 48px;
+  padding: 11px;
+  border-radius: 14px;
+  background: var(--admin-tint, rgba(91, 99, 211, 0.09));
+  color: var(--el-color-primary, #5b63d3);
+}
+.at-empty span { font-weight: 500; }
 </style>
