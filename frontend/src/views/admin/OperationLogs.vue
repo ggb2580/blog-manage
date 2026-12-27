@@ -34,8 +34,13 @@
             >
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
+            <el-radio-group v-model="statusFilter" size="small" @change="loadLogs(1)">
+              <el-radio-button value="">全部</el-radio-button>
+              <el-radio-button value="success">成功</el-radio-button>
+              <el-radio-button value="failed">失败</el-radio-button>
+            </el-radio-group>
             <el-button size="small" @click="loadLogs(1)">查询</el-button>
-            <el-button v-if="keyword.trim()" size="small" text @click="resetFilter">重置</el-button>
+            <el-button v-if="keyword.trim() || statusFilter" size="small" text @click="resetFilter">重置</el-button>
           </div>
         </template>
 
@@ -94,6 +99,7 @@ const total = ref(0)
 const loading = ref(false)
 const showLoading = useDelayedShow(computed(() => loading.value))
 const keyword = ref('')
+const statusFilter = ref('')
 const exporting = ref(false)
 const sortState = ref({ key: '', order: '' })
 
@@ -106,7 +112,12 @@ async function loadLogs(p = page.value) {
   loading.value = true
   try {
     const res = await request.get('/api/admin/operation-logs/search', {
-      params: { page: p, size: size.value, keyword: keyword.value.trim() || undefined }
+      params: {
+        page: p,
+        size: size.value,
+        keyword: keyword.value.trim() || undefined,
+        status: statusFilter.value || undefined
+      }
     })
     if (res.code === 200) {
       items.value = res.data.records || []
@@ -119,6 +130,7 @@ async function loadLogs(p = page.value) {
 
 function resetFilter() {
   keyword.value = ''
+  statusFilter.value = ''
   loadLogs(1)
 }
 
@@ -127,7 +139,10 @@ async function exportCsv() {
   try {
     const blob = await request.get('/api/admin/operation-logs/export', {
       responseType: 'blob',
-      params: { keyword: keyword.value.trim() || undefined }
+      params: {
+        keyword: keyword.value.trim() || undefined,
+        status: statusFilter.value || undefined
+      }
     })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
@@ -137,7 +152,7 @@ async function exportCsv() {
     a.click()
     a.remove()
     URL.revokeObjectURL(url)
-    toast.success('操作日志已导出', { description: 'CSV 文件包含当前关键词筛选结果（最多 5000 条）' })
+    toast.success('操作日志已导出', { description: 'CSV 文件包含当前筛选结果（最多 5000 条）' })
   } catch {
     toast.error('导出失败，请稍后重试')
   } finally {
