@@ -229,7 +229,12 @@ async function save(status) {
     toast.warning('请先选择定时发布时间')
     return
   }
-  await formRef.value?.validate()
+  try {
+    await formRef.value?.validate()
+  } catch {
+    toast.warning('请完善标题与正文内容')
+    return
+  }
   saving.value = true
   try {
     if (isEdit.value) {
@@ -241,6 +246,8 @@ async function save(status) {
     }
     autoSave.clearStorage()
     router.push({ name: 'ArticleList' })
+  } catch {
+    /* 请求拦截器已提示 */
   } finally {
     saving.value = false
   }
@@ -265,12 +272,20 @@ async function openRevisions() {
 }
 
 async function restoreRevision(rev) {
-  await ElMessageBox.confirm(`确定回滚到 ${formatDateTime(rev.createdAt)} 的版本吗？当前内容会先保存为新修订。`, '提示', { type: 'warning' })
-  const res = await request.post(`/api/admin/articles/${route.params.id}/revisions/${rev.id}/restore`)
-  if (res.code === 200) {
-    applyArticle(res.data)
-    revisionVisible.value = false
-    toast.success('已回滚，记得保存或发布')
+  try {
+    await ElMessageBox.confirm(`确定回滚到 ${formatDateTime(rev.createdAt)} 的版本吗？当前内容会先保存为新修订。`, '提示', { type: 'warning' })
+  } catch {
+    return
+  }
+  try {
+    const res = await request.post(`/api/admin/articles/${route.params.id}/revisions/${rev.id}/restore`)
+    if (res.code === 200) {
+      applyArticle(res.data)
+      revisionVisible.value = false
+      toast.success('已回滚，记得保存或发布')
+    }
+  } catch {
+    /* 请求拦截器已提示 */
   }
 }
 
