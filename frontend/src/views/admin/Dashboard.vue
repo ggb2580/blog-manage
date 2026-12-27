@@ -44,6 +44,15 @@
         </el-card>
       </div>
 
+      <!-- 待办提醒 -->
+      <div v-if="todos.length" class="todo-strip">
+        <span class="todo-title">待处理</span>
+        <button v-for="t in todos" :key="t.key" type="button" class="todo-chip" @click="goTodo(t)">
+          <span class="todo-label">{{ t.label }}</span>
+          <strong class="todo-count">{{ t.count }}</strong>
+        </button>
+      </div>
+
       <!-- Monthly trend -->
       <el-card class="section-card">
         <template #header>
@@ -125,6 +134,7 @@ import { articlePath } from '../../utils/articlePath'
 import { Document, CircleCheck, Edit, View, FolderOpened, PriceTag, ChatLineSquare, Warning, EditPen } from '@element-plus/icons-vue'
 import NumberFlow from '../../components/common/NumberFlow.vue'
 import { useDragSort } from '../../composables/useDragSort'
+import { adminPath } from '../../router/adminPath'
 
 const router = useRouter()
 const authStore = useAuthStore()
@@ -139,6 +149,17 @@ const data = ref(cached || {})
 const ready = ref(!!cached)
 const loading = ref(!cached)
 const showLoading = useDelayedShow(computed(() => loading.value))
+
+const todos = computed(() => [
+  { key: 'comments', label: '待审评论', count: data.value.pendingComments || 0, path: '/comments' },
+  { key: 'guestbook', label: '待审留言', count: data.value.pendingGuestbook || 0, path: '/guestbook' },
+  { key: 'friend-links', label: '待审友链', count: data.value.pendingFriendLinks || 0, path: '/friend-links' },
+  { key: 'recycle-bin', label: '回收站文章', count: data.value.recycleBinCount || 0, path: '/recycle-bin' }
+].filter((t) => t.count > 0))
+
+function goTodo(todo) {
+  router.push(adminPath(todo.path))
+}
 
 const statCards = [
   { id: 'total', icon: Document, tone: 'primary', label: '全部文章', field: 'totalArticles' },
@@ -286,6 +307,23 @@ html[data-theme='dark'] .dash-eyebrow { background: rgba(108, 119, 245, 0.16); }
 }
 
 /* ---------- 统计卡片 ---------- */
+.todo-strip {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding: 10px 14px; margin-bottom: 16px;
+  border-radius: 12px;
+  background: var(--admin-tint);
+  border: 1px solid var(--admin-border-strong);
+}
+.todo-title { font-size: 12.5px; font-weight: 600; color: var(--color-text-secondary); margin-right: 2px; }
+.todo-chip {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 5px 10px; border-radius: 8px; cursor: pointer;
+  background: var(--admin-surface); border: 1px solid var(--admin-border);
+  font-size: 12.5px; color: var(--color-text-primary);
+  transition: border-color 0.16s ease, transform 0.16s ease;
+}
+.todo-chip:hover { border-color: var(--el-color-primary); transform: translateY(-1px); }
+.todo-count { font-size: 12.5px; font-weight: 650; color: var(--el-color-primary); font-variant-numeric: tabular-nums; }
 .stats-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
 @media (max-width: 1000px) { .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
