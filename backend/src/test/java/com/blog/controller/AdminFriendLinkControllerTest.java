@@ -1,5 +1,6 @@
 package com.blog.controller;
 
+import com.blog.dto.BatchFriendLinkRequest;
 import com.blog.dto.FriendLinkApplyRequest;
 import com.blog.entity.FriendLink;
 import com.blog.mapper.FriendLinkMapper;
@@ -62,5 +63,37 @@ class AdminFriendLinkControllerTest {
         assertFalse(request("x", "https://", "").isSafeUrl());
         assertTrue(request("x", "https://example.com", "").isSafeUrl());
         assertTrue(request("x", "http://localhost:8080", "").isSafeUrl());
+    }
+
+    private BatchFriendLinkRequest batch(java.util.List<Long> ids, String action) {
+        BatchFriendLinkRequest r = new BatchFriendLinkRequest();
+        r.setIds(ids);
+        r.setAction(action);
+        return r;
+    }
+
+    @Test
+    void batchValidatesInputAndRejectsOversizedRequests() {
+        assertEquals(400, controller.batch(batch(java.util.List.of(), "approve")).getCode());
+        assertEquals(400, controller.batch(batch(java.util.List.of(1L), "unknown")).getCode());
+        java.util.List<Long> tooMany = new java.util.ArrayList<>();
+        for (long i = 1; i <= 101; i++) tooMany.add(i);
+        assertEquals(400, controller.batch(batch(tooMany, "approve")).getCode());
+        verify(friendLinkMapper, never()).updateById(any(FriendLink.class));
+    }
+
+    @Test
+    void batchApproveAndDeleteApplyExpectedMapperCalls() {
+        FriendLink link = new FriendLink();
+        link.setId(5L);
+        link.setStatus("pending");
+        when(friendLinkMapper.selectBatchIds(java.util.List.of(5L))).thenReturn(java.util.List.of(link));
+
+        assertEquals(200, controller.batch(batch(java.util.List.of(5L), "approve")).getCode());
+        assertEquals("approved", link.getStatus());
+        verify(friendLinkMapper).updateById(link);
+
+        assertEquals(200, controller.batch(batch(java.util.List.of(6L, 7L), "delete")).getCode());
+        verify(friendLinkMapper).deleteBatchIds(java.util.List.of(6L, 7L));
     }
 }
