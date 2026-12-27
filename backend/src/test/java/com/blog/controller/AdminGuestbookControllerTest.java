@@ -83,7 +83,7 @@ class AdminGuestbookControllerTest {
         java.util.List<Long> tooMany = new java.util.ArrayList<>();
         for (long i = 1; i <= 101; i++) tooMany.add(i);
         assertEquals(400, controller.batch(batch(tooMany, "approve")).getCode());
-        verify(guestbookMapper, never()).updateById(any());
+        verify(guestbookMapper, never()).updateById(any(GuestbookMessage.class));
     }
 
     @Test
