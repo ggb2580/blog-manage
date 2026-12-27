@@ -7,6 +7,11 @@
       </div>
       <div class="media-tools">
         <el-input v-model="keyword" size="small" placeholder="搜索文件名" clearable style="width: 180px" @keyup.enter="loadMedia(1)" @clear="loadMedia(1)" />
+        <el-select v-model="sortBy" size="small" style="width: 116px" aria-label="排序方式">
+          <el-option label="最新上传" value="newest" />
+          <el-option label="按名称" value="name" />
+          <el-option label="按大小" value="size" />
+        </el-select>
         <el-radio-group v-model="typeFilter" size="small" @change="loadMedia(1)">
           <el-radio-button value="">全部</el-radio-button>
           <el-radio-button value="image">图片</el-radio-button>
@@ -62,10 +67,10 @@
 
     <div v-if="showLoading" class="page-loading">加载中...</div>
     <template v-else>
-      <template v-if="items.length">
+      <template v-if="displayItems.length">
         <!-- 网格视图 -->
         <div v-if="viewMode === 'grid'" class="media-grid">
-          <div v-for="item in items" :key="item.id" class="media-card" :class="{ 'is-selected': isSelected(item.id) }">
+          <div v-for="item in displayItems" :key="item.id" class="media-card" :class="{ 'is-selected': isSelected(item.id) }">
             <button type="button" class="media-check" :aria-label="isSelected(item.id) ? '取消选择' : '选择素材'" @click="toggleSelect(item.id)">
               <svg v-if="isSelected(item.id)" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
             </button>
@@ -98,7 +103,7 @@
             <span class="col-date">上传时间</span>
             <span class="col-ops">操作</span>
           </div>
-          <div v-for="item in items" :key="item.id" class="media-row" :class="{ 'is-selected': isSelected(item.id) }">
+          <div v-for="item in displayItems" :key="item.id" class="media-row" :class="{ 'is-selected': isSelected(item.id) }">
             <span class="col-check">
               <button type="button" class="media-check media-check--inline" :aria-label="isSelected(item.id) ? '取消选择' : '选择素材'" @click="toggleSelect(item.id)">
                 <svg v-if="isSelected(item.id)" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
@@ -138,12 +143,24 @@ import AdminPagination from '../../components/common/AdminPagination.vue'
 
 const typeFilter = ref('')
 const items = ref([])
+const sortBy = ref('newest')
 const keyword = ref('')
 const page = ref(1)
 const size = ref(24)
 const total = ref(0)
 const loading = ref(false)
 const showLoading = useDelayedShow(computed(() => loading.value))
+
+const displayItems = computed(() => {
+  const list = [...items.value]
+  if (sortBy.value === 'name') {
+    return list.sort((a, b) => String(a.fileName || '').localeCompare(String(b.fileName || ''), 'zh-CN'))
+  }
+  if (sortBy.value === 'size') {
+    return list.sort((a, b) => (b.fileSize || 0) - (a.fileSize || 0))
+  }
+  return list
+})
 
 const viewMode = ref(localStorage.getItem('admin.media.view') === 'list' ? 'list' : 'grid')
 watch(viewMode, (v) => {
