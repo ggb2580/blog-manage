@@ -8,14 +8,25 @@
       <el-button type="primary" size="small" @click="openAdd">新增友链</el-button>
     </div>
 
+    <div v-if="selectedIds.length" class="batch-bar">
+      <span class="batch-count">已选 {{ selectedIds.length }} 条友链</span>
+      <el-button size="small" :loading="batchBusy === 'approve'" @click="batchAction('approve')">批量通过</el-button>
+      <el-button size="small" :loading="batchBusy === 'reject'" @click="batchAction('reject')">批量拒绝</el-button>
+      <el-button size="small" type="danger" plain :loading="batchBusy === 'delete'" @click="batchAction('delete')">批量删除</el-button>
+      <el-button size="small" text @click="selectedIds = []">取消选择</el-button>
+    </div>
+
     <div class="admin-card table-card">
       <AdminTable
         :columns="columns"
         :rows="items"
         :loading="loading"
         :loading-rows="5"
+        :selectable="true"
+        :selected-keys="selectedIds"
         storage-key="admin.friend-links"
         :empty-text="hasFilter ? '没有匹配的友链' : '暂无友链'"
+        @update:selected-keys="selectedIds = $event"
       >
         <template #toolbar-left>
           <el-radio-group v-model="statusFilter" size="small" @change="load(1)">
@@ -82,7 +93,7 @@
 <script setup>
 import { ref, reactive, computed, onMounted } from 'vue'
 import { ElMessageBox } from 'element-plus'
-import { getAdminFriendLinks, createFriendLink, updateFriendLink, updateFriendLinkStatus, deleteFriendLink } from '../../api/interaction'
+import { getAdminFriendLinks, createFriendLink, updateFriendLink, updateFriendLinkStatus, deleteFriendLink, batchFriendLinks } from '../../api/interaction'
 import { formatDateTime } from '../../utils/datetime'
 import { toast } from '../../composables/useToast'
 import { Search } from '@element-plus/icons-vue'
@@ -102,6 +113,8 @@ const urlInvalid = ref(false)
 const saving = ref(false)
 const busyId = ref(null)
 const deletingId = ref(null)
+const selectedIds = ref([])
+const batchBusy = ref('')
 const form = reactive({ name: '', url: '', description: '' })
 
 const columns = [
@@ -156,11 +169,39 @@ async function load(p = page.value) {
     if (res.code === 200) {
       items.value = res.data.records || []
       total.value = res.data.total || 0
+      const ids = new Set(items.value.map((r) => r.id))
+      selectedIds.value = selectedIds.value.filter((id) => ids.has(id))
     }
   } catch {
     /* 请求拦截器已提示 */
   } finally {
     loading.value = false
+  }
+}
+
+async function batchAction(action) {
+  const ids = [...selectedIds.value]
+  if (!ids.length) return
+  if (action === 'delete') {
+    try {
+      await ElMessageBox.confirm(`确定删除选中的 ${ids.length} 条友链吗？`, '批量删除', { type: 'warning' })
+    } catch {
+      return
+    }
+  }
+  batchBusy.value = action
+  try {
+    const res = await batchFriendLinks(ids, action)
+    if (res.code === 200) {
+      const label = action === 'approve' ? '已通过' : action === 'reject' ? '已拒绝' : '已删除'
+      toast.success(`批量${label} ${ids.length} 条友链`)
+      selectedIds.value = []
+      await load(page.value)
+    }
+  } catch {
+    /* 拦截器已提示 */
+  } finally {
+    batchBusy.value = ''
   }
 }
 
@@ -235,6 +276,14 @@ onMounted(() => load(1))
 </script>
 
 <style scoped>
+.table-card { padding: 14px 18px 10px; }
+.batch-bar {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  margin-bottom: 12px; padding: 10px 14px; border-radius: 12px;
+  background: var(--admin-tint); border: 1px solid var(--admin-border-strong);
+}
+.batch-count { font-size: 13px; font-weight: 600; color: var(--el-color-primary); margin-right: 4px; }
+.batch-bar .el-button + .el-button { margin-left: 0; }
 .fl-search { width: 240px; }
 .fl-name { font-weight: 550; }
 .fl-url {
