@@ -1,6 +1,7 @@
 package com.blog.controller;
 
 import com.blog.common.Result;
+import com.blog.dto.BatchGuestbookRequest;
 import com.blog.entity.GuestbookMessage;
 import com.blog.mapper.GuestbookMessageMapper;
 import com.blog.service.SensitiveWordService;
@@ -65,5 +66,43 @@ class AdminGuestbookControllerTest {
         assertNull(msg.getReplyContent());
         assertNull(msg.getRepliedAt());
         verify(sensitiveWordService, never()).check(any());
+    }
+
+    private BatchGuestbookRequest batch(java.util.List<Long> ids, String action) {
+        BatchGuestbookRequest r = new BatchGuestbookRequest();
+        r.setIds(ids);
+        r.setAction(action);
+        return r;
+    }
+
+    @Test
+    void batchValidatesIdsAndAction() {
+        AdminGuestbookController controller = new AdminGuestbookController(guestbookMapper, sensitiveWordService);
+        assertEquals(400, controller.batch(batch(java.util.List.of(), "approve")).getCode());
+        assertEquals(400, controller.batch(batch(java.util.List.of(1L), "unknown")).getCode());
+        java.util.List<Long> tooMany = new java.util.ArrayList<>();
+        for (long i = 1; i <= 101; i++) tooMany.add(i);
+        assertEquals(400, controller.batch(batch(tooMany, "approve")).getCode());
+        verify(guestbookMapper, never()).updateById(any());
+    }
+
+    @Test
+    void batchApproveUpdatesStatusOfEachMessage() {
+        AdminGuestbookController controller = new AdminGuestbookController(guestbookMapper, sensitiveWordService);
+        GuestbookMessage a = new GuestbookMessage(); a.setId(1L); a.setStatus("pending");
+        GuestbookMessage b = new GuestbookMessage(); b.setId(2L); b.setStatus("rejected");
+        when(guestbookMapper.selectBatchIds(java.util.List.of(1L, 2L))).thenReturn(java.util.List.of(a, b));
+
+        assertEquals(200, controller.batch(batch(java.util.List.of(1L, 2L), "approve")).getCode());
+        assertEquals("approved", a.getStatus());
+        assertEquals("approved", b.getStatus());
+        verify(guestbookMapper, times(2)).updateById(any(GuestbookMessage.class));
+    }
+
+    @Test
+    void batchDeleteUsesBatchMapperCall() {
+        AdminGuestbookController controller = new AdminGuestbookController(guestbookMapper, sensitiveWordService);
+        assertEquals(200, controller.batch(batch(java.util.List.of(3L, 4L), "delete")).getCode());
+        verify(guestbookMapper).deleteBatchIds(java.util.List.of(3L, 4L));
     }
 }

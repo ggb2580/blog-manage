@@ -3,6 +3,7 @@ package com.blog.controller;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.blog.common.Result;
+import com.blog.dto.BatchGuestbookRequest;
 import com.blog.entity.GuestbookMessage;
 import com.blog.mapper.GuestbookMessageMapper;
 import com.blog.service.SensitiveWordService;
@@ -65,6 +66,31 @@ public class AdminGuestbookController {
         }
         guestbookMapper.updateById(message);
         return Result.success(message);
+    }
+
+    /** 批量审核或删除留言 */
+    @PostMapping("/batch")
+    public Result<Void> batch(@RequestBody BatchGuestbookRequest request) {
+        if (request == null || request.getIds() == null || request.getIds().isEmpty()) {
+            return Result.error(400, "请选择要处理的留言");
+        }
+        if (request.getIds().size() > 100) {
+            return Result.error(400, "单次最多处理 100 条留言");
+        }
+        String action = request.getAction();
+        if (!"approve".equals(action) && !"reject".equals(action) && !"delete".equals(action)) {
+            return Result.error(400, "无效的操作");
+        }
+        if ("delete".equals(action)) {
+            guestbookMapper.deleteBatchIds(request.getIds());
+            return Result.success();
+        }
+        String status = "approve".equals(action) ? "approved" : "rejected";
+        for (GuestbookMessage message : guestbookMapper.selectBatchIds(request.getIds())) {
+            message.setStatus(status);
+            guestbookMapper.updateById(message);
+        }
+        return Result.success();
     }
 
     @DeleteMapping("/{id}")
