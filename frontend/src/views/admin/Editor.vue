@@ -67,6 +67,28 @@
         <div class="editor-wrap">
           <div class="editor-pane">
             <div class="editor-toolbar">
+              <el-tooltip content="粗体 (Ctrl+B)" placement="top">
+                <el-button size="small" link @click="applyMarkdown('**', '**', '粗体文本')"><strong>B</strong></el-button>
+              </el-tooltip>
+              <el-tooltip content="斜体 (Ctrl+I)" placement="top">
+                <el-button size="small" link @click="applyMarkdown('*', '*', '斜体文本')"><em>I</em></el-button>
+              </el-tooltip>
+              <el-tooltip content="二级标题" placement="top">
+                <el-button size="small" link @click="insertMarkdownBlock('## 标题')">H2</el-button>
+              </el-tooltip>
+              <el-tooltip content="引用" placement="top">
+                <el-button size="small" link @click="insertMarkdownBlock('> 引用内容')">引用</el-button>
+              </el-tooltip>
+              <el-tooltip content="代码块" placement="top">
+                <el-button size="small" link @click="insertMarkdownBlock('```java\n代码\n```')">代码</el-button>
+              </el-tooltip>
+              <el-tooltip content="插入链接" placement="top">
+                <el-button size="small" link @click="applyMarkdown('[', '](https://)', '链接文字')">链接</el-button>
+              </el-tooltip>
+              <el-tooltip content="分割线" placement="top">
+                <el-button size="small" link @click="insertMarkdownBlock('---')">分割线</el-button>
+              </el-tooltip>
+              <span class="toolbar-sep" />
               <el-upload
                 :show-file-list="false"
                 :before-upload="beforeUpload"
@@ -80,6 +102,7 @@
               </el-upload>
             </div>
             <textarea
+              ref="textareaRef"
               v-model="form.contentMd"
               class="editor-textarea"
               placeholder="支持 Markdown 语法..."
@@ -129,7 +152,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted, nextTick } from 'vue'
 import { ElMessageBox } from 'element-plus'
 import { toast } from '../../composables/useToast'
 import { useRoute, useRouter } from 'vue-router'
@@ -145,6 +168,7 @@ import { useAutoSave } from '../../composables/useAutoSave'
 const route = useRoute()
 const router = useRouter()
 const formRef = ref(null)
+const textareaRef = ref(null)
 const saving = ref(false)
 const categories = ref(peekCategories() || [])
 const tags = ref(peekTags() || [])
@@ -192,6 +216,36 @@ const renderedContent = computed(() => {
   if (!form.contentMd) return ''
   return marked(form.contentMd, { breaks: true })
 })
+
+/** 在光标处包裹选中文本，无选中时插入占位文本并选中，方便直接输入 */
+function applyMarkdown(before, after = before, placeholder = '文本') {
+  const el = textareaRef.value
+  if (!el) return
+  const start = el.selectionStart ?? form.contentMd.length
+  const end = el.selectionEnd ?? start
+  const selected = form.contentMd.slice(start, end) || placeholder
+  form.contentMd = form.contentMd.slice(0, start) + before + selected + after + form.contentMd.slice(end)
+  nextTick(() => {
+    el.focus()
+    const from = start + before.length
+    el.setSelectionRange(from, from + selected.length)
+  })
+}
+
+/** 插入独立 Markdown 块，自动补齐前后换行 */
+function insertMarkdownBlock(text) {
+  const el = textareaRef.value
+  if (!el) return
+  const start = el.selectionStart ?? form.contentMd.length
+  const prefix = start > 0 && form.contentMd[start - 1] !== '\n' ? '\n' : ''
+  const insert = prefix + text + '\n'
+  form.contentMd = form.contentMd.slice(0, start) + insert + form.contentMd.slice(start)
+  nextTick(() => {
+    el.focus()
+    const pos = start + insert.length
+    el.setSelectionRange(pos, pos)
+  })
+}
 
 function beforeUpload(file) {
   const validTypes = ['image/png', 'image/jpg', 'image/jpeg', 'image/gif', 'image/webp']
@@ -344,12 +398,16 @@ onMounted(async () => {
 .editor-pane { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 .editor-toolbar {
   background: var(--admin-surface-2);
-  padding: 7px 12px;
+  padding: 6px 10px;
   border-bottom: 1px solid var(--admin-border);
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
+  flex-wrap: wrap;
 }
+.editor-toolbar .el-button + .el-button { margin-left: 0; }
+.editor-toolbar .el-button { font-size: 12px; padding: 4px 7px; min-height: 24px; }
+.toolbar-sep { width: 1px; height: 16px; background: var(--admin-border-strong); margin: 0 4px; }
 .editor-textarea {
   flex: 1;
   width: 100%;
