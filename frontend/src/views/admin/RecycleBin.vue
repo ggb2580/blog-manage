@@ -16,9 +16,20 @@
         selectable
         v-model:selected-keys="selectedKeys"
         storage-key="admin.recycle-bin"
-        empty-text="回收站是空的"
+        :empty-text="keyword.trim() ? '没有匹配的文章' : '回收站是空的'"
       >
         <template #toolbar-left>
+          <el-input
+            v-model="keyword"
+            size="small"
+            clearable
+            placeholder="搜索文章标题，回车查询"
+            class="rb-search"
+            @keyup.enter="load(1)"
+            @clear="load(1)"
+          >
+            <template #prefix><el-icon><Search /></el-icon></template>
+          </el-input>
           <template v-if="selectedKeys.length">
             <span class="sel-hint">已选 {{ selectedKeys.length }} 篇</span>
             <el-button size="small" type="primary" plain :loading="batchBusy === 'restore'" @click="batchRestore">批量恢复</el-button>
@@ -51,6 +62,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { ElMessageBox } from 'element-plus'
+import { Search } from '@element-plus/icons-vue'
 import request from '../../api/request'
 import { formatDateTime } from '../../utils/datetime'
 import { toast } from '../../composables/useToast'
@@ -62,6 +74,7 @@ const page = ref(1)
 const size = ref(20)
 const total = ref(0)
 const loading = ref(false)
+const keyword = ref('')
 const selectedKeys = ref([])
 const busyId = ref(null)
 const busyAction = ref('')
@@ -78,7 +91,9 @@ async function load(p = page.value) {
   page.value = p
   loading.value = true
   try {
-    const res = await request.get('/api/admin/articles/recycle-bin', { params: { page: p, size: size.value } })
+    const res = await request.get('/api/admin/articles/recycle-bin', {
+      params: { page: p, size: size.value, keyword: keyword.value.trim() || undefined }
+    })
     if (res.code === 200) {
       items.value = res.data.records || []
       total.value = res.data.total || 0
@@ -207,6 +222,7 @@ onMounted(() => load(1))
 </script>
 
 <style scoped>
+.rb-search { width: 240px; }
 .sel-hint { font-size: 12.5px; color: var(--color-text-secondary, #6e6e73); }
 .sel-hint--muted { color: var(--color-text-tertiary, #86868b); }
 .rb-title { font-weight: 550; }
