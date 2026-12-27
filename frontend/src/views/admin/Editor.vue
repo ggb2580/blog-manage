@@ -169,7 +169,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted, onBeforeUnmount, nextTick } from 'vue'
+import { ref, reactive, computed, onMounted, onBeforeUnmount, nextTick, watch } from 'vue'
 import { ElMessageBox } from 'element-plus'
 import { toast } from '../../composables/useToast'
 import { useRoute, useRouter } from 'vue-router'
@@ -207,7 +207,9 @@ const form = reactive({
   slug: ''
 })
 
+const hydrating = ref(false)
 function applyArticle(a) {
+  hydrating.value = true
   form.title = a.title || ''
   form.summary = a.summary || ''
   form.contentMd = a.contentMd || ''
@@ -219,6 +221,7 @@ function applyArticle(a) {
   form.isPinned = !!a.isPinned
   form.isFeatured = !!a.isFeatured
   form.slug = a.slug || ''
+  nextTick(() => { hydrating.value = false })
 }
 
 // 路由守卫已预取好分类/标签/文章数据时，首帧直接渲染已填充的编辑表单
@@ -229,6 +232,16 @@ const rules = {
   title: [{ required: true, message: '请输入标题', trigger: 'blur' }],
   contentMd: [{ required: true, message: '请输入文章内容', trigger: 'blur' }]
 }
+
+// 状态与可见性保持一致：私密自动关闭公开，发布/定时自动开启公开
+watch(() => form.status, (status) => {
+  if (hydrating.value) return
+  form.isPublic = status !== 'private'
+})
+watch(() => form.isPublic, (isPublic) => {
+  if (hydrating.value) return
+  if (!isPublic && form.status === 'published') form.status = 'draft'
+})
 
 const viewMode = ref('split')
 const renderedContent = computed(() => {
