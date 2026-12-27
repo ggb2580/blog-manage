@@ -8,67 +8,69 @@
     </div>
 
     <div class="admin-card table-card">
-      <div class="toolbar">
-        <el-input
-          v-model="keyword"
-          size="small"
-          clearable
-          placeholder="搜索昵称 / 留言内容"
-          class="gb-search"
-          @keyup.enter="load(1)"
-          @clear="load(1)"
-        >
-          <template #prefix><el-icon><Search /></el-icon></template>
-        </el-input>
-        <el-radio-group v-model="statusFilter" size="small" @change="load(1)">
-          <el-radio-button value="">全部</el-radio-button>
-          <el-radio-button value="pending">待审核</el-radio-button>
-          <el-radio-button value="approved">已通过</el-radio-button>
-          <el-radio-button value="rejected">已拒绝</el-radio-button>
-        </el-radio-group>
-      </div>
+      <AdminTable
+        :columns="columns"
+        :rows="items"
+        :loading="showLoading"
+        :loading-rows="5"
+        storage-key="admin.guestbook"
+        :empty-text="keyword || statusFilter ? '没有匹配的留言' : '暂无留言'"
+      >
+        <template #toolbar-left>
+          <div class="toolbar">
+            <el-input
+              v-model="keyword"
+              size="small"
+              clearable
+              placeholder="搜索昵称 / 留言内容"
+              class="gb-search"
+              @keyup.enter="load(1)"
+              @clear="load(1)"
+            >
+              <template #prefix><el-icon><Search /></el-icon></template>
+            </el-input>
+            <el-radio-group v-model="statusFilter" size="small" @change="load(1)">
+              <el-radio-button value="">全部</el-radio-button>
+              <el-radio-button value="pending">待审核</el-radio-button>
+              <el-radio-button value="approved">已通过</el-radio-button>
+              <el-radio-button value="rejected">已拒绝</el-radio-button>
+            </el-radio-group>
+          </div>
+        </template>
 
-      <el-table :data="items" v-loading="loading" v-if="items.length">
-        <el-table-column label="访客" width="150">
-          <template #default="{ row }">
-            <div class="gb-author">
-              <span class="gb-avatar">{{ (row.authorName || '?').charAt(0) }}</span>
-              <div class="gb-author-meta">
-                <div class="gb-name">{{ row.authorName }}</div>
-                <div class="gb-email" :title="row.authorEmail || ''">{{ row.authorEmail || '未留邮箱' }}</div>
-              </div>
+        <template #cell-authorName="{ row }">
+          <div class="gb-author">
+            <span class="gb-avatar">{{ (row.authorName || '?').charAt(0) }}</span>
+            <div class="gb-author-meta">
+              <div class="gb-name">{{ row.authorName }}</div>
+              <div class="gb-email" :title="row.authorEmail || ''">{{ row.authorEmail || '未留邮箱' }}</div>
             </div>
-          </template>
-        </el-table-column>
-        <el-table-column label="留言内容" min-width="280">
-          <template #default="{ row }">
-            <div class="gb-content">{{ row.content }}</div>
-            <div v-if="row.replyContent" class="gb-reply-preview">
-              <span class="gb-reply-tag">站长回复</span>
-              <span class="gb-reply-text">{{ row.replyContent }}</span>
-            </div>
-          </template>
-        </el-table-column>
-        <el-table-column label="状态" width="92" align="center">
-          <template #default="{ row }">
-            <el-tag :type="row.status === 'approved' ? 'success' : row.status === 'rejected' ? 'danger' : 'warning'" size="small">
-              {{ statusText(row.status) }}
-            </el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column label="时间" width="156">
-          <template #default="{ row }"><span class="col-nowrap">{{ formatDateTime(row.createdAt, { seconds: false }) }}</span></template>
-        </el-table-column>
-        <el-table-column label="操作" width="200" align="right">
-          <template #default="{ row }">
+          </div>
+        </template>
+        <template #cell-content="{ row }">
+          <div class="gb-content">{{ row.content }}</div>
+          <div v-if="row.replyContent" class="gb-reply-preview">
+            <span class="gb-reply-tag">站长回复</span>
+            <span class="gb-reply-text">{{ row.replyContent }}</span>
+          </div>
+        </template>
+        <template #cell-status="{ row }">
+          <el-tag :type="row.status === 'approved' ? 'success' : row.status === 'rejected' ? 'danger' : 'warning'" size="small">
+            {{ statusText(row.status) }}
+          </el-tag>
+        </template>
+        <template #cell-createdAt="{ row }">
+          <span class="col-nowrap">{{ formatDateTime(row.createdAt, { seconds: false }) }}</span>
+        </template>
+        <template #cell-actions="{ row }">
+          <div class="row-actions">
             <el-button v-if="row.status !== 'approved'" link type="primary" size="small" @click="changeStatus(row, 'approved')">通过</el-button>
             <el-button v-if="row.status !== 'rejected'" link type="warning" size="small" @click="changeStatus(row, 'rejected')">拒绝</el-button>
             <el-button link type="primary" size="small" @click="openReply(row)">{{ row.replyContent ? '编辑回复' : '回复' }}</el-button>
             <el-button link type="danger" size="small" @click="remove(row)">删除</el-button>
-          </template>
-        </el-table-column>
-      </el-table>
-      <el-empty v-else :description="keyword || statusFilter ? '没有匹配的留言' : '暂无留言'" />
+          </div>
+        </template>
+      </AdminTable>
       <AdminPagination v-model:page="page" v-model:size="size" :total="total" :page-sizes="[10, 20, 50]" @change="load" />
     </div>
 
@@ -94,19 +96,30 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { ElMessageBox } from 'element-plus'
 import { Search } from '@element-plus/icons-vue'
+import AdminTable from '../../components/common/AdminTable.vue'
 import AdminPagination from '../../components/common/AdminPagination.vue'
 import { getAdminGuestbook, updateGuestbookStatus, deleteGuestbook, replyGuestbook } from '../../api/interaction'
+import { useDelayedShow } from '../../composables/useDelayedShow'
 import { formatDateTime } from '../../utils/datetime'
 import { toast } from '../../composables/useToast'
+
+const columns = [
+  { key: 'authorName', label: '访客', minWidth: 160 },
+  { key: 'content', label: '留言内容', minWidth: 280 },
+  { key: 'status', label: '状态', width: 92, align: 'center' },
+  { key: 'createdAt', label: '时间', width: 156 },
+  { key: 'actions', label: '操作', width: 196, align: 'right', sticky: true, hideable: false }
+]
 
 const items = ref([])
 const page = ref(1)
 const size = ref(20)
 const total = ref(0)
 const loading = ref(false)
+const showLoading = useDelayedShow(computed(() => loading.value))
 const statusFilter = ref('')
 const keyword = ref('')
 
@@ -188,7 +201,8 @@ onMounted(() => load(1))
 </script>
 
 <style scoped>
-.toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.table-card { padding: 14px 18px 10px; }
+.toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .gb-search { width: 220px; }
 .gb-author { display: flex; align-items: center; gap: 9px; }
 .gb-avatar {
@@ -196,7 +210,7 @@ onMounted(() => load(1))
   display: inline-flex; align-items: center; justify-content: center;
   font-size: 12px; font-weight: 700;
   color: var(--admin-ink-contrast, #fff);
-  background: var(--admin-ink, #18181b);
+  background: var(--admin-gradient, var(--admin-ink, #5b63d3));
 }
 .gb-author-meta { min-width: 0; }
 .gb-name { font-size: 13px; font-weight: 600; color: var(--color-text-primary); }
@@ -226,5 +240,6 @@ onMounted(() => load(1))
 .reply-quote-name { font-weight: 600; margin-bottom: 4px; color: var(--color-text-secondary); }
 .reply-quote-content { color: var(--color-text-primary); line-height: 1.55; white-space: pre-wrap; }
 .col-nowrap { white-space: nowrap; color: var(--color-text-secondary); font-size: 12.5px; }
-.pagination-wrap { display: flex; justify-content: center; margin-top: 18px; }
+.row-actions { display: inline-flex; gap: 6px; justify-content: flex-end; white-space: nowrap; }
+.row-actions .el-button + .el-button { margin-left: 0; }
 </style>
