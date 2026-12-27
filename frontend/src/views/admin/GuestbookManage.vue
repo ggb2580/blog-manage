@@ -168,11 +168,19 @@ async function submitReply() {
 }
 
 async function remove(row) {
-  await ElMessageBox.confirm('确定删除这条留言吗？', '提示', { type: 'warning' })
-  const res = await deleteGuestbook(row.id)
-  if (res.code === 200) {
-    toast.success('留言已删除')
-    load()
+  try {
+    await ElMessageBox.confirm('确定删除这条留言吗？', '提示', { type: 'warning' })
+  } catch {
+    return
+  }
+  try {
+    const res = await deleteGuestbook(row.id)
+    if (res.code === 200) {
+      toast.success('留言已删除')
+      load()
+    }
+  } catch {
+    /* 请求拦截器已提示 */
   }
 }
 
