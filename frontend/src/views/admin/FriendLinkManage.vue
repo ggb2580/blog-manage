@@ -52,6 +52,7 @@
         </template>
         <template #cell-actions="{ row }">
           <div class="row-actions">
+            <el-button link type="primary" size="small" @click="openEdit(row)">编辑</el-button>
             <el-button v-if="row.status !== 'approved'" link type="primary" size="small" :disabled="busyId === row.id" @click="changeStatus(row, 'approved')">通过</el-button>
             <el-button v-if="row.status !== 'rejected'" link type="warning" size="small" :disabled="busyId === row.id" @click="changeStatus(row, 'rejected')">拒绝</el-button>
             <el-button link type="danger" size="small" :loading="deletingId === row.id" @click="remove(row)">删除</el-button>
@@ -61,15 +62,18 @@
       <AdminPagination v-model:page="page" v-model:size="size" :total="total" :page-sizes="[20, 50]" @change="load" />
     </div>
 
-    <el-dialog v-model="dialogVisible" title="新增友链" width="440px">
+    <el-dialog v-model="dialogVisible" :title="editingId ? '编辑友链' : '新增友链'" width="440px">
       <el-form :model="form" label-width="80px" @submit.prevent>
         <el-form-item label="站点名称" required><el-input v-model="form.name" maxlength="50" @keyup.enter="save" /></el-form-item>
-        <el-form-item label="站点地址" required><el-input v-model="form.url" placeholder="https://..." maxlength="255" @keyup.enter="save" /></el-form-item>
+        <el-form-item label="站点地址" required>
+          <el-input v-model="form.url" placeholder="https://..." maxlength="255" @keyup.enter="save" />
+          <p v-if="urlInvalid" class="field-error">请输入以 http:// 或 https:// 开头的完整网址</p>
+        </el-form-item>
         <el-form-item label="简介"><el-input v-model="form.description" type="textarea" :rows="2" maxlength="200" /></el-form-item>
       </el-form>
       <template #footer>
         <el-button @click="dialogVisible = false">取消</el-button>
-        <el-button type="primary" :loading="saving" @click="save">确定</el-button>
+        <el-button type="primary" :loading="saving" @click="save">{{ editingId ? '保存修改' : '确定' }}</el-button>
       </template>
     </el-dialog>
   </div>
@@ -78,7 +82,7 @@
 <script setup>
 import { ref, reactive, computed, onMounted } from 'vue'
 import { ElMessageBox } from 'element-plus'
-import { getAdminFriendLinks, createFriendLink, updateFriendLinkStatus, deleteFriendLink } from '../../api/interaction'
+import { getAdminFriendLinks, createFriendLink, updateFriendLink, updateFriendLinkStatus, deleteFriendLink } from '../../api/interaction'
 import { formatDateTime } from '../../utils/datetime'
 import { toast } from '../../composables/useToast'
 import { Search } from '@element-plus/icons-vue'
@@ -93,6 +97,8 @@ const loading = ref(false)
 const statusFilter = ref('')
 const keyword = ref('')
 const dialogVisible = ref(false)
+const editingId = ref(null)
+const urlInvalid = ref(false)
 const saving = ref(false)
 const busyId = ref(null)
 const deletingId = ref(null)
@@ -104,7 +110,7 @@ const columns = [
   { key: 'description', label: '简介', minWidth: 180 },
   { key: 'status', label: '状态', width: 96, align: 'center' },
   { key: 'createdAt', label: '时间', width: 168 },
-  { key: 'actions', label: '操作', width: 190, align: 'right', hideable: false }
+  { key: 'actions', label: '操作', width: 236, align: 'right', sticky: true, hideable: false }
 ]
 
 const hasFilter = computed(() => Boolean(statusFilter.value || keyword.value.trim()))
@@ -112,10 +118,28 @@ const hasFilter = computed(() => Boolean(statusFilter.value || keyword.value.tri
 function statusText(s) {
   return s === 'approved' ? '已通过' : s === 'rejected' ? '已拒绝' : '待审核'
 }
+function isValidUrl(url) {
+  try {
+    const u = new URL(url)
+    return (u.protocol === 'http:' || u.protocol === 'https:') && !!u.hostname
+  } catch {
+    return false
+  }
+}
 function openAdd() {
+  editingId.value = null
+  urlInvalid.value = false
   form.name = ''
   form.url = ''
   form.description = ''
+  dialogVisible.value = true
+}
+function openEdit(row) {
+  editingId.value = row.id
+  urlInvalid.value = false
+  form.name = row.name || ''
+  form.url = row.url || ''
+  form.description = row.description || ''
   dialogVisible.value = true
 }
 
@@ -145,17 +169,20 @@ async function save() {
     toast.warning('请填写名称与地址')
     return
   }
+  urlInvalid.value = !isValidUrl(form.url.trim())
+  if (urlInvalid.value) return
   saving.value = true
   try {
-    const res = await createFriendLink({
+    const payload = {
       name: form.name.trim(),
       url: form.url.trim(),
       description: form.description.trim()
-    })
+    }
+    const res = editingId.value ? await updateFriendLink(editingId.value, payload) : await createFriendLink(payload)
     if (res.code === 200) {
       dialogVisible.value = false
-      toast.success('已添加友链')
-      await load(1)
+      toast.success(editingId.value ? '友链已更新' : '已添加友链')
+      await load(editingId.value ? page.value : 1)
     }
   } catch {
     /* 拦截器已提示 */
@@ -211,7 +238,7 @@ onMounted(() => load(1))
 .fl-search { width: 240px; }
 .fl-name { font-weight: 550; }
 .fl-url {
-  color: var(--el-color-primary, #18181b);
+  color: var(--el-color-primary, #5b63d3);
   text-decoration: none;
   display: inline-block;
   max-width: 100%;
@@ -221,7 +248,8 @@ onMounted(() => load(1))
   vertical-align: bottom;
 }
 .fl-url:hover { text-decoration: underline; }
-.row-actions { display: inline-flex; gap: 6px; justify-content: flex-end; }
-.pagination-wrap { display: flex; justify-content: center; margin-top: 18px; }
+.row-actions { display: inline-flex; gap: 6px; justify-content: flex-end; white-space: nowrap; }
+.row-actions .el-button + .el-button { margin-left: 0; }
 .col-nowrap { white-space: nowrap; }
+.field-error { margin: 4px 0 0; font-size: 12px; color: var(--el-color-danger); }
 </style>
