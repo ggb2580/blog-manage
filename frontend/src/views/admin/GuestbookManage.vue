@@ -7,14 +7,25 @@
       </div>
     </div>
 
+    <div v-if="selectedIds.length" class="batch-bar">
+      <span class="batch-count">已选 {{ selectedIds.length }} 条留言</span>
+      <el-button size="small" :loading="batchBusy === 'approve'" @click="batchAction('approve')">批量通过</el-button>
+      <el-button size="small" :loading="batchBusy === 'reject'" @click="batchAction('reject')">批量拒绝</el-button>
+      <el-button size="small" type="danger" plain :loading="batchBusy === 'delete'" @click="batchAction('delete')">批量删除</el-button>
+      <el-button size="small" text @click="selectedIds = []">取消选择</el-button>
+    </div>
+
     <div class="admin-card table-card">
       <AdminTable
         :columns="columns"
         :rows="items"
         :loading="showLoading"
         :loading-rows="5"
+        :selectable="true"
+        :selected-keys="selectedIds"
         storage-key="admin.guestbook"
         :empty-text="keyword || statusFilter ? '没有匹配的留言' : '暂无留言'"
+        @update:selected-keys="selectedIds = $event"
       >
         <template #toolbar-left>
           <div class="toolbar">
@@ -101,7 +112,7 @@ import { ElMessageBox } from 'element-plus'
 import { Search } from '@element-plus/icons-vue'
 import AdminTable from '../../components/common/AdminTable.vue'
 import AdminPagination from '../../components/common/AdminPagination.vue'
-import { getAdminGuestbook, updateGuestbookStatus, deleteGuestbook, replyGuestbook } from '../../api/interaction'
+import { getAdminGuestbook, updateGuestbookStatus, deleteGuestbook, replyGuestbook, batchGuestbook } from '../../api/interaction'
 import { useDelayedShow } from '../../composables/useDelayedShow'
 import { formatDateTime } from '../../utils/datetime'
 import { toast } from '../../composables/useToast'
@@ -122,6 +133,8 @@ const loading = ref(false)
 const showLoading = useDelayedShow(computed(() => loading.value))
 const statusFilter = ref('')
 const keyword = ref('')
+const selectedIds = ref([])
+const batchBusy = ref('')
 
 const replyVisible = ref(false)
 const replyTarget = ref(null)
@@ -145,9 +158,37 @@ async function load(p = page.value) {
     if (res.code === 200) {
       items.value = res.data.records || []
       total.value = res.data.total || 0
+      const ids = new Set(items.value.map((r) => r.id))
+      selectedIds.value = selectedIds.value.filter((id) => ids.has(id))
     }
   } finally {
     loading.value = false
+  }
+}
+
+async function batchAction(action) {
+  const ids = [...selectedIds.value]
+  if (!ids.length) return
+  if (action === 'delete') {
+    try {
+      await ElMessageBox.confirm(`确定删除选中的 ${ids.length} 条留言吗？此操作不可恢复。`, '批量删除', { type: 'warning' })
+    } catch {
+      return
+    }
+  }
+  batchBusy.value = action
+  try {
+    const res = await batchGuestbook(ids, action)
+    if (res.code === 200) {
+      const label = action === 'approve' ? '已通过' : action === 'reject' ? '已拒绝' : '已删除'
+      toast.success(`批量${label} ${ids.length} 条留言`)
+      selectedIds.value = []
+      load()
+    }
+  } catch {
+    /* 请求拦截器已提示 */
+  } finally {
+    batchBusy.value = ''
   }
 }
 
@@ -201,6 +242,13 @@ onMounted(() => load(1))
 </script>
 
 <style scoped>
+.batch-bar {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  margin-bottom: 12px; padding: 10px 14px; border-radius: 12px;
+  background: var(--admin-tint); border: 1px solid var(--admin-border-strong);
+}
+.batch-count { font-size: 13px; font-weight: 600; color: var(--el-color-primary); margin-right: 4px; }
+.batch-bar .el-button + .el-button { margin-left: 0; }
 .table-card { padding: 14px 18px 10px; }
 .toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .gb-search { width: 220px; }
