@@ -52,6 +52,10 @@
             </template>
           </el-input>
         </el-form-item>
+        <label class="remember-label">
+          <input v-model="rememberUsername" type="checkbox" autocomplete="off" />
+          <span>记住用户名</span>
+        </label>
         <transition name="login-hint">
           <p v-if="capsLock" class="caps-hint" role="status">
             <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 10 6-6 6 6" /><path d="M8 10v8h8v-8" /><path d="M8 21h8" /></svg>
@@ -82,7 +86,16 @@ const loading = ref(false)
 const capsLock = ref(false)
 const shaking = ref(false)
 
+const REMEMBER_KEY = 'admin.rememberedUsername'
+const rememberUsername = ref(false)
 const form = reactive({ username: '', password: '' })
+try {
+  const saved = localStorage.getItem(REMEMBER_KEY)
+  if (saved) {
+    form.username = saved
+    rememberUsername.value = true
+  }
+} catch { /* 隐私模式下忽略 */ }
 const rules = {
   username: [{ required: true, message: '请输入用户名', trigger: 'blur' }],
   password: [{ required: true, message: '请输入密码', trigger: 'blur' }]
@@ -110,6 +123,10 @@ async function handleLogin() {
   try {
     const res = await authStore.login(form.username.trim(), form.password)
     if (res.code === 200) {
+      try {
+        if (rememberUsername.value) localStorage.setItem(REMEMBER_KEY, form.username.trim())
+        else localStorage.removeItem(REMEMBER_KEY)
+      } catch { /* 隐私模式下忽略 */ }
       toast.success('登录成功', { description: '正在进入管理后台…' })
       router.push(ADMIN_ROOT)
     } else {
@@ -266,6 +283,14 @@ async function handleLogin() {
   background-image: none;
 }
 
+.remember-label {
+  display: inline-flex; align-items: center; gap: 7px;
+  margin: -2px 0 12px; cursor: pointer;
+  font-size: 12.5px; color: #6b7388; user-select: none;
+}
+.remember-label input { accent-color: #5b63d3; width: 14px; height: 14px; cursor: pointer; }
+[data-theme='dark'] .remember-label { color: #9aa3b7; }
+[data-theme='dark'] .remember-label input { accent-color: #8590ff; }
 .caps-hint {
   display: flex;
   align-items: center;
