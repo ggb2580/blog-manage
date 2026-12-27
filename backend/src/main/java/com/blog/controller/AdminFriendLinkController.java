@@ -45,6 +45,18 @@ public class AdminFriendLinkController {
         return Result.success(link);
     }
 
+    /** 编辑友链基础信息（复用申请 DTO 的 http/https URL 安全校验） */
+    @PutMapping("/{id}")
+    public Result<FriendLink> update(@PathVariable Long id, @Valid @RequestBody FriendLinkApplyRequest request) {
+        FriendLink link = friendLinkMapper.selectById(id);
+        if (link == null) return Result.error(404, "友链不存在");
+        link.setName(request.getName().trim());
+        link.setUrl(request.getUrl().trim());
+        link.setDescription(request.getDescription() == null ? null : request.getDescription().trim());
+        friendLinkMapper.updateById(link);
+        return Result.success(link);
+    }
+
     @PutMapping("/{id}/status")
     public Result<Void> updateStatus(@PathVariable Long id, @RequestParam String status) {
         if (!"approved".equals(status) && !"rejected".equals(status) && !"pending".equals(status)) {
