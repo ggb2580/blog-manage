@@ -43,11 +43,21 @@
         :loading="showLoading"
         :selectable="true"
         :selected-keys="selectedIds"
-        :empty-text="keyword || statusFilter ? '没有匹配的评论' : '还没有评论'"
+        :empty-text="hasFilter ? '没有匹配的评论' : '还没有评论'"
         storage-key="admin.comments"
         @update:selected-keys="selectedIds = $event"
       >
         <template #toolbar-left>
+          <el-input
+            v-model="articleIdFilter"
+            size="small"
+            clearable
+            placeholder="按文章 ID 筛选"
+            class="cm-article-id"
+            @keyup.enter="applyFilter"
+            @clear="applyFilter"
+          />
+          <el-button v-if="hasFilter" size="small" text @click="resetFilters">重置筛选</el-button>
           <span class="toolbar-hint">支持跨页勾选，批量审核或删除</span>
         </template>
 
@@ -149,7 +159,9 @@ const size = ref(20)
 const total = ref(cached?.total || 0)
 const statusFilter = ref('')
 const keyword = ref('')
+const articleIdFilter = ref('')
 const selectedIds = ref([])
+const hasFilter = computed(() => !!(keyword.value.trim() || statusFilter.value || articleIdFilter.value.trim()))
 
 const columns = [
   { key: 'articleTitle', label: '文章', minWidth: 150 },
@@ -178,10 +190,19 @@ function applyFilter() {
   load()
 }
 
+function resetFilters() {
+  keyword.value = ''
+  statusFilter.value = ''
+  articleIdFilter.value = ''
+  applyFilter()
+}
+
 async function load() {
   const params = { page: page.value, size: size.value }
   if (statusFilter.value) params.status = statusFilter.value
   if (keyword.value.trim()) params.keyword = keyword.value.trim()
+  const articleId = Number(articleIdFilter.value)
+  if (articleIdFilter.value.trim() && Number.isInteger(articleId) && articleId > 0) params.articleId = articleId
   const hit = peekAdminComments(params)
   if (hit) {
     comments.value = hit.records || []
@@ -300,6 +321,7 @@ onMounted(() => {
 .row-actions { display: flex; justify-content: flex-end; gap: 4px; white-space: nowrap; }
 .row-actions .el-button + .el-button { margin-left: 0; }
 .cell-nowrap { white-space: nowrap; }
+.cm-article-id { width: 128px; }
 .reply-quote {
   padding: 10px 12px;
   margin-bottom: 12px;
