@@ -160,7 +160,13 @@ async function load(p = page.value) {
       total.value = res.data.total || 0
       const ids = new Set(items.value.map((r) => r.id))
       selectedIds.value = selectedIds.value.filter((id) => ids.has(id))
+      // 删除/筛掉当前页最后一条后自动回退到上一页，避免停留在空页
+      if (!items.value.length && total.value > 0 && page.value > 1) {
+        return load(page.value - 1)
+      }
     }
+  } catch {
+    /* 请求失败由拦截器统一提示，避免未捕获异常 */
   } finally {
     loading.value = false
   }
@@ -193,10 +199,14 @@ async function batchAction(action) {
 }
 
 async function changeStatus(row, status) {
-  const res = await updateGuestbookStatus(row.id, status)
-  if (res.code === 200) {
-    toast.success(status === 'approved' ? '留言已通过审核' : '留言已拒绝')
-    load()
+  try {
+    const res = await updateGuestbookStatus(row.id, status)
+    if (res.code === 200) {
+      toast.success(status === 'approved' ? '留言已通过审核' : '留言已拒绝')
+      load()
+    }
+  } catch {
+    /* 请求失败由拦截器统一提示 */
   }
 }
 
