@@ -2,6 +2,7 @@ package com.blog.common;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
@@ -34,5 +35,13 @@ class GlobalExceptionHandlerTest {
                 new MissingServletRequestParameterException("file", "MultipartFile"));
         assertEquals(400, result.getCode());
         assertTrue(result.getMessage().contains("file"));
+    }
+
+    @Test
+    void methodNotSupportedReturns405() {
+        Result<Void> result = handler.handleMethodNotSupported(
+                new HttpRequestMethodNotSupportedException("POST"));
+        assertEquals(405, result.getCode());
+        assertTrue(result.getMessage().contains("POST"));
     }
 }
