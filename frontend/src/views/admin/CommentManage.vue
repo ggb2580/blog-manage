@@ -29,10 +29,10 @@
     <div v-if="selectedIds.length" class="batch-bar">
       <span class="batch-count">已选 {{ selectedIds.length }} 条</span>
       <div class="batch-btns">
-        <el-button size="small" @click="handleBatch('approve')">批量通过</el-button>
-        <el-button size="small" @click="handleBatch('reject')">批量拒绝</el-button>
-        <el-button size="small" type="danger" plain @click="handleBatch('delete')">批量删除</el-button>
-        <el-button size="small" text @click="selectedIds = []">取消选择</el-button>
+        <el-button size="small" :loading="batchBusy === 'approve'" :disabled="!!batchBusy" @click="handleBatch('approve')">批量通过</el-button>
+        <el-button size="small" :loading="batchBusy === 'reject'" :disabled="!!batchBusy" @click="handleBatch('reject')">批量拒绝</el-button>
+        <el-button size="small" type="danger" plain :loading="batchBusy === 'delete'" :disabled="!!batchBusy" @click="handleBatch('delete')">批量删除</el-button>
+        <el-button size="small" text :disabled="!!batchBusy" @click="selectedIds = []">取消选择</el-button>
       </div>
     </div>
 
@@ -93,9 +93,9 @@
         <template #cell-actions="{ row }">
           <div class="row-actions">
             <el-button size="small" @click="openReply(row)">回复</el-button>
-            <el-button v-if="row.status === 'pending'" size="small" type="success" plain @click="handleApprove(row)">通过</el-button>
-            <el-button v-if="row.status === 'pending'" size="small" @click="handleReject(row)">拒绝</el-button>
-            <el-button size="small" type="danger" plain @click="handleDelete(row)">删除</el-button>
+            <el-button v-if="row.status === 'pending'" size="small" type="success" plain :loading="rowBusy === row.id + ':approve'" :disabled="!!rowBusy" @click="handleApprove(row)">通过</el-button>
+            <el-button v-if="row.status === 'pending'" size="small" :loading="rowBusy === row.id + ':reject'" :disabled="!!rowBusy" @click="handleReject(row)">拒绝</el-button>
+            <el-button size="small" type="danger" plain :loading="rowBusy === row.id + ':delete'" :disabled="!!rowBusy" @click="handleDelete(row)">删除</el-button>
           </div>
         </template>
       </AdminTable>
@@ -161,6 +161,8 @@ const statusFilter = ref('')
 const keyword = ref('')
 const articleIdFilter = ref('')
 const selectedIds = ref([])
+const rowBusy = ref(null)
+const batchBusy = ref('')
 const hasFilter = computed(() => !!(keyword.value.trim() || statusFilter.value || articleIdFilter.value.trim()))
 
 const columns = [
@@ -216,6 +218,8 @@ async function load() {
       comments.value = res.data.records || []
       total.value = res.data.total || 0
     }
+  } catch {
+    /* 请求失败已由拦截器统一提示，这里避免未捕获的 Promise 异常 */
   } finally { loading.value = false }
 }
 
@@ -247,38 +251,61 @@ async function submitReply() {
 }
 
 async function handleApprove(row) {
-  await approveComment(row.id)
-  toast.success('评论已通过')
-  load()
+  if (rowBusy.value) return
+  rowBusy.value = row.id + ':approve'
+  try {
+    await approveComment(row.id)
+    toast.success('评论已通过')
+    load()
+  } catch {
+    /* 失败提示由请求拦截器统一处理 */
+  } finally { rowBusy.value = null }
 }
 
 async function handleReject(row) {
-  await rejectComment(row.id)
-  toast.success('评论已拒绝')
-  load()
+  if (rowBusy.value) return
+  rowBusy.value = row.id + ':reject'
+  try {
+    await rejectComment(row.id)
+    toast.success('评论已拒绝')
+    load()
+  } catch {
+    /* 失败提示由请求拦截器统一处理 */
+  } finally { rowBusy.value = null }
 }
 
 async function handleDelete(row) {
+  if (rowBusy.value || batchBusy.value) return
   try {
     await ElMessageBox.confirm(`确定删除「${row.authorName}」的评论？`, '提示', { type: 'warning' })
   } catch { return }
-  await deleteComment(row.id)
-  toast.success('评论已删除')
-  selectedIds.value = selectedIds.value.filter(id => id !== row.id)
-  load()
+  rowBusy.value = row.id + ':delete'
+  try {
+    await deleteComment(row.id)
+    toast.success('评论已删除')
+    selectedIds.value = selectedIds.value.filter(id => id !== row.id)
+    load()
+  } catch {
+    /* 失败提示由请求拦截器统一处理 */
+  } finally { rowBusy.value = null }
 }
 
 async function handleBatch(action) {
-  const ids = selectedIds.value
-  if (!ids.length) return
+  const ids = [...selectedIds.value]
+  if (!ids.length || batchBusy.value || rowBusy.value) return
   const label = action === 'delete' ? '删除' : action === 'approve' ? '通过' : '拒绝'
   try {
     await ElMessageBox.confirm(`确定批量${label}选中的 ${ids.length} 条评论？`, '提示', { type: 'warning' })
   } catch { return }
-  await batchComments(ids, action)
-  toast.success(`已批量${label} ${ids.length} 条评论`)
-  selectedIds.value = []
-  load()
+  batchBusy.value = action
+  try {
+    await batchComments(ids, action)
+    toast.success(`已批量${label} ${ids.length} 条评论`)
+    selectedIds.value = []
+    load()
+  } catch {
+    /* 失败提示由请求拦截器统一处理 */
+  } finally { batchBusy.value = '' }
 }
 
 onMounted(() => {
