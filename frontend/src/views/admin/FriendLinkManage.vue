@@ -171,6 +171,10 @@ async function load(p = page.value) {
       total.value = res.data.total || 0
       const ids = new Set(items.value.map((r) => r.id))
       selectedIds.value = selectedIds.value.filter((id) => ids.has(id))
+      // 批量删除/筛选后当前页可能已空，自动回退到上一页
+      if (!items.value.length && total.value > 0 && page.value > 1) {
+        return load(page.value - 1)
+      }
     }
   } catch {
     /* 请求拦截器已提示 */
