@@ -127,8 +127,10 @@ public class CommentService {
                 throw new IllegalArgumentException("回复的评论不存在");
             }
         }
-        checkRateLimit(ipAddress);
+        // 先做内容合规校验再计限流次数：被敏感词拦截的评论不应消耗用户每分钟 1 条的配额，
+        // 否则用户删掉敏感词改写后会被"评论太频繁"卡住一分钟
         sensitiveWordService.check(request.getContent());
+        checkRateLimit(ipAddress);
 
         Comment comment = new Comment();
         comment.setArticleId(articleId);

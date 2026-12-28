@@ -193,6 +193,19 @@ class CommentServiceTest {
     }
 
     @Test
+    void create_shouldNotConsumeRateLimitWhenSensitiveWordRejected() {
+        when(articleMapper.selectById(1L)).thenReturn(publishedArticle());
+        doThrow(new IllegalArgumentException("内容包含不允许的词语")).when(sensitiveWordService).check(anyString());
+
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                () -> service.create(request(), 1L, "1.2.3.4"));
+        assertTrue(ex.getMessage().contains("不允许"));
+
+        verify(valueOperations, never()).increment(anyString());
+        verify(commentMapper, never()).insert(any(Comment.class));
+    }
+
+    @Test
     void create_shouldRejectWhenRateLimited() {
         when(articleMapper.selectById(1L)).thenReturn(publishedArticle());
         when(valueOperations.increment(anyString())).thenReturn(2L);
