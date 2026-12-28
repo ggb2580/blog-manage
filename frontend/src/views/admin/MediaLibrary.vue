@@ -62,7 +62,7 @@
     <div v-if="selectedIds.length" class="batch-bar">
       <span class="batch-count">已选 {{ selectedIds.length }} 项</span>
       <el-button size="small" @click="selectedIds = []">取消选择</el-button>
-      <el-button size="small" type="danger" @click="batchRemove">批量删除</el-button>
+      <el-button size="small" type="danger" :loading="batchBusy" @click="batchRemove">批量删除</el-button>
     </div>
 
     <div v-if="showLoading" class="page-loading">加载中...</div>
@@ -86,7 +86,7 @@
               <div class="media-size">{{ formatSize(item.fileSize) }} · {{ item.createdAt?.substring(0, 10) }}</div>
               <div class="media-actions">
                 <el-button size="small" plain @click="copyUrl(item.url)">复制地址</el-button>
-                <el-button size="small" type="danger" plain @click="removeItem(item)">删除</el-button>
+                <el-button size="small" type="danger" plain :loading="deletingId === item.id" :disabled="batchBusy" @click="removeItem(item)">删除</el-button>
               </div>
             </div>
           </div>
@@ -119,7 +119,7 @@
             <span class="col-date">{{ item.createdAt?.substring(0, 10) }}</span>
             <span class="col-ops">
               <el-button size="small" plain @click="copyUrl(item.url)">复制地址</el-button>
-              <el-button size="small" type="danger" plain @click="removeItem(item)">删除</el-button>
+              <el-button size="small" type="danger" plain :loading="deletingId === item.id" :disabled="batchBusy" @click="removeItem(item)">删除</el-button>
             </span>
           </div>
         </div>
@@ -168,6 +168,8 @@ watch(viewMode, (v) => {
 })
 
 const selectedIds = ref([])
+const deletingId = ref(null)
+const batchBusy = ref(false)
 const queue = ref([])
 let queueSeed = 0
 const uploadingCount = computed(() => queue.value.filter((q) => q.status === 'waiting' || q.status === 'uploading').length)
@@ -192,7 +194,13 @@ async function loadMedia(p = page.value) {
       // 清理已不在当前列表中的选中项
       const existing = new Set(items.value.map((i) => i.id))
       selectedIds.value = selectedIds.value.filter((id) => existing.has(id))
+      // 删掉当前页最后一项后自动回退到上一页，避免停留在空页
+      if (!items.value.length && total.value > 0 && page.value > 1) {
+        return loadMedia(page.value - 1)
+      }
     }
+  } catch {
+    /* 请求失败由拦截器统一提示，避免未捕获异常 */
   } finally {
     loading.value = false
   }
@@ -266,26 +274,43 @@ async function copyUrl(url) {
 }
 
 async function removeItem(item) {
+  if (deletingId.value || batchBusy.value) return
   try {
     await ElMessageBox.confirm(`确定删除素材「${item.fileName}」吗？文件将一并从磁盘移除。`, '提示', { type: 'warning' })
   } catch { return }
-  const res = await request.delete(`/api/admin/media/${item.id}`)
-  if (res.code === 200) {
-    toast.success('素材已删除')
-    loadMedia(page.value)
+  deletingId.value = item.id
+  try {
+    const res = await request.delete(`/api/admin/media/${item.id}`)
+    if (res.code === 200) {
+      toast.success('素材已删除')
+      selectedIds.value = selectedIds.value.filter((id) => id !== item.id)
+      loadMedia(page.value)
+    }
+  } catch {
+    /* 请求失败由拦截器统一提示 */
+  } finally {
+    deletingId.value = null
   }
 }
 
 async function batchRemove() {
-  if (!selectedIds.value.length) return
+  const ids = [...selectedIds.value]
+  if (!ids.length || batchBusy.value || deletingId.value) return
   try {
-    await ElMessageBox.confirm(`确定删除选中的 ${selectedIds.value.length} 个素材吗？文件将一并从磁盘移除。`, '批量删除', { type: 'warning' })
+    await ElMessageBox.confirm(`确定删除选中的 ${ids.length} 个素材吗？文件将一并从磁盘移除。`, '批量删除', { type: 'warning' })
   } catch { return }
-  const res = await request.post('/api/admin/media/batch-delete', { ids: selectedIds.value })
-  if (res.code === 200) {
-    toast.success(`已删除 ${res.data} 个素材`)
-    selectedIds.value = []
-    loadMedia(page.value)
+  batchBusy.value = true
+  try {
+    const res = await request.post('/api/admin/media/batch-delete', { ids })
+    if (res.code === 200) {
+      toast.success(`已删除 ${res.data} 个素材`)
+      selectedIds.value = []
+      loadMedia(page.value)
+    }
+  } catch {
+    /* 请求失败由拦截器统一提示 */
+  } finally {
+    batchBusy.value = false
   }
 }
 
