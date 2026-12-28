@@ -2,6 +2,7 @@ package com.blog.controller;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.blog.common.PageParams;
 import com.blog.common.Result;
 import com.blog.entity.LoginLog;
 import com.blog.entity.OperationLog;
@@ -45,8 +46,8 @@ public class AdminOperationLogController {
                                            @RequestParam(defaultValue = "20") int size,
                                            @RequestParam(required = false) String keyword,
                                            @RequestParam(required = false) String status) {
-        int safePage = Math.max(page, 1);
-        int safeSize = Math.min(Math.max(size, 1), 100);
+        int safePage = PageParams.page(page);
+        int safeSize = PageParams.size(size);
         String kw = keyword == null ? null : keyword.trim();
         if (kw != null && kw.isEmpty()) kw = null;
         Boolean onlyFailed = parseOnlyFailed(status);
