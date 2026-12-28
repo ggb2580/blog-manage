@@ -3,6 +3,8 @@ package com.blog.common;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
+import org.springframework.web.multipart.MultipartException;
+import java.io.IOException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
@@ -43,5 +45,13 @@ class GlobalExceptionHandlerTest {
                 new HttpRequestMethodNotSupportedException("POST"));
         assertEquals(405, result.getCode());
         assertTrue(result.getMessage().contains("POST"));
+    }
+
+    @Test
+    void nonMultipartUploadReturns400() {
+        Result<Void> result = handler.handleMultipart(
+                new MultipartException("Current request is not a multipart request", new IOException("not multipart")));
+        assertEquals(400, result.getCode());
+        assertTrue(result.getMessage().contains("multipart"));
     }
 }
