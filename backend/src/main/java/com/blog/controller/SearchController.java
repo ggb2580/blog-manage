@@ -1,5 +1,6 @@
 package com.blog.controller;
 
+import com.blog.common.PageParams;
 import com.blog.common.Result;
 import com.blog.search.ArticleSearchDocument;
 import com.blog.search.ArticleSearchService;
@@ -23,7 +24,7 @@ public class SearchController {
         if (keyword.isBlank()) {
             return Result.error("关键词不能为空");
         }
-        return Result.success(searchService.search(keyword, page, size));
+        return Result.success(searchService.search(keyword, PageParams.page(page), PageParams.size(size)));
     }
 
     @GetMapping("/suggest")

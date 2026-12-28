@@ -2,6 +2,7 @@ package com.blog.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.blog.common.PageParams;
 import com.blog.dto.CommentCreateRequest;
 import com.blog.dto.CommentResponse;
 import com.blog.entity.Article;
@@ -67,9 +68,11 @@ public class CommentService {
     }
 
     public Page<Comment> getAllComments(int page, int size, String status, String keyword, Long articleId) {
+        int safePage = PageParams.page(page);
+        int safeSize = PageParams.size(size);
         String kw = keyword == null ? null : keyword.trim();
         Page<Comment> p = commentMapper.selectPage(
-                new Page<>(page, size),
+                new Page<>(safePage, safeSize),
                 new LambdaQueryWrapper<Comment>()
                         .eq(status != null && !status.isEmpty(), Comment::getStatus, status)
                         .eq(articleId != null, Comment::getArticleId, articleId)

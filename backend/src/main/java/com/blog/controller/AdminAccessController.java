@@ -2,6 +2,7 @@ package com.blog.controller;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.blog.common.PageParams;
 import com.blog.common.Result;
 import com.blog.entity.Article;
 import com.blog.entity.LoginLog;
@@ -117,7 +118,7 @@ public class AdminAccessController {
                                              @RequestParam(required = false) String end,
                                              @RequestParam(required = false) String keyword) {
         Page<LoginLog> p = loginLogMapper.selectPage(
-                new Page<>(page, size),
+                new Page<>(PageParams.page(page), PageParams.size(size)),
                 buildLoginLogQuery(start, end, keyword).orderByDesc(LoginLog::getCreatedAt)
         );
         return Result.success(p);
@@ -130,7 +131,7 @@ public class AdminAccessController {
                                              @RequestParam(required = false) String end,
                                              @RequestParam(required = false) String keyword) {
         Page<VisitLog> p = visitLogMapper.selectPage(
-                new Page<>(page, size),
+                new Page<>(PageParams.page(page), PageParams.size(size)),
                 buildVisitLogQuery(start, end, keyword).orderByDesc(VisitLog::getCreatedAt)
         );
         return Result.success(p);

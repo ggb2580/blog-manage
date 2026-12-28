@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.blog.dto.ArticleNeighborsResponse;
 import com.blog.dto.ArticleRequest;
+import com.blog.common.PageParams;
 import com.blog.dto.ArticleResponse;
 import com.blog.entity.*;
 import com.blog.mapper.*;
@@ -40,6 +41,8 @@ public class ArticleService {
     private final ViewCountService viewCountService;
 
     public Page<ArticleResponse> getPublicArticles(int page, int size, Long categoryId, Long tagId) {
+        page = PageParams.page(page);
+        size = PageParams.size(size);
         LambdaQueryWrapper<Article> wrapper = new LambdaQueryWrapper<Article>()
                 .eq(Article::getStatus, "published")
                 .eq(Article::getIsPublic, true)
@@ -75,6 +78,8 @@ public class ArticleService {
 
     public Page<ArticleResponse> getAllArticles(int page, int size, String status, String keyword,
                                                 Long categoryId, String sort, String order) {
+        page = PageParams.page(page);
+        size = PageParams.size(size);
         String kw = keyword == null ? null : keyword.trim();
         boolean asc = "asc".equalsIgnoreCase(order);
         LambdaQueryWrapper<Article> query = new LambdaQueryWrapper<Article>()
@@ -271,6 +276,8 @@ public class ArticleService {
     }
 
     public Page<ArticleResponse> getRecycleBin(int page, int size, String keyword) {
+        page = PageParams.page(page);
+        size = PageParams.size(size);
         String kw = keyword == null ? null : keyword.trim();
         if (kw != null && kw.isEmpty()) kw = null;
         Page<Article> articlePage = articleMapper.selectPage(

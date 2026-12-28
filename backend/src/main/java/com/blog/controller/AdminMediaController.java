@@ -2,6 +2,7 @@ package com.blog.controller;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.blog.common.PageParams;
 import com.blog.common.Result;
 import com.blog.dto.IdListRequest;
 import com.blog.entity.MediaAsset;
@@ -78,9 +79,11 @@ public class AdminMediaController {
                                          @RequestParam(defaultValue = "20") int size,
                                          @RequestParam(required = false) String type,
                                          @RequestParam(required = false) String keyword) {
+        int safePage = PageParams.page(page);
+        int safeSize = PageParams.size(size);
         String kw = keyword == null ? null : keyword.trim();
         return Result.success(mediaAssetMapper.selectPage(
-                new Page<>(page, size),
+                new Page<>(safePage, safeSize),
                 new LambdaQueryWrapper<MediaAsset>()
                         .eq(type != null && !type.isEmpty(), MediaAsset::getMediaType, type)
                         .like(kw != null && !kw.isEmpty(), MediaAsset::getFileName, kw)

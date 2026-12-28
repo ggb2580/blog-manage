@@ -2,6 +2,7 @@ package com.blog.controller;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.blog.common.PageParams;
 import com.blog.common.Result;
 import com.blog.dto.BatchGuestbookRequest;
 import com.blog.entity.GuestbookMessage;
@@ -26,9 +27,11 @@ public class AdminGuestbookController {
                                                @RequestParam(defaultValue = "20") int size,
                                                @RequestParam(required = false) String status,
                                                @RequestParam(required = false) String keyword) {
+        int safePage = PageParams.page(page);
+        int safeSize = PageParams.size(size);
         String kw = keyword == null ? null : keyword.trim();
         return Result.success(guestbookMapper.selectPage(
-                new Page<>(page, size),
+                new Page<>(safePage, safeSize),
                 new LambdaQueryWrapper<GuestbookMessage>()
                         .eq(status != null && !status.isEmpty(), GuestbookMessage::getStatus, status)
                         .and(kw != null && !kw.isEmpty(), w -> w.like(GuestbookMessage::getAuthorName, kw)

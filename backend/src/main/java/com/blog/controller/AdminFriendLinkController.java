@@ -2,6 +2,7 @@ package com.blog.controller;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.blog.common.PageParams;
 import com.blog.common.Result;
 import com.blog.dto.BatchFriendLinkRequest;
 import com.blog.dto.FriendLinkApplyRequest;
@@ -23,9 +24,11 @@ public class AdminFriendLinkController {
                                          @RequestParam(defaultValue = "20") int size,
                                          @RequestParam(required = false) String status,
                                          @RequestParam(required = false) String keyword) {
+        int safePage = PageParams.page(page);
+        int safeSize = PageParams.size(size);
         String kw = keyword == null ? null : keyword.trim();
         return Result.success(friendLinkMapper.selectPage(
-                new Page<>(page, size),
+                new Page<>(safePage, safeSize),
                 new LambdaQueryWrapper<FriendLink>()
                         .eq(status != null && !status.isEmpty(), FriendLink::getStatus, status)
                         .and(kw != null && !kw.isEmpty(), w -> w.like(FriendLink::getName, kw)
