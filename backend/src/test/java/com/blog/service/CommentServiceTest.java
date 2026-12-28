@@ -172,6 +172,27 @@ class CommentServiceTest {
     }
 
     @Test
+    void getApprovedComments_flattensNestedRepliesToRootInsteadOfDroppingThem() {
+        Comment top = new Comment();
+        top.setId(1L); top.setArticleId(1L); top.setAuthorName("顶层"); top.setContent("顶层评论"); top.setStatus("approved");
+        Comment reply = new Comment();
+        reply.setId(2L); reply.setArticleId(1L); reply.setParentId(1L); reply.setAuthorName("回复者"); reply.setContent("一级回复"); reply.setStatus("approved");
+        Comment nested = new Comment();
+        nested.setId(3L); nested.setArticleId(1L); nested.setParentId(2L); nested.setAuthorName("追问者"); nested.setContent("回复的回复"); nested.setStatus("approved");
+        when(commentMapper.selectList(any())).thenReturn(List.of(top, reply, nested));
+
+        List<CommentResponse> result = service.getApprovedComments(1L);
+
+        assertEquals(1, result.size());
+        CommentResponse root = result.get(0);
+        assertEquals(1L, root.getId());
+        assertEquals(2, root.getReplies().size());
+        assertEquals(2L, root.getReplies().get(0).getId());
+        assertEquals(3L, root.getReplies().get(1).getId());
+        assertEquals(1L, root.getReplies().get(1).getParentId(), "二级回复应扁平挂到顶层评论");
+    }
+
+    @Test
     void create_shouldRejectWhenRateLimited() {
         when(articleMapper.selectById(1L)).thenReturn(publishedArticle());
         when(valueOperations.increment(anyString())).thenReturn(2L);

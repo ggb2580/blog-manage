@@ -43,17 +43,27 @@ public class CommentService {
                         .eq(Comment::getStatus, "approved")
                         .orderByAsc(Comment::getCreatedAt)
         );
-        // 仅已审核通过的顶级评论可作为父节点；父评论被删除/拒绝时子回复提升为顶层，避免内容丢失
-        Set<Long> visibleIds = all.stream().map(Comment::getId).collect(Collectors.toSet());
+        // 仅已审核通过的顶级评论可作为父节点；父评论被删除/拒绝时子回复提升为顶层，避免内容丢失。
+        // 公开接口只展示两级（顶层 + 回复），二级以上的回复统一扁平挂到所属顶层评论下，
+        // 否则“回复的回复”会因为没有设置 replies 而在接口输出里凭空消失。
+        Map<Long, Comment> visibleById = all.stream().collect(Collectors.toMap(Comment::getId, c -> c));
+        Map<Long, Long> rootIdById = new HashMap<>();
+        for (Comment c : all) {
+            rootIdById.put(c.getId(), resolveRootCommentId(c, visibleById));
+        }
         List<CommentResponse> topLevel = new ArrayList<>();
         Map<Long, List<CommentResponse>> replies = new HashMap<>();
+        // 先归集所有回复，保证顶层评论组装时 replies 已经完整
         for (Comment c : all) {
-            if (c.getParentId() != null && visibleIds.contains(c.getParentId())) {
-                replies.computeIfAbsent(c.getParentId(), k -> new ArrayList<>()).add(toPublicDto(c));
+            Long rootId = rootIdById.get(c.getId());
+            if (!rootId.equals(c.getId())) {
+                CommentResponse dto = toPublicDto(c);
+                dto.setParentId(rootId);
+                replies.computeIfAbsent(rootId, k -> new ArrayList<>()).add(dto);
             }
         }
         for (Comment c : all) {
-            if (c.getParentId() == null || !visibleIds.contains(c.getParentId())) {
+            if (rootIdById.get(c.getId()).equals(c.getId())) {
                 CommentResponse dto = toPublicDto(c);
                 dto.setParentId(null);
                 dto.setReplies(replies.getOrDefault(c.getId(), List.of()));
@@ -61,6 +71,19 @@ public class CommentService {
             }
         }
         return topLevel;
+    }
+
+    /** 沿 parentId 向上回溯到可见的顶层评论；遇到不可见父级或异常环时以当前节点为根 */
+    private static Long resolveRootCommentId(Comment comment, Map<Long, Comment> visibleById) {
+        Long rootId = comment.getId();
+        Set<Long> visited = new HashSet<>();
+        visited.add(rootId);
+        Long parentId = comment.getParentId();
+        while (parentId != null && visibleById.containsKey(parentId) && visited.add(parentId)) {
+            rootId = parentId;
+            parentId = visibleById.get(parentId).getParentId();
+        }
+        return rootId;
     }
 
     public Page<Comment> getAllComments(int page, int size, String status) {
