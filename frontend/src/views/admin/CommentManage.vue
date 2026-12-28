@@ -212,15 +212,19 @@ async function load() {
     return
   }
   loading.value = true
+  let fallbackPage = 0
   try {
     const res = await getAdminCommentsCached(params)
     if (res.code === 200) {
       comments.value = res.data.records || []
       total.value = res.data.total || 0
+      // 删除/筛掉当前页最后一条后自动回退到上一页，避免停留在空页
+      if (!comments.value.length && total.value > 0 && page.value > 1) fallbackPage = page.value - 1
     }
   } catch {
     /* 请求失败已由拦截器统一提示，这里避免未捕获的 Promise 异常 */
   } finally { loading.value = false }
+  if (fallbackPage) { page.value = fallbackPage; load() }
 }
 
 function goArticle(row) {
