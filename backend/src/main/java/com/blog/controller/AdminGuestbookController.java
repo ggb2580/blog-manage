@@ -2,6 +2,7 @@ package com.blog.controller;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.blog.common.BatchIds;
 import com.blog.common.PageParams;
 import com.blog.common.Result;
 import com.blog.dto.BatchGuestbookRequest;
@@ -12,6 +13,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -74,22 +76,22 @@ public class AdminGuestbookController {
     /** 批量审核或删除留言 */
     @PostMapping("/batch")
     public Result<Void> batch(@RequestBody BatchGuestbookRequest request) {
-        if (request == null || request.getIds() == null || request.getIds().isEmpty()) {
-            return Result.error(400, "请选择要处理的留言");
-        }
-        if (request.getIds().size() > 100) {
-            return Result.error(400, "单次最多处理 100 条留言");
+        List<Long> ids;
+        try {
+            ids = BatchIds.normalize(request == null ? null : request.getIds(), "留言");
+        } catch (IllegalArgumentException e) {
+            return Result.error(400, e.getMessage());
         }
         String action = request.getAction();
         if (!"approve".equals(action) && !"reject".equals(action) && !"delete".equals(action)) {
             return Result.error(400, "无效的操作");
         }
         if ("delete".equals(action)) {
-            guestbookMapper.deleteBatchIds(request.getIds());
+            guestbookMapper.deleteBatchIds(ids);
             return Result.success();
         }
         String status = "approve".equals(action) ? "approved" : "rejected";
-        for (GuestbookMessage message : guestbookMapper.selectBatchIds(request.getIds())) {
+        for (GuestbookMessage message : guestbookMapper.selectBatchIds(ids)) {
             message.setStatus(status);
             guestbookMapper.updateById(message);
         }

@@ -100,6 +100,12 @@ class AdminGuestbookControllerTest {
     }
 
     @Test
+    void batchIgnoresNullAndDuplicateIds() {
+        assertEquals(200, controller.batch(batch(java.util.Arrays.asList(3L, null, 3L, 4L), "delete")).getCode());
+        verify(guestbookMapper).deleteBatchIds(java.util.List.of(3L, 4L));
+    }
+
+    @Test
     void batchDeleteUsesBatchMapperCall() {
         AdminGuestbookController controller = new AdminGuestbookController(guestbookMapper, sensitiveWordService);
         assertEquals(200, controller.batch(batch(java.util.List.of(3L, 4L), "delete")).getCode());
