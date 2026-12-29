@@ -159,7 +159,7 @@ async function remove(row) {
 
 async function batchRestore() {
   const ids = [...selectedKeys.value]
-  if (!ids.length) return
+  if (!ids.length || batchBusy.value || busyId.value) return
   try {
     await ElMessageBox.confirm(`确定恢复选中的 ${ids.length} 篇文章？`, '批量恢复', {
       type: 'info',
@@ -171,16 +171,17 @@ async function batchRestore() {
   }
   batchBusy.value = 'restore'
   let ok = 0
+  const succeeded = []
   try {
     for (const id of ids) {
       try {
         const res = await request.put(`/api/admin/articles/recycle-bin/${id}/restore`)
-        if (res.code === 200) ok += 1
+        if (res.code === 200) { ok += 1; succeeded.push(id) }
       } catch { /* 单条失败不阻断其余 */ }
     }
     if (ok > 0) toast.success(`已恢复 ${ok} 篇文章`)
     else toast.error('恢复失败，请稍后重试')
-    selectedKeys.value = selectedKeys.value.filter((id) => !ids.includes(id))
+    selectedKeys.value = selectedKeys.value.filter((id) => !succeeded.includes(id))
     await load(nextPageAfterRemoval(ok))
   } finally {
     batchBusy.value = ''
@@ -202,16 +203,17 @@ async function batchRemove() {
   }
   batchBusy.value = 'delete'
   let ok = 0
+  const succeeded = []
   try {
     for (const id of ids) {
       try {
         const res = await request.delete(`/api/admin/articles/recycle-bin/${id}`)
-        if (res.code === 200) ok += 1
+        if (res.code === 200) { ok += 1; succeeded.push(id) }
       } catch { /* 单条失败不阻断其余 */ }
     }
     if (ok > 0) toast.success(`已彻底删除 ${ok} 篇文章`)
     else toast.error('删除失败，请稍后重试')
-    selectedKeys.value = selectedKeys.value.filter((id) => !ids.includes(id))
+    selectedKeys.value = selectedKeys.value.filter((id) => !succeeded.includes(id))
     await load(nextPageAfterRemoval(ok))
   } finally {
     batchBusy.value = ''
