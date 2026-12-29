@@ -149,6 +149,7 @@ function openDetail(row) {
 async function loadLogs(p = page.value) {
   page.value = p
   loading.value = true
+  let fallbackPage = 0
   try {
     const res = await request.get('/api/admin/operation-logs/search', {
       params: {
@@ -161,10 +162,15 @@ async function loadLogs(p = page.value) {
     if (res.code === 200) {
       items.value = res.data.records || []
       total.value = res.data.total || 0
+      // 切换筛选后当前页可能为空，自动回退上一页
+      if (!items.value.length && total.value > 0 && p > 1) fallbackPage = p - 1
     }
+  } catch {
+    /* 请求失败由拦截器统一提示，避免未捕获的 Promise 异常 */
   } finally {
     loading.value = false
   }
+  if (fallbackPage) { page.value = fallbackPage; loadLogs(fallbackPage) }
 }
 
 function resetFilter() {
