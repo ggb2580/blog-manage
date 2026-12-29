@@ -114,7 +114,7 @@
             <el-button size="small" link title="查看前台文章" @click="openFrontend(row)"><el-icon><View /></el-icon></el-button>
             <el-button size="small" link title="复制前台链接" @click="copyLink(row)"><el-icon><CopyDocument /></el-icon></el-button>
             <el-button size="small" @click="$router.push({ name: 'ArticleEdit', params: { id: row.id } })">编辑</el-button>
-            <el-button size="small" @click="togglePin(row)">{{ row.isPinned ? '取消置顶' : '置顶' }}</el-button>
+            <el-button size="small" :loading="pinningId === row.id" :disabled="!!pinningId && pinningId !== row.id" @click="togglePin(row)">{{ row.isPinned ? '取消置顶' : '置顶' }}</el-button>
             <el-button size="small" type="danger" plain @click="handleDelete(row)">删除</el-button>
           </div>
         </template>
@@ -163,6 +163,7 @@ const importVisible = ref(false)
 const exporting = ref(false)
 const selectedIds = ref([])
 const batchBusy = ref('')
+const pinningId = ref(null)
 
 const keyword = ref('')
 const categoryId = ref(null)
@@ -289,12 +290,20 @@ async function copyLink(row) {
 }
 
 async function togglePin(row) {
-  const res = await request.put(`/api/admin/articles/${row.id}/pin`, null, {
-    params: { isPinned: !row.isPinned }
-  })
-  if (res.code === 200) {
-    toast.success(row.isPinned ? '已取消置顶' : '已置顶')
-    loadArticles()
+  if (pinningId.value) return
+  pinningId.value = row.id
+  try {
+    const res = await request.put(`/api/admin/articles/${row.id}/pin`, null, {
+      params: { isPinned: !row.isPinned }
+    })
+    if (res.code === 200) {
+      toast.success(row.isPinned ? '已取消置顶' : '已置顶')
+      loadArticles()
+    }
+  } catch {
+    /* 请求失败由拦截器统一提示 */
+  } finally {
+    pinningId.value = null
   }
 }
 
