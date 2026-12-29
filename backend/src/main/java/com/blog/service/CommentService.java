@@ -2,6 +2,7 @@ package com.blog.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.blog.common.BatchIds;
 import com.blog.common.PageParams;
 import com.blog.dto.CommentCreateRequest;
 import com.blog.dto.CommentResponse;
@@ -258,13 +259,11 @@ public class CommentService {
     /** 评论批量审核/删除，整体事务保证不出现部分成功 */
     @Transactional
     public void batchUpdate(List<Long> ids, String action) {
-        if (ids == null || ids.isEmpty()) {
-            throw new IllegalArgumentException("请先选择评论");
-        }
+        List<Long> safeIds = BatchIds.normalize(ids, "评论");
         if (!List.of("approve", "reject", "delete").contains(action)) {
             throw new IllegalArgumentException("不支持的批量操作");
         }
-        for (Long id : ids) {
+        for (Long id : safeIds) {
             switch (action) {
                 case "approve" -> approve(id);
                 case "reject" -> reject(id);
