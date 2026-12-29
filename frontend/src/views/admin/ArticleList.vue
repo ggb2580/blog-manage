@@ -193,15 +193,21 @@ async function loadArticles() {
     return
   }
   loading.value = true
+  let fallbackPage = 0
   try {
     const res = await getAdminArticlesCached(params)
     if (res.code === 200) {
       articles.value = res.data.records || []
       total.value = res.data.total || 0
+      // 批量删除/筛掉当前页最后一条后自动回退上一页
+      if (!articles.value.length && total.value > 0 && params.page > 1) fallbackPage = params.page - 1
     }
+  } catch {
+    /* 请求失败由拦截器统一提示，避免未捕获的 Promise 异常 */
   } finally {
     loading.value = false
   }
+  if (fallbackPage) { current.value = fallbackPage; loadArticles() }
 }
 
 function applyFilters() {
