@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.blog.dto.ArticleNeighborsResponse;
 import com.blog.dto.ArticleRequest;
+import com.blog.common.BatchIds;
 import com.blog.common.PageParams;
 import com.blog.dto.ArticleResponse;
 import com.blog.entity.*;
@@ -403,13 +404,11 @@ public class ArticleService {
     /** 批量操作整体事务：任一文章不存在或同步失败时全部回滚，避免部分生效 */
     @Transactional
     public void batchUpdate(List<Long> ids, String action) {
-        if (ids == null || ids.isEmpty()) {
-            throw new IllegalArgumentException("请先选择文章");
-        }
+        List<Long> safeIds = BatchIds.normalize(ids, "文章");
         if (!List.of("delete", "pin", "unpin", "publish", "draft", "private", "feature", "unfeature").contains(action)) {
             throw new IllegalArgumentException("不支持的批量操作");
         }
-        for (Long id : ids) {
+        for (Long id : safeIds) {
             switch (action) {
                 case "delete" -> softDelete(id);
                 case "pin" -> requireExists(setPinned(id, true), id);
