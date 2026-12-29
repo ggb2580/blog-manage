@@ -226,6 +226,8 @@ async function submitReply() {
       toast.success(replyText.value.trim() ? '回复已保存，前台已展示' : '已清除回复')
       load()
     }
+  } catch {
+    /* 敏感词拦截或网络失败由拦截器统一提示，避免未捕获异常 */
   } finally {
     replying.value = false
   }
