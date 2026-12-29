@@ -249,6 +249,8 @@ async function submitReply() {
       replyText.value = ''
       load()
     }
+  } catch {
+    /* 敏感词拦截或网络失败由拦截器统一提示，避免未捕获异常 */
   } finally {
     replying.value = false
   }
