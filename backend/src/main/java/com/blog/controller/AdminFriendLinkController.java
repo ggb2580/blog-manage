@@ -2,6 +2,7 @@ package com.blog.controller;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.blog.common.BatchIds;
 import com.blog.common.PageParams;
 import com.blog.common.Result;
 import com.blog.dto.BatchFriendLinkRequest;
@@ -11,6 +12,8 @@ import com.blog.mapper.FriendLinkMapper;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequiredArgsConstructor
@@ -76,22 +79,22 @@ public class AdminFriendLinkController {
     /** 批量审核或删除友链 */
     @PostMapping("/batch")
     public Result<Void> batch(@RequestBody BatchFriendLinkRequest request) {
-        if (request == null || request.getIds() == null || request.getIds().isEmpty()) {
-            return Result.error(400, "请选择要处理的友链");
-        }
-        if (request.getIds().size() > 100) {
-            return Result.error(400, "单次最多处理 100 条友链");
+        List<Long> ids;
+        try {
+            ids = BatchIds.normalize(request == null ? null : request.getIds(), "友链");
+        } catch (IllegalArgumentException e) {
+            return Result.error(400, e.getMessage());
         }
         String action = request.getAction();
         if (!"approve".equals(action) && !"reject".equals(action) && !"delete".equals(action)) {
             return Result.error(400, "无效的操作");
         }
         if ("delete".equals(action)) {
-            friendLinkMapper.deleteBatchIds(request.getIds());
+            friendLinkMapper.deleteBatchIds(ids);
             return Result.success();
         }
         String status = "approve".equals(action) ? "approved" : "rejected";
-        for (FriendLink link : friendLinkMapper.selectBatchIds(request.getIds())) {
+        for (FriendLink link : friendLinkMapper.selectBatchIds(ids)) {
             link.setStatus(status);
             friendLinkMapper.updateById(link);
         }

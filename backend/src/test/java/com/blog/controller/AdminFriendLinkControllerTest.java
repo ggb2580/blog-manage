@@ -83,6 +83,12 @@ class AdminFriendLinkControllerTest {
     }
 
     @Test
+    void batchIgnoresNullAndDuplicateIds() {
+        assertEquals(200, controller.batch(batch(java.util.Arrays.asList(6L, null, 6L), "delete")).getCode());
+        verify(friendLinkMapper).deleteBatchIds(java.util.List.of(6L));
+    }
+
+    @Test
     void batchApproveAndDeleteApplyExpectedMapperCalls() {
         FriendLink link = new FriendLink();
         link.setId(5L);
