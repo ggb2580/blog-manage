@@ -100,8 +100,11 @@ public class ArticleImportController {
         if (file.getSize() > MAX_MD_SIZE) {
             throw new IllegalArgumentException("单个 Markdown 文件不能超过 5MB");
         }
-        String content = new BufferedReader(new InputStreamReader(file.getInputStream(), StandardCharsets.UTF_8))
-                .lines().collect(Collectors.joining("\n"));
+        String content;
+        try (BufferedReader reader = new BufferedReader(
+                new InputStreamReader(file.getInputStream(), StandardCharsets.UTF_8))) {
+            content = reader.lines().collect(Collectors.joining("\n"));
+        }
         return FrontMatterParser.parse(content);
     }
 
