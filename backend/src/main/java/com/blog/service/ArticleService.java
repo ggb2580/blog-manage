@@ -262,6 +262,9 @@ public class ArticleService {
     /** 彻底删除（回收站清空时调用），同时清理正文与标签关联 */
     @Transactional
     public void permanentlyDelete(Long id) {
+        if (articleMapper.selectById(id) == null) {
+            throw new IllegalArgumentException("文章不存在：" + id);
+        }
         articleMapper.deleteById(id);
         try {
             articleContentRepository.deleteByArticleId(id);
