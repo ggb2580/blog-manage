@@ -10,6 +10,8 @@ export function useAutoSave(articleId, form) {
   let debounceTimer = null
 
   function saveToStorage() {
+    // 空白表单不落盘，避免打开「写文章」后立刻生成一条空草稿，后续误覆盖用户输入
+    if (!form.title?.trim() && !form.contentMd?.trim()) return false
     try {
       const data = {
         title: form.title,
@@ -23,7 +25,8 @@ export function useAutoSave(articleId, form) {
       }
       localStorage.setItem(storageKey, JSON.stringify(data))
       lastSaved.value = new Date()
-    } catch { /* storage full */ }
+      return true
+    } catch { return false /* storage full */ }
   }
 
   function loadFromStorage() {
@@ -37,7 +40,7 @@ export function useAutoSave(articleId, form) {
   }
 
   function clearStorage() {
-    localStorage.removeItem(storageKey)
+    try { localStorage.removeItem(storageKey) } catch { /* 忽略存储受限 */ }
     lastSaved.value = null
   }
 
