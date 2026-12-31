@@ -135,6 +135,7 @@
 </template>
 
 <script setup>
+import { useDebouncedRef } from '../../composables/useDebouncedRef'
 import { ref, computed, onMounted } from 'vue'
 import { ElMessageBox } from 'element-plus'
 import { toast } from '../../composables/useToast'
@@ -158,7 +159,7 @@ const page = ref(1)
 const size = ref(20)
 const total = ref(cached?.total || 0)
 const statusFilter = ref('')
-const keyword = ref('')
+const { value: keyword, cancel: cancelKeywordDebounce } = useDebouncedRef('', 350, () => applyFilter())
 const articleIdFilter = ref('')
 const selectedIds = ref([])
 const rowBusy = ref(null)
@@ -187,6 +188,7 @@ function statusLabel(s) {
 }
 
 function applyFilter() {
+  cancelKeywordDebounce()
   page.value = 1
   selectedIds.value = []
   load()
