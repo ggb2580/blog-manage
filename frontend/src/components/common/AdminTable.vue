@@ -33,6 +33,7 @@
                 <input type="checkbox" :checked="!isHidden(col.key)" @change="toggleColumn(col.key)" />
                 <span>{{ col.label }}</span>
               </label>
+              <button v-if="hiddenKeys.length" type="button" class="at-col-reset" @click="showAllColumns">显示全部列</button>
               <button type="button" class="at-col-reset" @click="resetPrefs">恢复默认</button>
             </div>
           </template>
@@ -206,6 +207,11 @@ function toggleColumn(key) {
     if (visibleCount <= 1) return
     hiddenKeys.value = [...hiddenKeys.value, key]
   }
+  persistPrefs()
+}
+
+function showAllColumns() {
+  hiddenKeys.value = []
   persistPrefs()
 }
 
