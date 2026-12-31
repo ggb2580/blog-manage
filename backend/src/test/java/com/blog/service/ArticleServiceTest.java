@@ -308,6 +308,15 @@ class ArticleServiceTest {
     }
 
     @Test
+    void permanentlyDeleteRejectsMissingArticle() {
+        when(articleMapper.selectById(99L)).thenReturn(null);
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                () -> service.permanentlyDelete(99L));
+        assertTrue(ex.getMessage().contains("文章不存在"));
+        verify(articleMapper, never()).deleteById(anyLong());
+    }
+
+    @Test
     void restoreRevisionWritesBackMysqlContentMd() {
         Article article = article(1L);
         ArticleRevision rev = new ArticleRevision();
