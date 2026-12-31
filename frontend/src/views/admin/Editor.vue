@@ -133,7 +133,8 @@
         <el-button type="primary" :loading="saving" @click="save('published')">发布文章</el-button>
         <span class="autosave-indicator" v-if="autoSave.lastSaved.value">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>
-          {{ timeAgo(autoSave.lastSaved.value) }}
+          本地草稿 {{ timeAgo(autoSave.lastSaved.value) }}
+          <button type="button" class="autosave-discard" title="清除本地草稿并恢复服务端内容" @click="discardDraft">丢弃</button>
         </span>
       </div>
     </el-form>
@@ -428,8 +429,30 @@ onMounted(async () => {
   }
   await Promise.all(tasks)
 
-  autoSave.start(30000)
+  if (autoSave.start(30000)) toast.info('已恢复上次未保存的本地草稿', { duration: 2500 })
 })
+
+async function discardDraft() {
+  try {
+    await ElMessageBox.confirm('确定丢弃本地草稿吗？当前编辑内容将被服务端文章内容替换。', '丢弃草稿', {
+      type: 'warning', confirmButtonText: '丢弃', cancelButtonText: '取消'
+    })
+  } catch { return }
+  autoSave.clearStorage()
+  const prefetched = isEdit.value ? peekAdminArticle(route.params.id) : null
+  if (prefetched) applyArticle(prefetched)
+  else if (isEdit.value) {
+    try {
+      const res = await getAdminArticleCached(route.params.id)
+      if (res.code === 200) applyArticle(res.data)
+    } catch { /* 拦截器已提示 */ }
+  } else {
+    form.title = ''
+    form.summary = ''
+    form.contentMd = ''
+  }
+  toast.success('本地草稿已丢弃')
+}
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onEditorKeydown)
@@ -559,6 +582,17 @@ onBeforeUnmount(() => {
   border-top: 1px solid var(--el-border-color-lighter);
 }
 .editor-actions .el-button + .el-button { margin-left: 0; }
+.autosave-discard {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border: 1px solid var(--admin-border-strong);
+  border-radius: 5px;
+  background: transparent;
+  color: var(--el-color-danger);
+  font-size: 11px;
+  cursor: pointer;
+}
+.autosave-discard:hover { background: var(--admin-tint); }
 .autosave-indicator {
   order: -1;
   margin-right: auto;
