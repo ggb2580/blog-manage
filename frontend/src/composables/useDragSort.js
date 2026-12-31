@@ -76,6 +76,17 @@ export function useDragSort(allIds, { storageKey = 'drag-sort-order' } = {}) {
     overId.value = null
   }
 
+  /** 按相对位移移动指定项（供键盘排序调用），返回是否真正发生移动 */
+  function move(id, delta) {
+    const key = String(id)
+    const from = orderedIds.value.indexOf(key)
+    const to = from + delta
+    if (from < 0 || to < 0 || to >= orderedIds.value.length) return false
+    orderedIds.value = reorderList(orderedIds.value, from, to)
+    persist()
+    return true
+  }
+
   function reset() {
     orderedIds.value = defaults()
     persist()
@@ -83,5 +94,5 @@ export function useDragSort(allIds, { storageKey = 'drag-sort-order' } = {}) {
 
   const isCustomized = computed(() => orderedIds.value.join(',') !== defaults().join(','))
 
-  return { orderedIds, draggingId, overId, startDrag, dragOver, endDrag, reset, isCustomized }
+  return { orderedIds, draggingId, overId, startDrag, dragOver, endDrag, move, reset, isCustomized }
 }
