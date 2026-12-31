@@ -37,6 +37,7 @@ public class AdminCategoryController {
 
     @PutMapping("/{id}")
     public Result<Category> update(@PathVariable Long id, @Valid @RequestBody Category category) {
+        if (categoryMapper.selectById(id) == null) return Result.error(404, "分类不存在");
         String name = category.getName() == null ? "" : category.getName().trim();
         if (name.isEmpty()) return Result.error(400, "分类名称不能为空");
         if (nameExists(name, id)) return Result.error(400, "分类名称已存在");

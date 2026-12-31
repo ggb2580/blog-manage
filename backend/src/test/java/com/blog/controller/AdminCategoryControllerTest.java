@@ -54,6 +54,7 @@ class AdminCategoryControllerTest {
 
     @Test
     void updateExcludesItselfFromDuplicateCheck() {
+        when(categoryMapper.selectById(5L)).thenReturn(new Category());
         when(categoryMapper.selectCount(any())).thenReturn(0L);
         AdminCategoryController controller = new AdminCategoryController(categoryMapper, articleMapper);
         Category c = new Category();
@@ -75,5 +76,18 @@ class AdminCategoryControllerTest {
 
         assertEquals(200, result.getCode());
         verify(categoryMapper).deleteById(5L);
+    }
+
+    @Test
+    void updateReturns404WhenCategoryDoesNotExist() {
+        when(categoryMapper.selectById(99L)).thenReturn(null);
+        AdminCategoryController controller = new AdminCategoryController(categoryMapper, articleMapper);
+        Category c = new Category();
+        c.setName("不存在");
+
+        Result<Category> result = controller.update(99L, c);
+
+        assertEquals(404, result.getCode());
+        verify(categoryMapper, never()).updateById(any(Category.class));
     }
 }
