@@ -1003,3 +1003,28 @@ html.admin-theme ::-webkit-scrollbar-thumb:hover {
 html.admin-theme ::-webkit-scrollbar-corner {
   background: transparent;
 }
+
+/* ============ 12. 表格交互微反馈 ============ */
+html.admin-theme .at-row > .at-td {
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+html.admin-theme .at-th.is-sortable {
+  cursor: pointer;
+  user-select: none;
+}
+html.admin-theme .at-th.is-sortable:hover {
+  color: var(--admin-ink);
+}
+html.admin-theme .at-th.is-sortable:focus-visible {
+  outline: 2px solid var(--admin-ink);
+  outline-offset: -2px;
+  border-radius: 4px;
+}
+html.admin-theme .at-td--sticky,
+html.admin-theme .at-th--sticky {
+  box-shadow: -8px 0 14px -10px rgba(16, 24, 40, 0.16);
+}
+html.admin-theme[data-theme='dark'] .at-td--sticky,
+html.admin-theme[data-theme='dark'] .at-th--sticky {
+  box-shadow: -8px 0 14px -10px rgba(0, 0, 0, 0.8);
+}
