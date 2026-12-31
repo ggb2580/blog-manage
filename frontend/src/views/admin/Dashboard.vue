@@ -30,7 +30,10 @@
           class="stat-card"
           :class="{ 'is-dragging': draggingId === card.id, 'is-over': overId === card.id && draggingId !== card.id, 'is-alert': card.id === 'pending' && data.pendingComments > 0 }"
           draggable="true"
-          :title="`拖拽调整「${card.label}」位置`"
+          tabindex="0"
+          :title="`拖拽调整「${card.label}」位置，或聚焦后按左右方向键移动`"
+          @keydown.left.prevent="moveCard(card.id, -1)"
+          @keydown.right.prevent="moveCard(card.id, 1)"
           @dragstart="startDrag(card.id, $event)"
           @dragover="dragOver(card.id, $event)"
           @drop.prevent="endDrag"
@@ -174,7 +177,7 @@ const statCards = [
   { id: 'categories', icon: FolderOpened, tone: 'teal', label: '分类数', field: 'categoryCount' },
   { id: 'tags', icon: PriceTag, tone: 'orange', label: '标签数', field: 'tagCount' }
 ]
-const { orderedIds, draggingId, overId, startDrag, dragOver, endDrag, reset, isCustomized } = useDragSort(
+const { orderedIds, draggingId, overId, startDrag, dragOver, endDrag, move, reset, isCustomized } = useDragSort(
   statCards.map(c => c.id),
   { storageKey: 'admin.dashboard.statOrder' }
 )
@@ -182,6 +185,9 @@ const orderedCards = computed(() => orderedIds.value
   .map(id => statCards.find(c => c.id === id))
   .filter(Boolean)
   .map(c => ({ ...c, value: Number(data.value[c.field]) || 0 })))
+function moveCard(id, delta) {
+  if (move(id, delta)) toast.success('卡片顺序已更新', { duration: 1200 })
+}
 function resetOrder() {
   reset()
   toast.success('已恢复默认卡片顺序', { duration: 2000 })
