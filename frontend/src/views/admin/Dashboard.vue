@@ -85,7 +85,7 @@
           <div v-if="data.topArticles?.length" class="top-list">
             <div v-for="(a, i) in data.topArticles" :key="a.id" class="top-item">
               <span class="top-rank" :class="'rank-' + (i + 1)">{{ i + 1 }}</span>
-              <span class="top-title" @click="goArticle(a)">{{ a.title }}</span>
+              <button type="button" class="top-title" :title="`查看：${a.title}`" @click="goArticle(a)">{{ a.title }}</button>
               <span class="top-views">{{ a.viewCount }} 阅读</span>
             </div>
           </div>
@@ -426,7 +426,8 @@ html[data-theme='dark'] .stat-icon.orange { color: #fb923c; background: rgba(251
 .top-rank.rank-1 { background: var(--admin-gradient); color: #ffffff; box-shadow: 0 4px 10px -4px rgba(91, 99, 211, 0.6); }
 .top-rank.rank-2 { background: rgba(91, 99, 211, 0.14); color: var(--admin-ink); }
 html[data-theme='dark'] .top-rank.rank-2 { color: #a9b1ff; }
-.top-title { flex: 1; font-size: 13px; color: var(--color-text-primary); cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: opacity 0.15s ease; }
+.top-title { flex: 1; min-width: 0; padding: 0; border: 0; background: none; font: inherit; font-size: 13px; text-align: left; color: var(--color-text-primary); cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: opacity 0.15s ease; }
+.top-title:focus-visible { outline: 2px solid var(--admin-ink); outline-offset: 2px; border-radius: 4px; }
 .top-title:hover { opacity: 0.65; }
 .top-views { font-size: 11.5px; color: var(--color-text-tertiary); white-space: nowrap; font-variant-numeric: tabular-nums; }
 
