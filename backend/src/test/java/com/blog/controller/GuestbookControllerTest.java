@@ -1,6 +1,7 @@
 package com.blog.controller;
 
 import com.blog.dto.GuestbookCreateRequest;
+import com.blog.entity.GuestbookMessage;
 import com.blog.mapper.GuestbookMessageMapper;
 import com.blog.service.MailService;
 import com.blog.service.RateLimitService;
@@ -38,6 +39,6 @@ class GuestbookControllerTest {
                 () -> controller.create(req, servletRequest));
 
         verify(rateLimitService, never()).check(anyString(), anyString(), anyInt(), anyLong(), anyString());
-        verify(guestbookMapper, never()).insert(any());
+        verify(guestbookMapper, never()).insert(any(GuestbookMessage.class));
     }
 }
