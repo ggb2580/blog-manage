@@ -41,8 +41,8 @@
             placeholder="搜索名称 / 地址 / 简介，回车查询"
             clearable
             size="small"
-            @keyup.enter="load(1)"
-            @clear="load(1)"
+            @keyup.enter="flushKeyword"
+            @clear="flushKeyword"
           >
             <template #prefix><el-icon><Search /></el-icon></template>
           </el-input>
@@ -91,6 +91,7 @@
 </template>
 
 <script setup>
+import { useDebouncedRef } from '../../composables/useDebouncedRef'
 import { ref, reactive, computed, onMounted } from 'vue'
 import { ElMessageBox } from 'element-plus'
 import { getAdminFriendLinks, createFriendLink, updateFriendLink, updateFriendLinkStatus, deleteFriendLink, batchFriendLinks } from '../../api/interaction'
@@ -106,7 +107,8 @@ const size = ref(20)
 const total = ref(0)
 const loading = ref(false)
 const statusFilter = ref('')
-const keyword = ref('')
+const { value: keyword, cancel: cancelKeywordDebounce } = useDebouncedRef('', 350, () => load(1))
+function flushKeyword() { cancelKeywordDebounce(); load(1) }
 const dialogVisible = ref(false)
 const editingId = ref(null)
 const urlInvalid = ref(false)
