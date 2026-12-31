@@ -16,7 +16,10 @@
       </div>
     </section>
 
-    <div v-if="showLoading" class="page-loading">加载中...</div>
+    <div v-if="showLoading" class="dash-skeleton" aria-busy="true" aria-label="仪表盘加载中">
+      <div v-for="n in 8" :key="n" class="dash-skeleton-card" />
+      <div class="dash-skeleton-panel" />
+    </div>
 
     <template v-else-if="ready">
       <!-- Stats cards（可拖拽调整顺序，顺序保存在本地） -->
@@ -224,6 +227,14 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+.dash-skeleton { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.dash-skeleton-card { height: 112px; border-radius: 14px; background: var(--admin-surface-2); animation: dash-pulse 1.4s ease-in-out infinite; }
+.dash-skeleton-panel { grid-column: 1 / -1; height: 220px; border-radius: 14px; background: var(--admin-surface-2); animation: dash-pulse 1.4s ease-in-out infinite; }
+@keyframes dash-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+@media (max-width: 1100px) { .dash-skeleton { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .dash-skeleton { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .dash-skeleton-card, .dash-skeleton-panel { animation: none; } }
+
 /* ---------- 欢迎横幅 ---------- */
 .dash-hero {
   position: relative;
