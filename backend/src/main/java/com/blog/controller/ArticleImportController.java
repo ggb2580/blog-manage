@@ -53,8 +53,16 @@ public class ArticleImportController {
         }
     }
 
+    private static final int MAX_BATCH_FILES = 50;
+
     @PostMapping("/markdown/batch")
     public Result<List<ImportResult>> importBatch(@RequestParam("files") List<MultipartFile> files) {
+        if (files == null || files.isEmpty()) {
+            return Result.error(400, "请选择要导入的 Markdown 文件");
+        }
+        if (files.size() > MAX_BATCH_FILES) {
+            return Result.error(400, "单次最多导入 " + MAX_BATCH_FILES + " 个 Markdown 文件");
+        }
         List<ImportResult> results = new ArrayList<>();
         for (MultipartFile file : files) {
             try {

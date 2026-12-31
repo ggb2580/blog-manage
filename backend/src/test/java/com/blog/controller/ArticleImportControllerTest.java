@@ -21,4 +21,13 @@ class ArticleImportControllerTest {
         assertEquals(203, summary.length());
         assertTrue(summary.endsWith("..."));
     }
+
+
+    @Test
+    void importBatchRejectsEmptyOrOversizedFileList() {
+        ArticleImportController controller = new ArticleImportController(null, null, null);
+        assertEquals(400, controller.importBatch(null).getCode());
+        assertEquals(400, controller.importBatch(java.util.List.of()).getCode());
+        assertEquals(400, controller.importBatch(java.util.Collections.nCopies(51, null)).getCode());
+    }
 }
