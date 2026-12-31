@@ -53,16 +53,16 @@ export function useAutoSave(articleId, form) {
       const hasContent = form.contentMd && form.contentMd.length > 0
       const storedNewer = restored.savedAt > (Date.now() - 60000)
       if (!hasContent || storedNewer) {
+        // 仅恢复正文相关字段；发布状态、可见性、分类、标签以服务端为准，
+        // 避免旧草稿把已发布文章重新改回草稿或私密
         form.title = restored.title || form.title
         form.summary = restored.summary || form.summary
         form.contentMd = restored.contentMd || form.contentMd
-        form.categoryId = restored.categoryId ?? form.categoryId
-        form.tagIds = restored.tagIds || form.tagIds
-        form.isPublic = restored.isPublic ?? form.isPublic
-        form.status = restored.status || form.status
         lastSaved.value = new Date(restored.savedAt)
+        return true
       }
     }
+    return false
   }
 
   function stop() {
