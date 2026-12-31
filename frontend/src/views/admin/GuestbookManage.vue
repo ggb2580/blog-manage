@@ -35,8 +35,8 @@
               clearable
               placeholder="搜索昵称 / 留言内容"
               class="gb-search"
-              @keyup.enter="load(1)"
-              @clear="load(1)"
+              @keyup.enter="flushKeyword"
+              @clear="flushKeyword"
             >
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
@@ -107,6 +107,7 @@
 </template>
 
 <script setup>
+import { useDebouncedRef } from '../../composables/useDebouncedRef'
 import { ref, computed, onMounted } from 'vue'
 import { ElMessageBox } from 'element-plus'
 import { Search } from '@element-plus/icons-vue'
@@ -132,7 +133,8 @@ const total = ref(0)
 const loading = ref(false)
 const showLoading = useDelayedShow(computed(() => loading.value))
 const statusFilter = ref('')
-const keyword = ref('')
+const { value: keyword, cancel: cancelKeywordDebounce } = useDebouncedRef('', 350, () => load(1))
+function flushKeyword() { cancelKeywordDebounce(); load(1) }
 const selectedIds = ref([])
 const batchBusy = ref('')
 
