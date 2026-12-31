@@ -61,6 +61,7 @@
 
     <div v-if="selectedIds.length" class="batch-bar">
       <span class="batch-count">已选 {{ selectedIds.length }} 项</span>
+      <el-button size="small" @click="selectAllCurrentPage">全选当前页</el-button>
       <el-button size="small" @click="selectedIds = []">取消选择</el-button>
       <el-button size="small" type="danger" :loading="batchBusy" @click="batchRemove">批量删除</el-button>
     </div>
@@ -271,6 +272,11 @@ async function copyUrl(url) {
   } catch {
     toast.warning('复制失败，请手动复制', { description: url })
   }
+}
+
+function selectAllCurrentPage() {
+  const ids = displayItems.value.map((item) => item.id)
+  selectedIds.value = [...new Set([...selectedIds.value, ...ids])]
 }
 
 async function removeItem(item) {
