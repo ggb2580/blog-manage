@@ -1028,3 +1028,25 @@ html.admin-theme[data-theme='dark'] .at-td--sticky,
 html.admin-theme[data-theme='dark'] .at-th--sticky {
   box-shadow: -8px 0 14px -10px rgba(0, 0, 0, 0.8);
 }
+
+/* ============ 13. 可折叠侧栏 ============ */
+html.admin-theme .admin-layout .aside-toggle {
+  display: inline-flex;
+}
+html.admin-theme .admin-layout .admin-aside.is-collapsed .brand-text,
+html.admin-theme .admin-layout .admin-aside.is-collapsed .admin-aside-foot,
+html.admin-theme .admin-layout .admin-aside.is-collapsed .nav-caption {
+  display: none;
+}
+html.admin-theme .admin-layout .admin-aside.is-collapsed .admin-brand {
+  justify-content: center;
+  padding: 16px 0 10px;
+}
+html.admin-theme .admin-layout .admin-aside.is-collapsed .el-menu-item {
+  justify-content: center;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+@media (max-width: 900px) {
+  html.admin-theme .admin-layout .aside-toggle { display: none; }
+}
