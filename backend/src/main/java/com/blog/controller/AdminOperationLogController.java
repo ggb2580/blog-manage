@@ -41,6 +41,13 @@ public class AdminOperationLogController {
         return null;
     }
 
+    private static Boolean validateStatus(String status) {
+        if (status != null && !status.isEmpty() && parseOnlyFailed(status) == null) {
+            throw new IllegalArgumentException("无效的状态筛选：仅支持 success 或 failed");
+        }
+        return parseOnlyFailed(status);
+    }
+
     @GetMapping("/search")
     public Result<Page<OperationLog>> list(@RequestParam(defaultValue = "1") int page,
                                            @RequestParam(defaultValue = "20") int size,
@@ -50,7 +57,7 @@ public class AdminOperationLogController {
         int safeSize = PageParams.size(size);
         String kw = keyword == null ? null : keyword.trim();
         if (kw != null && kw.isEmpty()) kw = null;
-        Boolean onlyFailed = parseOnlyFailed(status);
+        Boolean onlyFailed = validateStatus(status);
         long total;
         if (onlyFailed == null) {
             total = kw == null
@@ -76,7 +83,7 @@ public class AdminOperationLogController {
                                          @RequestParam(required = false) String status) {
         String kw = keyword == null ? null : keyword.trim();
         if (kw != null && kw.isEmpty()) kw = null;
-        Boolean onlyFailed = parseOnlyFailed(status);
+        Boolean onlyFailed = validateStatus(status);
         java.util.List<OperationLog> logs = onlyFailed == null
                 ? operationLogMapper.selectCombinedLogsFiltered(0, 5000, kw)
                 : operationLogMapper.selectCombinedLogsByStatus(0, 5000, kw, onlyFailed);

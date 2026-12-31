@@ -99,4 +99,14 @@ class AdminOperationLogControllerTest {
         var resp = controller.export("admin", "failed");
         assertTrue(new String(resp.getBody(), java.nio.charset.StandardCharsets.UTF_8).contains("401"));
     }
+
+
+    @Test
+    void invalidStatusFilterIsRejected() {
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                () -> controller.list(1, 20, null, "bad"));
+        assertTrue(ex.getMessage().contains("success"));
+        assertThrows(IllegalArgumentException.class, () -> controller.export(null, "bad"));
+        verifyNoInteractions(operationLogMapper, loginLogMapper);
+    }
 }
