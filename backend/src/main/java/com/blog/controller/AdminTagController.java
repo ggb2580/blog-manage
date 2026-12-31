@@ -38,6 +38,7 @@ public class AdminTagController {
 
     @PutMapping("/{id}")
     public Result<Tag> update(@PathVariable Long id, @Valid @RequestBody Tag tag) {
+        if (tagMapper.selectById(id) == null) return Result.error(404, "标签不存在");
         String name = tag.getName() == null ? "" : tag.getName().trim();
         if (name.isEmpty()) return Result.error(400, "标签名称不能为空");
         if (nameExists(name, id)) return Result.error(400, "标签名称已存在");

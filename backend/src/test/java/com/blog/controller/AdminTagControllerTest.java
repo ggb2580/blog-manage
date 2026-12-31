@@ -46,4 +46,18 @@ class AdminTagControllerTest {
         order.verify(articleTagMapper).delete(any());
         order.verify(tagMapper).deleteById(7L);
     }
+
+
+    @Test
+    void updateReturns404WhenTagDoesNotExist() {
+        when(tagMapper.selectById(99L)).thenReturn(null);
+        AdminTagController controller = new AdminTagController(tagMapper, articleTagMapper);
+        Tag tag = new Tag();
+        tag.setName("不存在");
+
+        Result<Tag> result = controller.update(99L, tag);
+
+        assertEquals(404, result.getCode());
+        verify(tagMapper, never()).updateById(any(Tag.class));
+    }
 }
