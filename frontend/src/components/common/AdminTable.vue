@@ -60,7 +60,11 @@
               class="at-th"
               :class="[col.align ? 'is-' + col.align : '', { 'is-sortable': col.sortable, 'is-sorted': sort?.key === col.key, 'at-th--sticky': col.sticky }]"
               :style="colStyle(col)"
+              :tabindex="col.sortable ? 0 : undefined"
+              :aria-sort="col.sortable ? (sort?.key === col.key ? (sort?.order === 'asc' ? 'ascending' : 'descending') : 'none') : undefined"
               @click="col.sortable && toggleSort(col)"
+              @keydown.enter.prevent="col.sortable && toggleSort(col)"
+              @keydown.space.prevent="col.sortable && toggleSort(col)"
             >
               <slot :name="'head-' + col.key" :column="col">{{ col.label }}</slot>
               <span v-if="col.sortable" class="at-sort" aria-hidden="true">
