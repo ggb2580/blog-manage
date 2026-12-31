@@ -26,8 +26,8 @@
               clearable
               placeholder="搜索操作人 / 操作 / 参数 / IP"
               class="filter-keyword"
-              @keyup.enter="loadLogs(1)"
-              @clear="loadLogs(1)"
+              @keyup.enter="flushKeyword"
+              @clear="flushKeyword"
             >
               <template #prefix><el-icon><Search /></el-icon></template>
             </el-input>
@@ -109,6 +109,7 @@
 </template>
 
 <script setup>
+import { useDebouncedRef } from '../../composables/useDebouncedRef'
 import { ref, computed, onMounted } from 'vue'
 import { Download, Search } from '@element-plus/icons-vue'
 import request from '../../api/request'
@@ -135,7 +136,8 @@ const size = ref(20)
 const total = ref(0)
 const loading = ref(false)
 const showLoading = useDelayedShow(computed(() => loading.value))
-const keyword = ref('')
+const { value: keyword, cancel: cancelKeywordDebounce } = useDebouncedRef('', 350, () => loadLogs(1))
+function flushKeyword() { cancelKeywordDebounce(); loadLogs(1) }
 const statusFilter = ref('')
 const exporting = ref(false)
 const detailVisible = ref(false)
