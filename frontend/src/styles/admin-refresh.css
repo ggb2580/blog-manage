@@ -976,3 +976,30 @@ html.admin-theme.route-loading::after {
 @media (prefers-reduced-motion: reduce) {
   html.admin-theme.route-loading::after { animation: none; opacity: 0; }
 }
+
+/* ============ 11. 细腻滚动条 ============ */
+html.admin-theme * {
+  scrollbar-width: thin;
+  scrollbar-color: var(--admin-border-strong) transparent;
+}
+html.admin-theme ::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+html.admin-theme ::-webkit-scrollbar-track {
+  background: transparent;
+}
+html.admin-theme ::-webkit-scrollbar-thumb {
+  background: var(--admin-border-strong);
+  border: 2px solid transparent;
+  background-clip: content-box;
+  border-radius: 999px;
+}
+html.admin-theme ::-webkit-scrollbar-thumb:hover {
+  background: var(--admin-ink);
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+html.admin-theme ::-webkit-scrollbar-corner {
+  background: transparent;
+}
