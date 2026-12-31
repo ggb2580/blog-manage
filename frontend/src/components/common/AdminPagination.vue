@@ -1,7 +1,7 @@
 <template>
   <div v-if="total > 0" class="ap-root">
-    <span class="ap-summary">
-      共 <strong>{{ total }}</strong> 条<template v-if="totalPages > 1"> · 第 {{ page }} / {{ totalPages }} 页</template>
+    <span class="ap-summary" aria-live="polite">
+      显示 <strong>{{ rangeStart }}–{{ rangeEnd }}</strong> 条 · 共 <strong>{{ total }}</strong> 条<template v-if="totalPages > 1"> · 第 {{ page }} / {{ totalPages }} 页</template>
     </span>
     <el-pagination
       :current-page="page"
@@ -35,6 +35,8 @@ const props = defineProps({
 const emit = defineEmits(['update:page', 'update:size', 'change'])
 
 const totalPages = computed(() => Math.max(1, Math.ceil((props.total || 0) / (props.size || 1))))
+const rangeStart = computed(() => (Math.max(1, props.page) - 1) * Math.max(1, props.size) + 1)
+const rangeEnd = computed(() => Math.min(props.total || 0, Math.max(1, props.page) * Math.max(1, props.size)))
 
 function onPage(next) {
   if (next === props.page) return
