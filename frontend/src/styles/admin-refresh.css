@@ -1050,3 +1050,12 @@ html.admin-theme .admin-layout .admin-aside.is-collapsed .el-menu-item {
 @media (max-width: 900px) {
   html.admin-theme .admin-layout .aside-toggle { display: none; }
 }
+
+/* ============ 14. 统一键盘焦点环 ============ */
+html.admin-theme .admin-layout button:focus-visible,
+html.admin-theme .admin-layout a:focus-visible,
+html.admin-theme .admin-layout [role='menuitem']:focus-visible {
+  outline: 2px solid var(--admin-ink);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
