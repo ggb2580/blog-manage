@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
@@ -29,10 +30,10 @@ public class ArticleReactionService {
         for (ArticleReaction r : all) {
             if (TYPE_LIKE.equals(r.getReactionType())) {
                 status.setLikes(status.getLikes() + 1);
-                if (r.getVisitorKey().equals(visitorKey)) status.setLiked(true);
+                if (Objects.equals(r.getVisitorKey(), visitorKey)) status.setLiked(true);
             } else if (TYPE_FAVORITE.equals(r.getReactionType())) {
                 status.setFavorites(status.getFavorites() + 1);
-                if (r.getVisitorKey().equals(visitorKey)) status.setFavorited(true);
+                if (Objects.equals(r.getVisitorKey(), visitorKey)) status.setFavorited(true);
             }
         }
         return status;
