@@ -1,7 +1,7 @@
 <template>
   <el-container class="admin-layout">
     <div v-if="mobileNavOpen" class="admin-nav-mask" @click="mobileNavOpen = false" />
-    <el-aside class="admin-aside" :class="{ 'is-mobile-open': mobileNavOpen }" width="232px">
+    <el-aside class="admin-aside" :class="{ 'is-mobile-open': mobileNavOpen, 'is-collapsed': asideCollapsed && !mobileNavOpen }" :width="asideCollapsed && !mobileNavOpen ? '68px' : '232px'">
       <div class="admin-brand">
         <div class="brand-mark">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -23,6 +23,8 @@
         <div class="nav-caption">工作台</div>
         <el-menu
           :default-active="route.path"
+          :collapse="asideCollapsed && !mobileNavOpen"
+          :collapse-transition="false"
           router
         >
           <el-menu-item :index="adminPath()" @mouseenter="warm(adminPath())" @focus="warm(adminPath())">
@@ -101,6 +103,9 @@
     <el-container class="admin-body">
       <el-header class="admin-header">
         <div class="header-left">
+          <button class="icon-btn aside-toggle" type="button" :aria-label="asideCollapsed ? '展开侧栏' : '收起侧栏'" :title="asideCollapsed ? '展开侧栏' : '收起侧栏'" @click="toggleAside">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5" /><path d="M9 4v16" /></svg>
+          </button>
           <button class="icon-btn nav-toggle" type="button" aria-label="打开菜单" @click="mobileNavOpen = true">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
           </button>
@@ -194,6 +199,14 @@ const userInitial = computed(() => (username.value || 'A').slice(0, 1).toUpperCa
 
 const paletteOpen = ref(false)
 const mobileNavOpen = ref(false)
+function loadAsidePref() {
+  try { return localStorage.getItem('admin.aside.collapsed') === '1' } catch { return false }
+}
+const asideCollapsed = ref(loadAsidePref())
+function toggleAside() {
+  asideCollapsed.value = !asideCollapsed.value
+  try { localStorage.setItem('admin.aside.collapsed', asideCollapsed.value ? '1' : '0') } catch { /* 忽略存储受限 */ }
+}
 const navBadges = ref({ comments: 0, guestbook: 0, friendLinks: 0, recycleBin: 0 })
 
 async function loadNavBadges() {
