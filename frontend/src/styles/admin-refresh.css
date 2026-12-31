@@ -1059,3 +1059,14 @@ html.admin-theme .admin-layout [role='menuitem']:focus-visible {
   outline-offset: 2px;
   border-radius: 6px;
 }
+
+/* ============ 15. 暗色浮层与卡片层次 ============ */
+html.admin-theme[data-theme='dark'] .el-dialog,
+html.admin-theme[data-theme='dark'] .el-popper,
+html.admin-theme[data-theme='dark'] .el-select-dropdown {
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+html.admin-theme[data-theme='dark'] .el-dialog__header {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
