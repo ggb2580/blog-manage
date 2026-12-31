@@ -51,9 +51,10 @@ public class GuestbookController {
     public Result<Void> create(@Valid @RequestBody GuestbookCreateRequest request,
                                HttpServletRequest servletRequest) {
         String ip = IpUtils.getClientIp(servletRequest);
+        // 先做内容合规校验再计限流次数，被敏感词拦截的留言不应消耗用户的留言配额
+        sensitiveWordService.check(request.getContent());
         rateLimitService.check("guestbook:rate:min:", ip, 1, 60, "留言太频繁，请稍后再试");
         rateLimitService.check("guestbook:rate:hour:", ip, 10, 3600, "留言次数过多，请一小时后再试");
-        sensitiveWordService.check(request.getContent());
 
         GuestbookMessage message = new GuestbookMessage();
         message.setAuthorName(request.getAuthorName().trim());
