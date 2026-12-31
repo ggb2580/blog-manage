@@ -126,6 +126,7 @@
 </template>
 
 <script setup>
+import { useDebouncedRef } from '../../composables/useDebouncedRef'
 import { ref, computed, onMounted } from 'vue'
 import { ElMessageBox } from 'element-plus'
 import { deleteArticle } from '../../api/article'
@@ -165,7 +166,7 @@ const selectedIds = ref([])
 const batchBusy = ref('')
 const pinningId = ref(null)
 
-const keyword = ref('')
+const { value: keyword, cancel: cancelKeywordDebounce } = useDebouncedRef('', 350, () => applyFilters())
 const categoryId = ref(null)
 const statusFilter = ref('')
 const categories = ref([])
@@ -212,6 +213,7 @@ async function loadArticles() {
 }
 
 function applyFilters() {
+  cancelKeywordDebounce()
   current.value = 1
   selectedIds.value = []
   loadArticles()
