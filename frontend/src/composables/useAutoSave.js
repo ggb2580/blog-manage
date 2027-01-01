@@ -8,8 +8,11 @@ export function useAutoSave(articleId, form) {
   const storageKey = AUTO_SAVE_PREFIX + (articleId || 'new')
   let timer = null
   let debounceTimer = null
+  let suppressed = false
 
   function saveToStorage() {
+    // 加载服务端文章/丢弃草稿期间暂停落盘，避免仅打开编辑页就生成「假草稿」
+    if (suppressed) return false
     // 空白表单不落盘，避免打开「写文章」后立刻生成一条空草稿，后续误覆盖用户输入
     if (!form.title?.trim() && !form.contentMd?.trim()) return false
     try {
@@ -44,8 +47,22 @@ export function useAutoSave(articleId, form) {
     lastSaved.value = null
   }
 
+  /** 暂停自动保存（用于填充服务端数据），并取消待执行的防抖写入 */
+  function pause() {
+    suppressed = true
+    if (debounceTimer) {
+      clearTimeout(debounceTimer)
+      debounceTimer = null
+    }
+  }
+
+  function resume() {
+    suppressed = false
+  }
+
   function start(intervalMs = 30000) {
     stop()
+    resume()
     timer = setInterval(saveToStorage, intervalMs)
 
     const restored = loadFromStorage()
@@ -89,5 +106,5 @@ export function useAutoSave(articleId, form) {
     }
   })
 
-  return { lastSaved, saving, saveToStorage, loadFromStorage, clearStorage, start, stop }
+  return { lastSaved, saving, saveToStorage, loadFromStorage, clearStorage, start, stop, pause, resume }
 }

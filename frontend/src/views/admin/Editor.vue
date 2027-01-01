@@ -209,8 +209,10 @@ const form = reactive({
 })
 
 const hydrating = ref(false)
+let autoSave = null
 function applyArticle(a) {
   hydrating.value = true
+  autoSave?.pause()
   form.title = a.title || ''
   form.summary = a.summary || ''
   form.contentMd = a.contentMd || ''
@@ -222,7 +224,10 @@ function applyArticle(a) {
   form.isPinned = !!a.isPinned
   form.isFeatured = !!a.isFeatured
   form.slug = a.slug || ''
-  nextTick(() => { hydrating.value = false })
+  nextTick(() => {
+    hydrating.value = false
+    autoSave?.resume()
+  })
 }
 
 // 路由守卫已预取好分类/标签/文章数据时，首帧直接渲染已填充的编辑表单
@@ -314,7 +319,7 @@ async function uploadImage(options) {
 }
 
 async function save(status) {
-  form.status = status
+  if (saving.value) return
   if (status === 'scheduled' && !form.publishAt) {
     toast.warning('请先选择定时发布时间')
     return
@@ -325,6 +330,8 @@ async function save(status) {
     toast.warning('请完善标题与正文内容')
     return
   }
+  // 校验通过后再写入状态，避免校验失败时表单状态被静默改写
+  form.status = status
   saving.value = true
   try {
     if (isEdit.value) {
@@ -343,7 +350,7 @@ async function save(status) {
   }
 }
 
-const autoSave = useAutoSave(route.params.id || 'new', form)
+autoSave = useAutoSave(route.params.id || 'new', form)
 
 const revisionVisible = ref(false)
 const loadingRevisions = ref(false)
@@ -362,6 +369,8 @@ async function openRevisions() {
   try {
     const res = await request.get(`/api/admin/articles/${route.params.id}/revisions`)
     if (res.code === 200) revisions.value = res.data || []
+  } catch {
+    /* 请求失败由拦截器统一提示，避免未捕获的 Promise 异常 */
   } finally {
     loadingRevisions.value = false
   }
