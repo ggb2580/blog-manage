@@ -9,10 +9,10 @@
 
     <div v-if="selectedIds.length" class="batch-bar">
       <span class="batch-count">已选 {{ selectedIds.length }} 条留言</span>
-      <el-button size="small" :loading="batchBusy === 'approve'" @click="batchAction('approve')">批量通过</el-button>
-      <el-button size="small" :loading="batchBusy === 'reject'" @click="batchAction('reject')">批量拒绝</el-button>
-      <el-button size="small" type="danger" plain :loading="batchBusy === 'delete'" @click="batchAction('delete')">批量删除</el-button>
-      <el-button size="small" text @click="selectedIds = []">取消选择</el-button>
+      <el-button size="small" :loading="batchBusy === 'approve'" :disabled="!!batchBusy || !!rowBusy" @click="batchAction('approve')">批量通过</el-button>
+      <el-button size="small" :loading="batchBusy === 'reject'" :disabled="!!batchBusy || !!rowBusy" @click="batchAction('reject')">批量拒绝</el-button>
+      <el-button size="small" type="danger" plain :loading="batchBusy === 'delete'" :disabled="!!batchBusy || !!rowBusy" @click="batchAction('delete')">批量删除</el-button>
+      <el-button size="small" text :disabled="!!batchBusy" @click="selectedIds = []">取消选择</el-button>
     </div>
 
     <div class="admin-card table-card">
@@ -75,10 +75,10 @@
         </template>
         <template #cell-actions="{ row }">
           <div class="row-actions">
-            <el-button v-if="row.status !== 'approved'" link type="primary" size="small" @click="changeStatus(row, 'approved')">通过</el-button>
-            <el-button v-if="row.status !== 'rejected'" link type="warning" size="small" @click="changeStatus(row, 'rejected')">拒绝</el-button>
-            <el-button link type="primary" size="small" @click="openReply(row)">{{ row.replyContent ? '编辑回复' : '回复' }}</el-button>
-            <el-button link type="danger" size="small" @click="remove(row)">删除</el-button>
+            <el-button v-if="row.status !== 'approved'" link type="primary" size="small" :disabled="!!batchBusy || !!rowBusy" @click="changeStatus(row, 'approved')">通过</el-button>
+            <el-button v-if="row.status !== 'rejected'" link type="warning" size="small" :disabled="!!batchBusy || !!rowBusy" @click="changeStatus(row, 'rejected')">拒绝</el-button>
+            <el-button link type="primary" size="small" :disabled="!!batchBusy" @click="openReply(row)">{{ row.replyContent ? '编辑回复' : '回复' }}</el-button>
+            <el-button link type="danger" size="small" :loading="rowBusy === row.id + ':delete'" :disabled="!!batchBusy || !!rowBusy" @click="remove(row)">删除</el-button>
           </div>
         </template>
       </AdminTable>
@@ -137,6 +137,7 @@ const { value: keyword, cancel: cancelKeywordDebounce } = useDebouncedRef('', 35
 function flushKeyword() { cancelKeywordDebounce(); load(1) }
 const selectedIds = ref([])
 const batchBusy = ref('')
+const rowBusy = ref('')
 
 const replyVisible = ref(false)
 const replyTarget = ref(null)
@@ -176,7 +177,7 @@ async function load(p = page.value) {
 
 async function batchAction(action) {
   const ids = [...selectedIds.value]
-  if (!ids.length) return
+  if (!ids.length || batchBusy.value || rowBusy.value) return
   if (action === 'delete') {
     try {
       await ElMessageBox.confirm(`确定删除选中的 ${ids.length} 条留言吗？此操作不可恢复。`, '批量删除', { type: 'warning' })
@@ -201,6 +202,8 @@ async function batchAction(action) {
 }
 
 async function changeStatus(row, status) {
+  if (batchBusy.value || rowBusy.value) return
+  rowBusy.value = row.id + ':' + status
   try {
     const res = await updateGuestbookStatus(row.id, status)
     if (res.code === 200) {
@@ -209,6 +212,8 @@ async function changeStatus(row, status) {
     }
   } catch {
     /* 请求失败由拦截器统一提示 */
+  } finally {
+    rowBusy.value = ''
   }
 }
 
@@ -219,7 +224,7 @@ function openReply(row) {
 }
 
 async function submitReply() {
-  if (!replyTarget.value) return
+  if (!replyTarget.value || replying.value) return
   replying.value = true
   try {
     const res = await replyGuestbook(replyTarget.value.id, replyText.value.trim())
@@ -236,19 +241,24 @@ async function submitReply() {
 }
 
 async function remove(row) {
+  if (batchBusy.value || rowBusy.value) return
   try {
     await ElMessageBox.confirm('确定删除这条留言吗？', '提示', { type: 'warning' })
   } catch {
     return
   }
+  rowBusy.value = row.id + ':delete'
   try {
     const res = await deleteGuestbook(row.id)
     if (res.code === 200) {
       toast.success('留言已删除')
+      selectedIds.value = selectedIds.value.filter((id) => id !== row.id)
       load()
     }
   } catch {
     /* 请求拦截器已提示 */
+  } finally {
+    rowBusy.value = ''
   }
 }
 
