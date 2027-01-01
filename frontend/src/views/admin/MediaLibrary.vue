@@ -163,7 +163,10 @@ const displayItems = computed(() => {
   return list
 })
 
-const viewMode = ref(localStorage.getItem('admin.media.view') === 'list' ? 'list' : 'grid')
+function loadViewPref() {
+  try { return localStorage.getItem('admin.media.view') === 'list' ? 'list' : 'grid' } catch { return 'grid' }
+}
+const viewMode = ref(loadViewPref())
 watch(viewMode, (v) => {
   try { localStorage.setItem('admin.media.view', v) } catch { /* ignore */ }
 })
@@ -380,8 +383,8 @@ onMounted(() => loadMedia(1))
   display: inline-flex; align-items: center; justify-content: center;
   background: var(--admin-hover); color: var(--color-text-secondary);
 }
-.queue-icon.is-success { background: rgba(47, 179, 68, 0.13); color: #22a447; }
-.queue-icon.is-error { background: rgba(255, 59, 48, 0.12); color: #e0352b; }
+.queue-icon.is-success { background: var(--admin-success-bg); color: var(--admin-success); }
+.queue-icon.is-error { background: var(--admin-danger-bg); color: var(--admin-danger); }
 .queue-spinner {
   width: 11px; height: 11px; border-radius: 50%;
   border: 2px solid var(--admin-border); border-top-color: var(--admin-ink);
@@ -392,17 +395,11 @@ onMounted(() => loadMedia(1))
 .queue-name { font-size: 12.5px; font-weight: 500; color: var(--color-text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .queue-bar { height: 3px; border-radius: 999px; background: var(--admin-hover); margin: 4px 0 2px; overflow: hidden; }
 .queue-bar-fill { display: block; height: 100%; border-radius: inherit; background: var(--el-color-primary); transition: width 0.2s ease; }
-.queue-bar-fill.is-success { background: #2fb344; }
-.queue-bar-fill.is-error { background: #e0352b; }
+.queue-bar-fill.is-success { background: var(--admin-success); }
+.queue-bar-fill.is-error { background: var(--admin-danger); }
 .queue-msg { font-size: 11px; color: var(--color-text-tertiary); }
 .queue-size { font-size: 11.5px; color: var(--color-text-tertiary); flex-shrink: 0; }
 
-.batch-bar {
-  display: flex; align-items: center; gap: 8px;
-  padding: 8px 12px; margin-bottom: 14px;
-  border-radius: 10px; background: var(--admin-surface); border: 1px solid var(--admin-border);
-}
-.batch-count { font-size: 12.5px; font-weight: 600; color: var(--color-text-primary); margin-right: 4px; }
 
 .media-grid {
   display: grid;
