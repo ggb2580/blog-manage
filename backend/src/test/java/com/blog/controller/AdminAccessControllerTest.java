@@ -98,4 +98,15 @@ class AdminAccessControllerTest {
         assertTrue(csv.contains("\"curl, \"\"probe\"\"\""));
         assertEquals(3, csv.split("\n").length);
     }
+
+    @Test
+    void visitLogsCsvRendersNullTimestampsAsBlank() {
+        VisitLog log = new VisitLog();
+        log.setPageUrl("/posts/1");
+        log.setIpAddress("127.0.0.1");
+        String csv = AdminAccessController.buildVisitLogsCsv(java.util.List.of(log));
+        assertTrue(csv.startsWith("\uFEFF时间,页面,文章ID,IP,来源,User-Agent\n"));
+        assertTrue(csv.contains(",/posts/1,,127.0.0.1,,"));
+        assertFalse(csv.contains("null"));
+    }
 }

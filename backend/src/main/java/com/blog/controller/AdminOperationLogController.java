@@ -90,7 +90,7 @@ public class AdminOperationLogController {
         StringBuilder csv = new StringBuilder("\uFEFF");
         csv.append("时间,用户名,操作,目标,IP,状态码\n");
         for (OperationLog l : logs) {
-            csv.append(AdminAccessController.escapeCsv(String.valueOf(l.getCreatedAt()))).append(',')
+            csv.append(AdminAccessController.escapeCsv(l.getCreatedAt() == null ? "" : l.getCreatedAt().toString())).append(',')
                     .append(AdminAccessController.escapeCsv(l.getUsername())).append(',')
                     .append(AdminAccessController.escapeCsv(l.getAction())).append(',')
                     .append(AdminAccessController.escapeCsv(l.getTarget())).append(',')

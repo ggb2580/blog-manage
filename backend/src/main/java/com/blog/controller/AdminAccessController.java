@@ -186,20 +186,24 @@ public class AdminAccessController {
                 buildVisitLogQuery(start, end, keyword)
                         .orderByDesc(VisitLog::getCreatedAt)
                         .last("LIMIT 5000"));
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"visit-logs.csv\"")
+                .contentType(MediaType.parseMediaType("text/csv; charset=UTF-8"))
+                .body(buildVisitLogsCsv(logs).getBytes(StandardCharsets.UTF_8));
+    }
+
+    static String buildVisitLogsCsv(List<VisitLog> logs) {
         StringBuilder csv = new StringBuilder("\uFEFF");
         csv.append("时间,页面,文章ID,IP,来源,User-Agent\n");
         for (VisitLog l : logs) {
-            csv.append(escapeCsv(String.valueOf(l.getCreatedAt()))).append(',')
+            csv.append(escapeCsv(l.getCreatedAt() == null ? "" : l.getCreatedAt().toString())).append(',')
                     .append(escapeCsv(l.getPageUrl())).append(',')
                     .append(escapeCsv(l.getArticleId() == null ? "" : l.getArticleId().toString())).append(',')
                     .append(escapeCsv(l.getIpAddress())).append(',')
                     .append(escapeCsv(l.getReferer())).append(',')
                     .append(escapeCsv(l.getUserAgent())).append('\n');
         }
-        return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"visit-logs.csv\"")
-                .contentType(MediaType.parseMediaType("text/csv; charset=UTF-8"))
-                .body(csv.toString().getBytes(StandardCharsets.UTF_8));
+        return csv.toString();
     }
 
     /** 导出登录记录为 UTF-8 BOM CSV，支持与登录记录列表一致的日期/关键词筛选 */
