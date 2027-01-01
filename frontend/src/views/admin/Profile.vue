@@ -276,11 +276,11 @@ onMounted(() => {
   transition: background-color 0.2s ease;
 }
 .pwd-meter-label { margin-left: 4px; font-size: 11.5px; color: var(--color-text-tertiary, #86868b); }
-.pwd-meter[data-tone='weak'] .pwd-meter-bar.is-on { background: #ff453a; }
-.pwd-meter[data-tone='fair'] .pwd-meter-bar.is-on { background: #ff9f0a; }
-.pwd-meter[data-tone='good'] .pwd-meter-bar.is-on { background: #30d158; }
-.pwd-meter[data-tone='strong'] .pwd-meter-bar.is-on { background: #16a34a; }
-.field-error { margin: 4px 0 0; font-size: 12px; color: #ff453a; }
+.pwd-meter[data-tone='weak'] .pwd-meter-bar.is-on { background: var(--admin-danger); }
+.pwd-meter[data-tone='fair'] .pwd-meter-bar.is-on { background: var(--admin-warning); }
+.pwd-meter[data-tone='good'] .pwd-meter-bar.is-on { background: var(--admin-success); }
+.pwd-meter[data-tone='strong'] .pwd-meter-bar.is-on { background: var(--admin-success); }
+.field-error { margin: 4px 0 0; font-size: 12px; color: var(--admin-danger); }
 .login-list { display: flex; flex-direction: column; }
 .login-row {
   display: flex; align-items: center; gap: 12px; padding: 10px 0;
