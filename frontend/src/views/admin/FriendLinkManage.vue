@@ -10,10 +10,10 @@
 
     <div v-if="selectedIds.length" class="batch-bar">
       <span class="batch-count">已选 {{ selectedIds.length }} 条友链</span>
-      <el-button size="small" :loading="batchBusy === 'approve'" @click="batchAction('approve')">批量通过</el-button>
-      <el-button size="small" :loading="batchBusy === 'reject'" @click="batchAction('reject')">批量拒绝</el-button>
-      <el-button size="small" type="danger" plain :loading="batchBusy === 'delete'" @click="batchAction('delete')">批量删除</el-button>
-      <el-button size="small" text @click="selectedIds = []">取消选择</el-button>
+      <el-button size="small" :loading="batchBusy === 'approve'" :disabled="!!batchBusy || !!busyId || !!deletingId" @click="batchAction('approve')">批量通过</el-button>
+      <el-button size="small" :loading="batchBusy === 'reject'" :disabled="!!batchBusy || !!busyId || !!deletingId" @click="batchAction('reject')">批量拒绝</el-button>
+      <el-button size="small" type="danger" plain :loading="batchBusy === 'delete'" :disabled="!!batchBusy || !!busyId || !!deletingId" @click="batchAction('delete')">批量删除</el-button>
+      <el-button size="small" text :disabled="!!batchBusy" @click="selectedIds = []">取消选择</el-button>
     </div>
 
     <div class="admin-card table-card">
@@ -64,9 +64,9 @@
         <template #cell-actions="{ row }">
           <div class="row-actions">
             <el-button link type="primary" size="small" @click="openEdit(row)">编辑</el-button>
-            <el-button v-if="row.status !== 'approved'" link type="primary" size="small" :disabled="busyId === row.id" @click="changeStatus(row, 'approved')">通过</el-button>
-            <el-button v-if="row.status !== 'rejected'" link type="warning" size="small" :disabled="busyId === row.id" @click="changeStatus(row, 'rejected')">拒绝</el-button>
-            <el-button link type="danger" size="small" :loading="deletingId === row.id" @click="remove(row)">删除</el-button>
+            <el-button v-if="row.status !== 'approved'" link type="primary" size="small" :disabled="!!batchBusy || !!busyId || !!deletingId" @click="changeStatus(row, 'approved')">通过</el-button>
+            <el-button v-if="row.status !== 'rejected'" link type="warning" size="small" :disabled="!!batchBusy || !!busyId || !!deletingId" @click="changeStatus(row, 'rejected')">拒绝</el-button>
+            <el-button link type="danger" size="small" :loading="deletingId === row.id" :disabled="!!batchBusy || !!busyId || !!deletingId" @click="remove(row)">删除</el-button>
           </div>
         </template>
       </AdminTable>
@@ -187,7 +187,7 @@ async function load(p = page.value) {
 
 async function batchAction(action) {
   const ids = [...selectedIds.value]
-  if (!ids.length) return
+  if (!ids.length || batchBusy.value || busyId.value || deletingId.value) return
   if (action === 'delete') {
     try {
       await ElMessageBox.confirm(`确定删除选中的 ${ids.length} 条友链吗？`, '批量删除', { type: 'warning' })
@@ -212,6 +212,7 @@ async function batchAction(action) {
 }
 
 async function save() {
+  if (saving.value) return
   if (!form.name.trim() || !form.url.trim()) {
     toast.warning('请填写名称与地址')
     return
@@ -239,6 +240,7 @@ async function save() {
 }
 
 async function changeStatus(row, status) {
+  if (batchBusy.value || busyId.value || deletingId.value) return
   busyId.value = row.id
   try {
     const res = await updateFriendLinkStatus(row.id, status)
@@ -254,6 +256,7 @@ async function changeStatus(row, status) {
 }
 
 async function remove(row) {
+  if (batchBusy.value || busyId.value || deletingId.value) return
   try {
     await ElMessageBox.confirm(`确定删除友链「${row.name}」吗？`, '删除友链', {
       type: 'warning',
