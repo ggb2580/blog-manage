@@ -119,6 +119,7 @@ async function load() {
 
 function showDialog(row) {
   editing.value = row
+  formRef.value?.clearValidate()
   if (row) {
     form.name = row.name
     form.slug = row.slug
@@ -132,6 +133,7 @@ function showDialog(row) {
 }
 
 async function handleSave() {
+  if (saving.value) return
   try {
     await formRef.value?.validate()
   } catch {

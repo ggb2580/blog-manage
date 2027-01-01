@@ -115,12 +115,14 @@ async function load() {
 
 function showDialog(row) {
   editing.value = row
+  formRef.value?.clearValidate()
   if (row) { form.name = row.name; form.slug = row.slug }
   else { form.name = ''; form.slug = '' }
   dialogVisible.value = true
 }
 
 async function handleSave() {
+  if (saving.value) return
   try {
     await formRef.value?.validate()
   } catch {
