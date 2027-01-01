@@ -176,7 +176,8 @@ function loadPrefs() {
 }
 
 const initial = loadPrefs()
-const hiddenKeys = ref(initial.hidden)
+// 清理本地已不存在的列键，避免历史配置把当前列全部隐藏
+const hiddenKeys = ref(initial.hidden.filter((key) => props.columns.some((c) => c.key === key)))
 const density = ref(initial.density)
 
 function persistPrefs() {
@@ -350,7 +351,7 @@ defineExpose({ setDensity, toggleColumn, resetPrefs })
 }
 .at-tool-btn:hover { border-color: var(--admin-border-strong, rgba(0, 0, 0, 0.2)); color: var(--color-text-primary, #1d1d1f); }
 .at-col-menu { min-width: 168px; padding: 4px; }
-.at-col-title { padding: 4px 6px 6px; font-size: 11px; font-weight: 600; color: #86868b; letter-spacing: 0.04em; }
+.at-col-title { padding: 4px 6px 6px; font-size: 11px; font-weight: 600; color: var(--color-text-tertiary, #86868b); letter-spacing: 0.04em; }
 .at-col-item {
   display: flex;
   align-items: center;
