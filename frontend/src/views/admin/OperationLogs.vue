@@ -176,6 +176,7 @@ async function loadLogs(p = page.value) {
 }
 
 function resetFilter() {
+  cancelKeywordDebounce()
   keyword.value = ''
   statusFilter.value = ''
   loadLogs(1)
