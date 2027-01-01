@@ -43,6 +43,11 @@ describe('AdminPagination', () => {
     expect(wrapper.emitted('change')[0][0]).toEqual({ page: 1, size: 20 })
   })
 
+  it('clamps summary range when page exceeds total pages', () => {
+    const wrapper = mountPagination({ page: 9, size: 10, total: 42 })
+    expect(wrapper.find('.ap-summary').text()).toContain('41–42')
+  })
+
   it('ignores redundant page/size events', async () => {
     const wrapper = mountPagination({ page: 2, size: 10, total: 60 })
     const pager = wrapper.findComponent(PagerStub)

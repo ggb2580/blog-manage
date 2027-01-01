@@ -35,8 +35,9 @@ const props = defineProps({
 const emit = defineEmits(['update:page', 'update:size', 'change'])
 
 const totalPages = computed(() => Math.max(1, Math.ceil((props.total || 0) / (props.size || 1))))
-const rangeStart = computed(() => (Math.max(1, props.page) - 1) * Math.max(1, props.size) + 1)
-const rangeEnd = computed(() => Math.min(props.total || 0, Math.max(1, props.page) * Math.max(1, props.size)))
+const safePage = computed(() => Math.min(Math.max(1, props.page), totalPages.value))
+const rangeStart = computed(() => (safePage.value - 1) * Math.max(1, props.size) + 1)
+const rangeEnd = computed(() => Math.min(props.total || 0, safePage.value * Math.max(1, props.size)))
 
 function onPage(next) {
   if (next === props.page) return
