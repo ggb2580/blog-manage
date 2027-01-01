@@ -392,12 +392,9 @@ onMounted(async () => {
 .stat-icon :deep(.el-icon) { font-size: 15px !important; }
 .stat-value { font-size: 27px; font-weight: 650; letter-spacing: -0.03em; line-height: 1.15; color: var(--color-text-primary); font-variant-numeric: tabular-nums; }
 .stat-label { font-size: 12.5px; font-weight: 550; color: var(--color-text-secondary); margin-top: 4px; }
-.stat-icon.blue { color: #0284c7; background: rgba(14, 165, 233, 0.12); }
-.stat-icon.success { color: #059669; background: rgba(16, 185, 129, 0.12); }
-.stat-icon.danger { color: #dc2626; background: rgba(239, 68, 68, 0.11); }
-html[data-theme='dark'] .stat-icon.blue { color: #38bdf8; background: rgba(56, 189, 248, 0.14); }
-html[data-theme='dark'] .stat-icon.success { color: #34d399; background: rgba(52, 211, 153, 0.14); }
-html[data-theme='dark'] .stat-icon.danger { color: #f87171; background: rgba(248, 113, 113, 0.14); }
+.stat-icon.blue { color: var(--admin-info); background: var(--admin-info-bg); }
+.stat-icon.success { color: var(--admin-success); background: var(--admin-success-bg); }
+.stat-icon.danger { color: var(--admin-danger); background: var(--admin-danger-bg); }
 .section-card { margin-bottom: 16px; border-radius: 14px; }
 .section-card :deep(.el-card__header) { padding: 13px 18px; }
 .section-title { font-weight: 620; font-size: 13.5px; letter-spacing: -0.005em; color: var(--color-text-primary); }
@@ -448,7 +445,7 @@ html[data-theme='dark'] .stat-icon.danger { color: #f87171; background: rgba(248
   background: var(--admin-surface-2); color: var(--color-text-secondary);
   font-variant-numeric: tabular-nums;
 }
-.mini-rank.is-top { background: var(--admin-gradient); color: #ffffff; box-shadow: 0 4px 10px -4px rgba(91, 99, 211, 0.6); }
+.mini-rank.is-top { background: var(--admin-gradient); color: var(--admin-ink-contrast); box-shadow: 0 4px 10px -4px rgba(91, 99, 211, 0.6); }
 .mini-title { flex: 1; min-width: 0; font-size: 13px; color: var(--color-text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mini-count { font-size: 11.5px; color: var(--color-text-tertiary); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .fail-reason { color: var(--color-danger); }
