@@ -115,7 +115,7 @@
             <el-button size="small" link title="复制前台链接" @click="copyLink(row)"><el-icon><CopyDocument /></el-icon></el-button>
             <el-button size="small" @click="$router.push({ name: 'ArticleEdit', params: { id: row.id } })">编辑</el-button>
             <el-button size="small" :loading="pinningId === row.id" :disabled="!!pinningId && pinningId !== row.id" @click="togglePin(row)">{{ row.isPinned ? '取消置顶' : '置顶' }}</el-button>
-            <el-button size="small" type="danger" plain @click="handleDelete(row)">删除</el-button>
+            <el-button size="small" type="danger" plain :loading="deletingId === row.id" :disabled="!!deletingId" @click="handleDelete(row)">删除</el-button>
           </div>
         </template>
       </AdminTable>
@@ -165,6 +165,7 @@ const exporting = ref(false)
 const selectedIds = ref([])
 const batchBusy = ref('')
 const pinningId = ref(null)
+const deletingId = ref(null)
 
 const { value: keyword, cancel: cancelKeywordDebounce } = useDebouncedRef('', 350, () => applyFilters())
 const categoryId = ref(null)
@@ -192,6 +193,10 @@ async function loadArticles() {
   if (hit) {
     articles.value = hit.records || []
     total.value = hit.total || 0
+    if (!articles.value.length && total.value > 0 && params.page > 1) {
+      current.value = params.page - 1
+      loadArticles()
+    }
     return
   }
   loading.value = true
@@ -229,22 +234,27 @@ function resetFilters() {
 function onSortChange(next) {
   sortState.value = next || { key: '', order: '' }
   current.value = 1
+  selectedIds.value = []
   loadArticles()
 }
 
 async function handleDelete(row) {
+  if (deletingId.value || batchBusy.value) return
   try {
     await ElMessageBox.confirm(`确定将「${row.title}」移入回收站？之后可恢复。`, '提示')
   } catch {
     return
   }
+  deletingId.value = row.id
   try {
     await deleteArticle(row.id)
     toast.success('已移入回收站')
-    selectedIds.value = []
+    selectedIds.value = selectedIds.value.filter((id) => id !== row.id)
     loadArticles()
   } catch {
     /* 请求拦截器已提示 */
+  } finally {
+    deletingId.value = null
   }
 }
 
@@ -254,7 +264,7 @@ async function batchAction(action) {
     return
   }
   const ids = [...selectedIds.value]
-  if (!ids.length) return
+  if (!ids.length || batchBusy.value || deletingId.value || pinningId.value) return
   if (action === 'delete') {
     try {
       await ElMessageBox.confirm(`确定将选中的 ${ids.length} 篇文章移入回收站？`, '提示', { type: 'warning' })
