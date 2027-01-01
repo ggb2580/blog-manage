@@ -200,7 +200,7 @@ function barHeight(count) {
 }
 
 function goArticle(article) {
-  window.open(articlePath(article), '_blank')
+  window.open(articlePath(article), '_blank', 'noopener,noreferrer')
 }
 function goEdit(article) {
   router.push({ name: 'ArticleEdit', params: { id: article.id } })
@@ -215,7 +215,7 @@ function goCreate() {
   router.push({ name: 'ArticleNew' })
 }
 function openSite() {
-  window.open('/', '_blank')
+  window.open('/', '_blank', 'noopener,noreferrer')
 }
 
 onMounted(async () => {
@@ -298,8 +298,11 @@ html[data-theme='dark'] .dash-hero::after {
   letter-spacing: 0.02em;
   color: var(--admin-ink);
 }
-html[data-theme='dark'] .dash-eyebrow { color: #a9b1ff; border-color: rgba(124, 133, 255, 0.24); }
-html[data-theme='dark'] .dash-eyebrow { background: rgba(108, 119, 245, 0.16); }
+html[data-theme='dark'] .dash-eyebrow {
+  color: var(--color-primary);
+  background: var(--admin-tint-strong);
+  border-color: var(--admin-ring);
+}
 .dash-title {
   margin: 0;
   font-size: 23px;
@@ -391,20 +394,13 @@ html[data-theme='dark'] .dash-eyebrow { background: rgba(108, 119, 245, 0.16); }
 
 /* 彩色图标底：让 8 张指标卡在统一中性底色上有节奏感 */
 .stat-icon.primary { color: var(--admin-ink); background: var(--admin-tint); }
-.stat-icon.success { color: #059669; background: rgba(16, 185, 129, 0.12); }
-.stat-icon.muted { color: #64748b; background: rgba(100, 116, 139, 0.11); }
-.stat-icon.blue { color: #0284c7; background: rgba(14, 165, 233, 0.12); }
-.stat-icon.purple { color: #7c3aed; background: rgba(139, 92, 246, 0.12); }
-.stat-icon.warning { color: #d97706; background: rgba(245, 158, 11, 0.14); }
-.stat-icon.teal { color: #0d9488; background: rgba(20, 184, 166, 0.12); }
-.stat-icon.orange { color: #ea580c; background: rgba(249, 115, 22, 0.12); }
-html[data-theme='dark'] .stat-icon.success { color: #34d399; background: rgba(52, 211, 153, 0.14); }
-html[data-theme='dark'] .stat-icon.muted { color: #94a3b8; background: rgba(148, 163, 184, 0.14); }
-html[data-theme='dark'] .stat-icon.blue { color: #38bdf8; background: rgba(56, 189, 248, 0.14); }
-html[data-theme='dark'] .stat-icon.purple { color: #a78bfa; background: rgba(167, 139, 250, 0.15); }
-html[data-theme='dark'] .stat-icon.warning { color: #fbbf24; background: rgba(251, 191, 36, 0.15); }
-html[data-theme='dark'] .stat-icon.teal { color: #2dd4bf; background: rgba(45, 212, 191, 0.14); }
-html[data-theme='dark'] .stat-icon.orange { color: #fb923c; background: rgba(251, 146, 60, 0.15); }
+.stat-icon.success { color: var(--admin-success); background: var(--admin-success-bg); }
+.stat-icon.muted { color: var(--admin-muted); background: var(--admin-muted-bg); }
+.stat-icon.blue { color: var(--admin-info); background: var(--admin-info-bg); }
+.stat-icon.purple { color: var(--admin-purple); background: var(--admin-purple-bg); }
+.stat-icon.warning { color: var(--admin-warning); background: var(--admin-warning-bg); }
+.stat-icon.teal { color: var(--admin-teal); background: var(--admin-teal-bg); }
+.stat-icon.orange { color: var(--admin-orange); background: var(--admin-orange-bg); }
 
 /* ---------- 内容卡片 ---------- */
 .section-card { margin-bottom: 16px; border-radius: 12px; }
@@ -441,8 +437,8 @@ html[data-theme='dark'] .stat-icon.orange { color: #fb923c; background: rgba(251
 .top-item:last-child { border-bottom: none; }
 .top-rank { width: 21px; height: 21px; display: flex; align-items: center; justify-content: center; border-radius: 6px; font-size: 11px; font-weight: 650; background: var(--admin-surface-2); color: var(--color-text-secondary); flex-shrink: 0; font-variant-numeric: tabular-nums; }
 .top-rank.rank-1 { background: var(--admin-gradient); color: #ffffff; box-shadow: 0 4px 10px -4px rgba(91, 99, 211, 0.6); }
-.top-rank.rank-2 { background: rgba(91, 99, 211, 0.14); color: var(--admin-ink); }
-html[data-theme='dark'] .top-rank.rank-2 { color: #a9b1ff; }
+.top-rank.rank-2 { background: var(--admin-tint); color: var(--admin-ink); }
+html[data-theme='dark'] .top-rank.rank-2 { color: var(--color-primary); }
 .top-title { flex: 1; min-width: 0; padding: 0; border: 0; background: none; font: inherit; font-size: 13px; text-align: left; color: var(--color-text-primary); cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: opacity 0.15s ease; }
 .top-title:focus-visible { outline: 2px solid var(--admin-ink); outline-offset: 2px; border-radius: 4px; }
 .top-title:hover { opacity: 0.65; }
@@ -486,14 +482,10 @@ html[data-theme='dark'] .top-rank.rank-2 { color: #a9b1ff; }
   background: var(--admin-surface-2);
   color: var(--color-text-secondary);
 }
-.status-pill.is-published { background: rgba(16, 185, 129, 0.12); color: #047857; }
-.status-pill.is-private { background: rgba(245, 158, 11, 0.14); color: #b45309; }
-.status-pill.is-scheduled { background: rgba(14, 165, 233, 0.12); color: #0369a1; }
-.status-pill.is-draft { background: var(--admin-surface-2); color: var(--color-text-secondary); }
-html[data-theme='dark'] .status-pill.is-published { background: rgba(52, 211, 153, 0.15); color: #34d399; }
-html[data-theme='dark'] .status-pill.is-private { background: rgba(251, 191, 36, 0.15); color: #fbbf24; }
-html[data-theme='dark'] .status-pill.is-scheduled { background: rgba(56, 189, 248, 0.15); color: #38bdf8; }
-html[data-theme='dark'] .status-pill.is-draft { background: rgba(148, 163, 184, 0.14); color: #94a3b8; }
+.status-pill.is-published { background: var(--admin-success-bg); color: var(--admin-success); }
+.status-pill.is-private { background: var(--admin-warning-bg); color: var(--admin-warning); }
+.status-pill.is-scheduled { background: var(--admin-info-bg); color: var(--admin-info); }
+.status-pill.is-draft { background: var(--admin-muted-bg); color: var(--admin-muted); }
 .recent-views,
 .recent-time { font-size: 11.5px; color: var(--color-text-tertiary); white-space: nowrap; font-variant-numeric: tabular-nums; }
 
