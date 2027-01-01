@@ -215,6 +215,14 @@ class CommentServiceTest {
     }
 
     @Test
+    void approveRejectDeleteThrowNotFoundForMissingComment() {
+        assertThrows(com.blog.common.NotFoundException.class, () -> service.approve(99L));
+        assertThrows(com.blog.common.NotFoundException.class, () -> service.reject(99L));
+        assertThrows(com.blog.common.NotFoundException.class, () -> service.delete(99L));
+        verify(commentMapper, never()).deleteById(anyLong());
+    }
+
+    @Test
     void batchUpdateShouldValidateInputs() {
         assertThrows(IllegalArgumentException.class, () -> service.batchUpdate(List.of(), "approve"));
         assertThrows(IllegalArgumentException.class, () -> service.batchUpdate(List.of(1L), "invalid"));

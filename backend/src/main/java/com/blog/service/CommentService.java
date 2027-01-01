@@ -2,7 +2,9 @@ package com.blog.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.blog.common.AdminStatus;
 import com.blog.common.BatchIds;
+import com.blog.common.NotFoundException;
 import com.blog.common.PageParams;
 import com.blog.dto.CommentCreateRequest;
 import com.blog.dto.CommentResponse;
@@ -95,10 +97,11 @@ public class CommentService {
         int safePage = PageParams.page(page);
         int safeSize = PageParams.size(size);
         String kw = keyword == null ? null : keyword.trim();
+        String safeStatus = AdminStatus.validateReview(status);
         Page<Comment> p = commentMapper.selectPage(
                 new Page<>(safePage, safeSize),
                 new LambdaQueryWrapper<Comment>()
-                        .eq(status != null && !status.isEmpty(), Comment::getStatus, status)
+                        .eq(safeStatus != null, Comment::getStatus, safeStatus)
                         .eq(articleId != null, Comment::getArticleId, articleId)
                         .and(kw != null && !kw.isEmpty(), w -> w.like(Comment::getContent, kw)
                                 .or().like(Comment::getAuthorName, kw))
@@ -226,34 +229,37 @@ public class CommentService {
 
     @Transactional
     public void approve(Long id) {
-        Comment c = commentMapper.selectById(id);
-        if (c != null) {
-            c.setStatus("approved");
-            commentMapper.updateById(c);
-            // 审核通过后，若有被回复人邮箱则发送回复通知
-            if (c.getParentId() != null) {
-                Comment parent = commentMapper.selectById(c.getParentId());
-                if (parent != null && parent.getAuthorEmail() != null && !parent.getAuthorEmail().isBlank()) {
-                    mailService.send(parent.getAuthorEmail(), "有人在博客回复了你的评论",
-                            parent.getAuthorName() + "，你好：\n\n" + c.getAuthorName() + " 回复了你："
-                                    + c.getContent() + "\n\n原文：" + parent.getContent());
-                }
+        Comment c = requireComment(id);
+        c.setStatus("approved");
+        commentMapper.updateById(c);
+        // 审核通过后，若有被回复人邮箱则发送回复通知
+        if (c.getParentId() != null) {
+            Comment parent = commentMapper.selectById(c.getParentId());
+            if (parent != null && parent.getAuthorEmail() != null && !parent.getAuthorEmail().isBlank()) {
+                mailService.send(parent.getAuthorEmail(), "有人在博客回复了你的评论",
+                        parent.getAuthorName() + "，你好：\n\n" + c.getAuthorName() + " 回复了你："
+                                + c.getContent() + "\n\n原文：" + parent.getContent());
             }
         }
     }
 
     @Transactional
     public void reject(Long id) {
-        Comment c = commentMapper.selectById(id);
-        if (c != null) {
-            c.setStatus("rejected");
-            commentMapper.updateById(c);
-        }
+        Comment c = requireComment(id);
+        c.setStatus("rejected");
+        commentMapper.updateById(c);
     }
 
     @Transactional
     public void delete(Long id) {
+        requireComment(id);
         commentMapper.deleteById(id);
+    }
+
+    private Comment requireComment(Long id) {
+        Comment c = commentMapper.selectById(id);
+        if (c == null) throw new NotFoundException("评论不存在：" + id);
+        return c;
     }
 
     /** 评论批量审核/删除，整体事务保证不出现部分成功 */

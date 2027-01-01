@@ -39,6 +39,12 @@ public class GlobalExceptionHandler {
         return Result.error(400, e.getMessage());
     }
 
+    @ExceptionHandler(NotFoundException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    public Result<Void> handleNotFoundResource(NotFoundException e) {
+        return Result.error(404, e.getMessage());
+    }
+
     /** 畸形 JSON / 非法参数类型 / 缺少必填参数属于客户端错误，应返回 400 而不是 500 */
     @ExceptionHandler(HttpMessageNotReadableException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
