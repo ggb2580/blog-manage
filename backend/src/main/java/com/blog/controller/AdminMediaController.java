@@ -81,11 +81,15 @@ public class AdminMediaController {
                                          @RequestParam(required = false) String keyword) {
         int safePage = PageParams.page(page);
         int safeSize = PageParams.size(size);
+        String safeType = type == null || type.isEmpty() ? null : type;
+        if (safeType != null && !"image".equals(safeType) && !"audio".equals(safeType)) {
+            throw new IllegalArgumentException("无效的素材类型：" + safeType);
+        }
         String kw = keyword == null ? null : keyword.trim();
         return Result.success(mediaAssetMapper.selectPage(
                 new Page<>(safePage, safeSize),
                 new LambdaQueryWrapper<MediaAsset>()
-                        .eq(type != null && !type.isEmpty(), MediaAsset::getMediaType, type)
+                        .eq(safeType != null, MediaAsset::getMediaType, safeType)
                         .like(kw != null && !kw.isEmpty(), MediaAsset::getFileName, kw)
                         .orderByDesc(MediaAsset::getCreatedAt)
         ));
