@@ -23,10 +23,10 @@
             v-model="keyword"
             size="small"
             clearable
-            placeholder="搜索文章标题，回车查询"
+            placeholder="搜索文章标题，输入自动筛选"
             class="rb-search"
-            @keyup.enter="load(1)"
-            @clear="load(1)"
+            @keyup.enter="flushKeyword"
+            @clear="flushKeyword"
           >
             <template #prefix><el-icon><Search /></el-icon></template>
           </el-input>
@@ -60,6 +60,7 @@
 </template>
 
 <script setup>
+import { useDebouncedRef } from '../../composables/useDebouncedRef'
 import { ref, onMounted } from 'vue'
 import { ElMessageBox } from 'element-plus'
 import { Search } from '@element-plus/icons-vue'
@@ -74,7 +75,8 @@ const page = ref(1)
 const size = ref(20)
 const total = ref(0)
 const loading = ref(false)
-const keyword = ref('')
+const { value: keyword, cancel: cancelKeywordDebounce } = useDebouncedRef('', 350, () => load(1))
+function flushKeyword() { cancelKeywordDebounce(); load(1) }
 const selectedKeys = ref([])
 const busyId = ref(null)
 const busyAction = ref('')
@@ -113,6 +115,7 @@ function nextPageAfterRemoval(count) {
 }
 
 async function restore(row) {
+  if (busyId.value || batchBusy.value) return
   busyId.value = row.id
   busyAction.value = 'restore'
   try {
@@ -130,6 +133,7 @@ async function restore(row) {
 }
 
 async function remove(row) {
+  if (busyId.value || batchBusy.value) return
   try {
     await ElMessageBox.confirm(`彻底删除「${row.title}」？正文与标签关联将一并删除，不可恢复。`, '警告', {
       type: 'warning',
@@ -190,7 +194,7 @@ async function batchRestore() {
 
 async function batchRemove() {
   const ids = [...selectedKeys.value]
-  if (!ids.length) return
+  if (!ids.length || batchBusy.value || busyId.value) return
   try {
     await ElMessageBox.confirm(`彻底删除选中的 ${ids.length} 篇文章？正文与标签关联将一并删除，不可恢复。`, '批量彻底删除', {
       type: 'warning',
