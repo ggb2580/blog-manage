@@ -38,7 +38,9 @@ public class SiteSettingService {
 
     /** 校验设置项：键名只允许小写字母/数字/下划线，限制单值与单次提交数量，避免写入脏数据 */
     static void validate(Map<String, String> settings) {
-        if (settings == null) return;
+        if (settings == null) {
+            throw new IllegalArgumentException("设置内容不能为空");
+        }
         if (settings.size() > MAX_SETTINGS_PER_UPDATE) {
             throw new IllegalArgumentException("单次最多保存 " + MAX_SETTINGS_PER_UPDATE + " 项设置");
         }

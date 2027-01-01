@@ -33,6 +33,7 @@ class SiteSettingServiceTest {
     void updateSettingsValidatesBeforeTouchingDatabase() {
         SiteSettingService service = new SiteSettingService(siteSettingMapper);
         assertThrows(IllegalArgumentException.class, () -> service.updateSettings(Map.of("bad key!", "v")));
+        assertThrows(IllegalArgumentException.class, () -> service.updateSettings(null));
         verifyNoInteractions(siteSettingMapper);
     }
 
