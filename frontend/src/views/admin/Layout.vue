@@ -148,7 +148,7 @@
                 <button class="user-menu-item" role="menuitem" type="button" @click="close(); router.push(adminPath('/profile'))">
                   <el-icon><UserFilled /></el-icon><span>个人设置</span>
                 </button>
-                <button class="user-menu-item" role="menuitem" type="button" @click="close(); window.open('/', '_blank')">
+                <button class="user-menu-item" role="menuitem" type="button" @click="close(); window.open('/', '_blank', 'noopener,noreferrer')">
                   <el-icon><Back /></el-icon><span>返回博客首页</span>
                 </button>
                 <div class="user-menu-sep" />
@@ -278,7 +278,7 @@ const commands = computed(() => [
     label: '返回博客首页',
     keywords: ['site', 'front', '前台'],
     icon: Back,
-    action: () => window.open('/', '_blank')
+    action: () => window.open('/', '_blank', 'noopener,noreferrer')
   },
   {
     id: 'logout',
@@ -477,7 +477,7 @@ function handleLogout() {
   align-items: center;
   justify-content: center;
   background: var(--el-color-primary);
-  color: #ffffff;
+  color: var(--admin-ink-contrast);
   font-size: 10.5px;
   font-weight: 650;
   line-height: 1;
@@ -628,8 +628,8 @@ function handleLogout() {
 }
 
 .icon-btn--danger:hover {
-  background: rgba(255, 59, 48, 0.1);
-  color: #ff3b30;
+  background: var(--admin-danger-bg);
+  color: var(--admin-danger);
 }
 
 .user-chip {
@@ -700,9 +700,9 @@ function handleLogout() {
 }
 .user-menu-item:hover { background: var(--admin-hover); }
 .user-menu-item .el-icon { font-size: 15px; color: var(--color-text-secondary); }
-.user-menu-item--danger { color: #d92d20; }
-.user-menu-item--danger .el-icon { color: #d92d20; }
-.user-menu-item--danger:hover { background: rgba(255, 59, 48, 0.09); }
+.user-menu-item--danger,
+.user-menu-item--danger .el-icon { color: var(--admin-danger); }
+.user-menu-item--danger:hover { background: var(--admin-danger-bg); }
 
 .user-avatar {
   width: 26px;
