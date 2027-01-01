@@ -58,6 +58,7 @@ public class AdminTagController {
     @DeleteMapping("/{id}")
     @Transactional
     public Result<Void> delete(@PathVariable Long id) {
+        if (tagMapper.selectById(id) == null) return Result.error(404, "标签不存在");
         // 先清理文章与标签的关联，避免 article_tags 留下指向已删除标签的脏数据
         articleTagMapper.delete(new LambdaQueryWrapper<ArticleTag>().eq(ArticleTag::getTagId, id));
         tagMapper.deleteById(id);

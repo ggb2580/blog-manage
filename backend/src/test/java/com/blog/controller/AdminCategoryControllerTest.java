@@ -23,6 +23,7 @@ class AdminCategoryControllerTest {
 
     @Test
     void deleteRejectsWhenCategoryStillHasArticles() {
+        when(categoryMapper.selectById(5L)).thenReturn(new Category());
         when(articleMapper.selectCount(any())).thenReturn(3L);
         AdminCategoryController controller = new AdminCategoryController(categoryMapper, articleMapper);
 
@@ -69,6 +70,7 @@ class AdminCategoryControllerTest {
 
     @Test
     void deleteSucceedsWhenCategoryIsEmpty() {
+        when(categoryMapper.selectById(5L)).thenReturn(new Category());
         when(articleMapper.selectCount(any())).thenReturn(0L);
         AdminCategoryController controller = new AdminCategoryController(categoryMapper, articleMapper);
 
@@ -76,6 +78,16 @@ class AdminCategoryControllerTest {
 
         assertEquals(200, result.getCode());
         verify(categoryMapper).deleteById(5L);
+    }
+
+    @Test
+    void deleteReturns404WhenCategoryDoesNotExist() {
+        when(categoryMapper.selectById(99L)).thenReturn(null);
+        AdminCategoryController controller = new AdminCategoryController(categoryMapper, articleMapper);
+
+        assertEquals(404, controller.delete(99L).getCode());
+        verify(categoryMapper, never()).deleteById(anyLong());
+        verifyNoInteractions(articleMapper);
     }
 
     @Test

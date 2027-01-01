@@ -38,6 +38,7 @@ class AdminTagControllerTest {
 
     @Test
     void deleteRemovesArticleTagRelationsBeforeTag() {
+        when(tagMapper.selectById(7L)).thenReturn(new Tag());
         AdminTagController controller = new AdminTagController(tagMapper, articleTagMapper);
 
         controller.delete(7L);
@@ -45,6 +46,16 @@ class AdminTagControllerTest {
         InOrder order = inOrder(articleTagMapper, tagMapper);
         order.verify(articleTagMapper).delete(any());
         order.verify(tagMapper).deleteById(7L);
+    }
+
+    @Test
+    void deleteReturns404WhenTagDoesNotExist() {
+        when(tagMapper.selectById(99L)).thenReturn(null);
+        AdminTagController controller = new AdminTagController(tagMapper, articleTagMapper);
+
+        assertEquals(404, controller.delete(99L).getCode());
+        verifyNoInteractions(articleTagMapper);
+        verify(tagMapper, never()).deleteById(any(Tag.class));
     }
 
 

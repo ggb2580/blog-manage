@@ -56,6 +56,7 @@ public class AdminCategoryController {
 
     @DeleteMapping("/{id}")
     public Result<Void> delete(@PathVariable Long id) {
+        if (categoryMapper.selectById(id) == null) return Result.error(404, "分类不存在");
         Long count = articleMapper.selectCount(
                 new LambdaQueryWrapper<Article>().eq(Article::getCategoryId, id));
         if (count != null && count > 0) {
