@@ -325,20 +325,7 @@ onMounted(() => {
 .head-filters { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .cm-search { width: 216px; }
 .toolbar-hint { font-size: 12px; color: var(--color-text-tertiary); }
-.batch-bar {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin-bottom: 12px;
-  padding: 8px 12px;
-  border-radius: 10px;
-  background: var(--admin-surface);
-  border: 1px solid var(--admin-border);
-}
-.batch-count { font-size: 12.5px; font-weight: 600; color: var(--color-text-primary); }
 .batch-btns { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.batch-btns .el-button + .el-button { margin-left: 0; }
 .article-link { color: var(--color-text-primary); font-weight: 500; cursor: pointer; max-width: 180px; overflow: hidden; text-overflow: ellipsis; display: inline-block; vertical-align: middle; }
 .article-link:hover { text-decoration: underline; text-underline-offset: 2px; }
 .author-cell { display: inline-flex; align-items: center; gap: 7px; min-width: 0; }

@@ -902,8 +902,8 @@ onBeforeUnmount(() => {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #d97706;
-  box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.16);
+  background: var(--admin-warning);
+  box-shadow: 0 0 0 3px var(--admin-warning-bg);
 }
 .save-bar-actions { display: flex; align-items: center; gap: 6px; }
 .save-bar-actions .el-button + .el-button { margin-left: 0; }

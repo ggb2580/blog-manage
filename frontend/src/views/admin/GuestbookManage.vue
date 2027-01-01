@@ -266,13 +266,6 @@ onMounted(() => load(1))
 </script>
 
 <style scoped>
-.batch-bar {
-  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
-  margin-bottom: 12px; padding: 10px 14px; border-radius: 12px;
-  background: var(--admin-tint); border: 1px solid var(--admin-border-strong);
-}
-.batch-count { font-size: 13px; font-weight: 600; color: var(--el-color-primary); margin-right: 4px; }
-.batch-bar .el-button + .el-button { margin-left: 0; }
 .table-card { padding: 14px 18px 10px; }
 .toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .gb-search { width: 220px; }
