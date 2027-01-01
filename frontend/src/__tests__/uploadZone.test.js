@@ -56,6 +56,15 @@ describe('UploadZone component', () => {
     expect(input.element.click).toHaveBeenCalled()
   })
 
+  it('reports extra files rejected in single-file mode', async () => {
+    const wrapper = mount(UploadZone, { props: { multiple: false, accept: 'image/*' } })
+    const a = fakeFile('a.png', 'image/png', 500)
+    const b = fakeFile('b.png', 'image/png', 500)
+    await wrapper.trigger('drop', { dataTransfer: { files: [a, b] } })
+    expect(wrapper.emitted('files')[0][0]).toEqual([a])
+    expect(wrapper.emitted('reject')[0][0]).toEqual([{ file: b, reason: '仅支持选择 1 个文件' }])
+  })
+
   it('does not emit when disabled', async () => {
     const wrapper = mount(UploadZone, { props: { disabled: true } })
     const ok = fakeFile('a.png', 'image/png', 100)

@@ -65,7 +65,9 @@ function handleFiles(fileList) {
     accept: props.accept,
     maxSizeMb: props.maxSizeMb
   })
-  if (rejected.length) emit('reject', rejected)
+  const extra = !props.multiple && accepted.length > 1 ? accepted.slice(1) : []
+  const allRejected = [...rejected, ...extra.map((file) => ({ file, reason: '仅支持选择 1 个文件' }))]
+  if (allRejected.length) emit('reject', allRejected)
   if (accepted.length) emit('files', props.multiple ? accepted : accepted.slice(0, 1))
 }
 
