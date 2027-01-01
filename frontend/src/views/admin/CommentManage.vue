@@ -230,7 +230,7 @@ async function load() {
 }
 
 function goArticle(row) {
-  window.open(articlePath(row), '_blank')
+  window.open(articlePath(row), '_blank', 'noopener,noreferrer')
 }
 
 function openReply(row) {
@@ -259,7 +259,7 @@ async function submitReply() {
 }
 
 async function handleApprove(row) {
-  if (rowBusy.value) return
+  if (rowBusy.value || batchBusy.value) return
   rowBusy.value = row.id + ':approve'
   try {
     await approveComment(row.id)
@@ -271,7 +271,7 @@ async function handleApprove(row) {
 }
 
 async function handleReject(row) {
-  if (rowBusy.value) return
+  if (rowBusy.value || batchBusy.value) return
   rowBusy.value = row.id + ':reject'
   try {
     await rejectComment(row.id)
