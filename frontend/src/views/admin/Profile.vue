@@ -146,6 +146,7 @@ function beforeAvatarUpload(file) {
 }
 
 async function uploadAvatar(options) {
+  if (uploadingAvatar.value) return
   uploadingAvatar.value = true
   const formData = new FormData()
   formData.append('file', options.file)
@@ -204,11 +205,12 @@ async function loadProfile() {
 }
 
 async function saveProfile() {
+  if (savingProfile.value) return
   savingProfile.value = true
   try {
     const res = await updateProfile({
-      nickname: profile.nickname.trim(),
-      avatar: profile.avatar.trim(),
+      nickname: String(profile.nickname || '').trim(),
+      avatar: String(profile.avatar || '').trim(),
       bio: profile.bio
     })
     if (res.code === 200) toast.success('资料已保存')
@@ -218,6 +220,7 @@ async function saveProfile() {
 }
 
 async function savePassword() {
+  if (savingPassword.value) return
   if (!passwordForm.oldPassword || !passwordForm.newPassword) {
     toast.warning('请填写原密码和新密码')
     return
