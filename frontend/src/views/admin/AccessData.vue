@@ -20,8 +20,8 @@
           clearable
           placeholder="搜索页面 / IP / 用户名 / 来源"
           class="filter-keyword"
-          @keyup.enter="onFilterChange"
-          @clear="onFilterChange"
+          @keyup.enter="flushKeyword"
+          @clear="flushKeyword"
         >
           <template #prefix>
             <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.2-3.2" /></svg>
@@ -91,7 +91,7 @@
         <el-card class="section-card">
           <template #header><span class="section-title">热门文章</span></template>
           <div v-if="analytics.topArticles?.length" class="mini-list">
-            <div v-for="(a, i) in analytics.topArticles" :key="a.title" class="mini-row">
+            <div v-for="(a, i) in analytics.topArticles" :key="a.articleId" class="mini-row">
               <span class="mini-rank" :class="{ 'is-top': i === 0 }">{{ i + 1 }}</span>
               <span class="mini-title" :title="a.title">{{ a.title }}</span>
               <span class="mini-count">{{ a.views }} 次</span>
@@ -174,6 +174,7 @@
 </template>
 
 <script setup>
+import { useDebouncedRef } from '../../composables/useDebouncedRef'
 import { ref, computed, onMounted } from 'vue'
 import { toast } from '../../composables/useToast'
 import request from '../../api/request'
@@ -214,7 +215,8 @@ const exportingLogin = ref(false)
 const showLoading = useDelayedShow(computed(() => loading.value))
 
 const dateRange = ref({ start: '', end: '' })
-const visitKeyword = ref('')
+const { value: visitKeyword, cancel: cancelKeywordDebounce } = useDebouncedRef('', 350, () => onFilterChange())
+function flushKeyword() { cancelKeywordDebounce(); onFilterChange() }
 const trendDays = ref(14)
 
 function dateParams() {
@@ -323,6 +325,8 @@ async function loadLoginLogs() {
       loginLogs.value = res.data.records || []
       loginTotal.value = res.data.total || 0
     }
+  } catch {
+    /* 请求失败由拦截器统一提示，避免未捕获的 Promise 异常 */
   } finally { loginLoading.value = false }
 }
 
@@ -341,6 +345,8 @@ async function loadVisitLogs() {
       visitLogs.value = res.data.records || []
       visitTotal.value = res.data.total || 0
     }
+  } catch {
+    /* 请求失败由拦截器统一提示，避免未捕获的 Promise 异常 */
   } finally { visitLoading.value = false }
 }
 
