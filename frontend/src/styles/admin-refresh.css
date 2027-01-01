@@ -40,6 +40,24 @@ html.admin-theme {
   --admin-gradient: linear-gradient(135deg, #6f78ee 0%, #5b63d3 48%, #4a4fc0 100%);
   --admin-bar-gradient: linear-gradient(180deg, #7f88f4 0%, #5b63d3 100%);
 
+  /* 语义状态色（亮色）：统一统计图标、状态徽章与进度反馈 */
+  --admin-success: #059669;
+  --admin-success-bg: rgba(16, 185, 129, 0.12);
+  --admin-warning: #d97706;
+  --admin-warning-bg: rgba(245, 158, 11, 0.14);
+  --admin-danger: #dc2626;
+  --admin-danger-bg: rgba(239, 68, 68, 0.11);
+  --admin-info: #0284c7;
+  --admin-info-bg: rgba(14, 165, 233, 0.12);
+  --admin-purple: #7c3aed;
+  --admin-purple-bg: rgba(139, 92, 246, 0.12);
+  --admin-teal: #0d9488;
+  --admin-teal-bg: rgba(20, 184, 166, 0.12);
+  --admin-orange: #ea580c;
+  --admin-orange-bg: rgba(249, 115, 22, 0.12);
+  --admin-muted: #64748b;
+  --admin-muted-bg: rgba(100, 116, 139, 0.11);
+
   --color-text-primary: #0f1320;
   --color-text-secondary: #565e74;
   --color-text-tertiary: #8b93a7;
@@ -118,6 +136,24 @@ html.admin-theme[data-theme='dark'] {
   --admin-input-border-hover: rgba(255, 255, 255, 0.24);
   --admin-gradient: linear-gradient(135deg, #7b85f5 0%, #5f6adf 50%, #4c56c9 100%);
   --admin-bar-gradient: linear-gradient(180deg, #8a93ff 0%, #5f6adf 100%);
+
+  /* 语义状态色（暗色）：提高低亮背景上的对比度 */
+  --admin-success: #34d399;
+  --admin-success-bg: rgba(52, 211, 153, 0.15);
+  --admin-warning: #fbbf24;
+  --admin-warning-bg: rgba(251, 191, 36, 0.15);
+  --admin-danger: #f87171;
+  --admin-danger-bg: rgba(248, 113, 113, 0.15);
+  --admin-info: #38bdf8;
+  --admin-info-bg: rgba(56, 189, 248, 0.15);
+  --admin-purple: #a78bfa;
+  --admin-purple-bg: rgba(167, 139, 250, 0.15);
+  --admin-teal: #2dd4bf;
+  --admin-teal-bg: rgba(45, 212, 191, 0.15);
+  --admin-orange: #fb923c;
+  --admin-orange-bg: rgba(251, 146, 60, 0.15);
+  --admin-muted: #94a3b8;
+  --admin-muted-bg: rgba(148, 163, 184, 0.14);
 
   --color-text-primary: #f2f4fa;
   --color-text-secondary: #9aa3b7;
@@ -1070,3 +1106,22 @@ html.admin-theme[data-theme='dark'] .el-select-dropdown {
 html.admin-theme[data-theme='dark'] .el-dialog__header {
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
+
+/* ============ 16. 统一批量操作条 ============ */
+html.admin-theme .batch-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--admin-tint);
+  border: 1px solid var(--admin-border-strong);
+}
+html.admin-theme .batch-bar .batch-count {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--admin-ink);
+}
+html.admin-theme .batch-bar .el-button + .el-button { margin-left: 0; }
