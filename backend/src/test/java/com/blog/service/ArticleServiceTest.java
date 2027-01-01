@@ -308,6 +308,56 @@ class ArticleServiceTest {
     }
 
     @Test
+    void latestPublishedClampsInvalidLimit() {
+        when(articleMapper.selectList(any())).thenReturn(java.util.List.of());
+        service.getLatestPublished(-5);
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<LambdaQueryWrapper<Article>> captor = ArgumentCaptor.forClass(LambdaQueryWrapper.class);
+        verify(articleMapper).selectList(captor.capture());
+        assertTrue(captor.getValue().getSqlSegment().contains("LIMIT 1"));
+    }
+
+    @Test
+    void normalizeTagIdsFiltersNullsAndDuplicates() {
+        assertEquals(java.util.List.of(2L, 5L),
+                ArticleService.normalizeTagIds(java.util.Arrays.asList(null, 2L, 5L, 2L, null)));
+        assertEquals(java.util.List.of(), ArticleService.normalizeTagIds(null));
+    }
+
+    @Test
+    void createInsertsEachDistinctTagOnce() {
+        ArticleRequest req = request("标签文章", "# 正文");
+        req.setTagIds(java.util.Arrays.asList(3L, 3L, null, 4L));
+        when(articleContentRepository.findByArticleId(anyLong())).thenReturn(Optional.empty());
+        doAnswer(invocation -> {
+            ((Article) invocation.getArgument(0)).setId(11L);
+            return 1;
+        }).when(articleMapper).insert(any(Article.class));
+
+        service.create(req);
+
+        verify(articleTagMapper, org.mockito.Mockito.times(2)).insert(any(com.blog.entity.ArticleTag.class));
+    }
+
+    @Test
+    void updateRejectsArticleInRecycleBin() {
+        Article deleted = article(1L);
+        deleted.setDeletedAt(java.time.LocalDateTime.now());
+        when(articleMapper.selectById(1L)).thenReturn(deleted);
+
+        assertThrows(IllegalArgumentException.class, () -> service.update(1L, request("新标题", "# 正文")));
+        verify(articleMapper, never()).updateById(any(Article.class));
+    }
+
+    @Test
+    void statusWhitelistRejectsInvalidArticleStatus() {
+        assertEquals("published", ArticleService.validateStatus("published"));
+        assertThrows(IllegalArgumentException.class, () -> ArticleService.validateStatus(null));
+        assertThrows(IllegalArgumentException.class, () -> ArticleService.validateStatus("deleted"));
+        assertThrows(IllegalArgumentException.class, () -> service.getAllArticles(1, 10, "bogus", null, null, null, null));
+    }
+
+    @Test
     void permanentlyDeleteRejectsMissingArticle() {
         when(articleMapper.selectById(99L)).thenReturn(null);
         IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,

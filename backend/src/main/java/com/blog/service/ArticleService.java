@@ -23,6 +23,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -31,6 +32,8 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class ArticleService {
+
+    private static final Set<String> VALID_STATUSES = Set.of("draft", "published", "private", "scheduled");
 
     private final ArticleMapper articleMapper;
     private final CategoryMapper categoryMapper;
@@ -82,10 +85,11 @@ public class ArticleService {
         page = PageParams.page(page);
         size = PageParams.size(size);
         String kw = keyword == null ? null : keyword.trim();
+        String safeStatus = status == null || status.isEmpty() ? null : validateStatus(status);
         boolean asc = "asc".equalsIgnoreCase(order);
         LambdaQueryWrapper<Article> query = new LambdaQueryWrapper<Article>()
                 .isNull(Article::getDeletedAt)
-                .eq(status != null && !status.isEmpty(), Article::getStatus, status)
+                .eq(safeStatus != null, Article::getStatus, safeStatus)
                 .eq(categoryId != null, Article::getCategoryId, categoryId)
                 .and(kw != null && !kw.isEmpty(), w -> w.like(Article::getTitle, kw)
                         .or().like(Article::getSummary, kw)
@@ -170,7 +174,7 @@ public class ArticleService {
         article.setSummary(request.getSummary());
         article.setCoverImage(request.getCoverImage());
         article.setCategoryId(request.getCategoryId());
-        article.setStatus(request.getStatus() != null ? request.getStatus() : "draft");
+        article.setStatus(validateStatus(request.getStatus() == null ? "draft" : request.getStatus()));
         article.setIsPublic(request.getIsPublic() != null ? request.getIsPublic() : true);
         article.setPublishAt(request.getPublishAt());
         article.setIsPinned(Boolean.TRUE.equals(request.getIsPinned()));
@@ -186,13 +190,11 @@ public class ArticleService {
         saveRevision(article, request.getContentMd());
 
         // Save tags
-        if (request.getTagIds() != null) {
-            for (Long tagId : request.getTagIds()) {
-                ArticleTag articleTag = new ArticleTag();
-                articleTag.setArticleId(article.getId());
-                articleTag.setTagId(tagId);
-                articleTagMapper.insert(articleTag);
-            }
+        for (Long tagId : normalizeTagIds(request.getTagIds())) {
+            ArticleTag articleTag = new ArticleTag();
+            articleTag.setArticleId(article.getId());
+            articleTag.setTagId(tagId);
+            articleTagMapper.insert(articleTag);
         }
 
         // Sync to ElasticSearch
@@ -205,12 +207,13 @@ public class ArticleService {
     public ArticleResponse update(Long id, ArticleRequest request) {
         Article article = articleMapper.selectById(id);
         if (article == null) throw new IllegalArgumentException("文章不存在");
+        if (article.getDeletedAt() != null) throw new IllegalArgumentException("文章在回收站中，请先恢复后再编辑");
 
         article.setTitle(request.getTitle());
         article.setSummary(request.getSummary());
         article.setCoverImage(request.getCoverImage());
         article.setCategoryId(request.getCategoryId());
-        article.setStatus(request.getStatus());
+        article.setStatus(validateStatus(request.getStatus()));
         article.setIsPublic(request.getIsPublic());
         article.setPublishAt(request.getPublishAt());
         article.setIsPinned(Boolean.TRUE.equals(request.getIsPinned()));
@@ -225,13 +228,11 @@ public class ArticleService {
 
         // Update tags
         articleTagMapper.delete(new LambdaQueryWrapper<ArticleTag>().eq(ArticleTag::getArticleId, id));
-        if (request.getTagIds() != null) {
-            for (Long tagId : request.getTagIds()) {
-                ArticleTag articleTag = new ArticleTag();
-                articleTag.setArticleId(id);
-                articleTag.setTagId(tagId);
-                articleTagMapper.insert(articleTag);
-            }
+        for (Long tagId : normalizeTagIds(request.getTagIds())) {
+            ArticleTag articleTag = new ArticleTag();
+            articleTag.setArticleId(id);
+            articleTag.setTagId(tagId);
+            articleTagMapper.insert(articleTag);
         }
 
         // Sync to ElasticSearch
@@ -316,18 +317,19 @@ public class ArticleService {
 
     /** 热门文章排行：结合数据库阅读量与 Redis 实时计数 */
     public List<ArticleResponse> getPopularArticles(int limit) {
+        int safeLimit = Math.max(Math.min(limit, 50), 1);
         List<Article> candidates = articleMapper.selectList(
                 new LambdaQueryWrapper<Article>()
                         .eq(Article::getStatus, "published")
                         .eq(Article::getIsPublic, true)
                         .isNull(Article::getDeletedAt)
                         .orderByDesc(Article::getViewCount)
-                        .last("LIMIT " + Math.max(limit * 3, 20))
+                        .last("LIMIT " + Math.max(safeLimit * 3, 20))
         );
         return candidates.stream()
                 .map(this::toSimpleResponse)
                 .sorted(Comparator.comparingInt(ArticleResponse::getViewCount).reversed())
-                .limit(limit)
+                .limit(safeLimit)
                 .collect(Collectors.toList());
     }
 
@@ -398,10 +400,24 @@ public class ArticleService {
     public boolean setStatus(Long id, String status) {
         Article article = articleMapper.selectById(id);
         if (article == null) return false;
-        article.setStatus(status);
+        article.setStatus(validateStatus(status));
         articleMapper.updateById(article);
         syncToSearch(article);
         return true;
+    }
+
+    /** 标签 ID 去重并过滤 null，避免重复关联或写入空 tag_id */
+    static List<Long> normalizeTagIds(List<Long> tagIds) {
+        if (tagIds == null || tagIds.isEmpty()) return List.of();
+        return tagIds.stream().filter(Objects::nonNull)
+                .collect(Collectors.toCollection(java.util.LinkedHashSet::new)).stream().toList();
+    }
+
+    static String validateStatus(String status) {
+        if (status == null || !VALID_STATUSES.contains(status)) {
+            throw new IllegalArgumentException("无效的文章状态：" + status);
+        }
+        return status;
     }
 
     /** 批量操作整体事务：任一文章不存在或同步失败时全部回滚，避免部分生效 */
@@ -512,13 +528,14 @@ public class ArticleService {
     }
 
     public List<ArticleResponse> getLatestPublished(int limit) {
+        int safeLimit = Math.max(Math.min(limit, 50), 1);
         List<Article> list = articleMapper.selectList(
                 new LambdaQueryWrapper<Article>()
                         .eq(Article::getStatus, "published")
                         .eq(Article::getIsPublic, true)
                         .isNull(Article::getDeletedAt)
                         .orderByDesc(Article::getCreatedAt)
-                        .last("LIMIT " + limit)
+                        .last("LIMIT " + safeLimit)
         );
         return list.stream().map(this::toSimpleResponse).collect(Collectors.toList());
     }
