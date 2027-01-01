@@ -89,6 +89,18 @@ class AdminFriendLinkControllerTest {
     }
 
     @Test
+    void deleteReturns404WhenLinkDoesNotExist() {
+        when(friendLinkMapper.selectById(99L)).thenReturn(null);
+        assertEquals(404, controller.delete(99L).getCode());
+        verify(friendLinkMapper, never()).deleteById(anyLong());
+    }
+
+    @Test
+    void listRejectsInvalidStatusFilter() {
+        assertThrows(IllegalArgumentException.class, () -> controller.list(1, 20, "bogus", null));
+    }
+
+    @Test
     void batchApproveAndDeleteApplyExpectedMapperCalls() {
         FriendLink link = new FriendLink();
         link.setId(5L);

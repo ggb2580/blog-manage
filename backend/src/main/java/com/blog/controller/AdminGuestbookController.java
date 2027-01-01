@@ -2,6 +2,7 @@ package com.blog.controller;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.blog.common.AdminStatus;
 import com.blog.common.BatchIds;
 import com.blog.common.PageParams;
 import com.blog.common.Result;
@@ -31,11 +32,12 @@ public class AdminGuestbookController {
                                                @RequestParam(required = false) String keyword) {
         int safePage = PageParams.page(page);
         int safeSize = PageParams.size(size);
+        String safeStatus = AdminStatus.validateReview(status);
         String kw = keyword == null ? null : keyword.trim();
         return Result.success(guestbookMapper.selectPage(
                 new Page<>(safePage, safeSize),
                 new LambdaQueryWrapper<GuestbookMessage>()
-                        .eq(status != null && !status.isEmpty(), GuestbookMessage::getStatus, status)
+                        .eq(safeStatus != null, GuestbookMessage::getStatus, safeStatus)
                         .and(kw != null && !kw.isEmpty(), w -> w.like(GuestbookMessage::getAuthorName, kw)
                                 .or().like(GuestbookMessage::getContent, kw))
                         .orderByDesc(GuestbookMessage::getCreatedAt)
@@ -100,6 +102,7 @@ public class AdminGuestbookController {
 
     @DeleteMapping("/{id}")
     public Result<Void> delete(@PathVariable Long id) {
+        if (guestbookMapper.selectById(id) == null) return Result.error(404, "留言不存在");
         guestbookMapper.deleteById(id);
         return Result.success();
     }

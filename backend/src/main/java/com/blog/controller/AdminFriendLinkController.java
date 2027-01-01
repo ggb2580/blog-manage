@@ -2,6 +2,7 @@ package com.blog.controller;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.blog.common.AdminStatus;
 import com.blog.common.BatchIds;
 import com.blog.common.PageParams;
 import com.blog.common.Result;
@@ -29,11 +30,12 @@ public class AdminFriendLinkController {
                                          @RequestParam(required = false) String keyword) {
         int safePage = PageParams.page(page);
         int safeSize = PageParams.size(size);
+        String safeStatus = AdminStatus.validateReview(status);
         String kw = keyword == null ? null : keyword.trim();
         return Result.success(friendLinkMapper.selectPage(
                 new Page<>(safePage, safeSize),
                 new LambdaQueryWrapper<FriendLink>()
-                        .eq(status != null && !status.isEmpty(), FriendLink::getStatus, status)
+                        .eq(safeStatus != null, FriendLink::getStatus, safeStatus)
                         .and(kw != null && !kw.isEmpty(), w -> w.like(FriendLink::getName, kw)
                                 .or().like(FriendLink::getUrl, kw)
                                 .or().like(FriendLink::getDescription, kw))
@@ -103,6 +105,7 @@ public class AdminFriendLinkController {
 
     @DeleteMapping("/{id}")
     public Result<Void> delete(@PathVariable Long id) {
+        if (friendLinkMapper.selectById(id) == null) return Result.error(404, "友链不存在");
         friendLinkMapper.deleteById(id);
         return Result.success();
     }

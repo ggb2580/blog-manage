@@ -107,6 +107,20 @@ class AdminGuestbookControllerTest {
     }
 
     @Test
+    void deleteReturns404WhenMessageDoesNotExist() {
+        AdminGuestbookController controller = new AdminGuestbookController(guestbookMapper, sensitiveWordService);
+        when(guestbookMapper.selectById(99L)).thenReturn(null);
+        assertEquals(404, controller.delete(99L).getCode());
+        verify(guestbookMapper, never()).deleteById(any(GuestbookMessage.class));
+    }
+
+    @Test
+    void listRejectsInvalidStatusFilter() {
+        AdminGuestbookController controller = new AdminGuestbookController(guestbookMapper, sensitiveWordService);
+        assertThrows(IllegalArgumentException.class, () -> controller.list(1, 20, "unknown", null));
+    }
+
+    @Test
     void batchDeleteUsesBatchMapperCall() {
         AdminGuestbookController controller = new AdminGuestbookController(guestbookMapper, sensitiveWordService);
         assertEquals(200, controller.batch(batch(java.util.List.of(3L, 4L), "delete")).getCode());
