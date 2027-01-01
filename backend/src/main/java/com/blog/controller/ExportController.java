@@ -61,19 +61,18 @@ public class ExportController {
                         .map(t -> t.getName())
                         .collect(Collectors.toList());
 
-                ArticleContent content = articleContentRepository.findByArticleId(a.getId()).orElse(null);
-                // MongoDB 无正文时回退 MySQL 冗余副本，避免导出空文件
-                String md = content != null && content.getContentMd() != null
-                        ? content.getContentMd()
-                        : articleMapper.selectContentMdById(a.getId());
+                // MongoDB 无正文或不可用时回退 MySQL 冗余副本，避免整包导出因 Mongo 故障失败
+                String md = resolveContentMd(a.getId());
                 if (md == null) md = "";
 
                 StringBuilder sb = new StringBuilder();
                 sb.append("---\n");
                 sb.append("title: \"").append(escapeYaml(a.getTitle())).append("\"\n");
                 sb.append("date: ").append(a.getCreatedAt() != null ? a.getCreatedAt().toString() : "").append("\n");
-                sb.append("category: ").append(catName).append("\n");
-                sb.append("tags: [").append(String.join(", ", tagNames)).append("]\n");
+                sb.append("category: \"").append(escapeYaml(catName)).append("\"\n");
+                sb.append("tags: [").append(tagNames.stream()
+                        .map(t -> "\"" + escapeYaml(t) + "\"")
+                        .collect(Collectors.joining(", "))).append("]\n");
                 sb.append("status: ").append(a.getStatus()).append("\n");
                 sb.append("---\n\n");
                 sb.append(md);
@@ -108,8 +107,25 @@ public class ExportController {
                 .body(baos.toByteArray());
     }
 
-    private String escapeYaml(String s) {
+    /** 读取正文：MongoDB 优先，缺失或异常时回退 MySQL 冗余副本 */
+    String resolveContentMd(Long articleId) {
+        try {
+            ArticleContent content = articleContentRepository.findByArticleId(articleId).orElse(null);
+            if (content != null && content.getContentMd() != null) {
+                return content.getContentMd();
+            }
+        } catch (Exception ignored) {
+            // MongoDB 不可用时静默回退到 MySQL 冗余正文
+        }
+        return articleMapper.selectContentMdById(articleId);
+    }
+
+    static String escapeYaml(String s) {
         if (s == null) return "";
-        return s.replace("\\", "\\\\").replace("\"", "\\\"");
+        return s.replace("\\", "\\\\")
+                .replace("\"", "\\\"")
+                .replace("\r\n", " ")
+                .replace("\r", " ")
+                .replace("\n", " ");
     }
 }
